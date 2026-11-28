@@ -8,10 +8,11 @@
  * when the author's reviews are public and the review isn't hidden by moderators. Spoiler reviews
  * never print their text on the image.
  */
+import type { ReactNode } from 'react';
 import { ImageResponse } from 'next/og';
 import { db } from './db';
 import { notFound } from './errors';
-import { avatarData, loadFonts, posterData } from './ogAssets';
+import { avatarData, cardPalette, dataUrlBytes, loadFonts, posterData } from './ogAssets';
 import { resolveVisibility } from './social/visibility';
 import { computeTopGenres, computeUserStats, getUserByUsername, resolveFavoriteTitles, showsPredictionSummary } from './social/profile';
 
@@ -272,11 +273,13 @@ export async function renderShareCard(s: ShareSubject, format: CardFormat, origi
 // ─── Profile cards: GET /api/share/profile/:username ────────────────────────────
 
 export interface ProfileShareSubject {
+  /** The member's id: seeds the card's serial number, so it survives a username change. */
+  id?: string;
   username: string;
   name: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
-  favourites: Array<{ title: string; poster: string | null }>;
+  favourites: Array<{ title: string; poster: string | null; backdrop?: string | null }>;
   films: number;
   reviews: number;
   followers: number;
@@ -309,11 +312,16 @@ export async function profileSubject(username: string, viewerId: string | null):
   ]);
   const showHitRate = showsPredictionSummary(user) && predictions.allowed && stats.hitRate != null;
   return {
+    id: String(user.id),
     username: String(user.username || user.id),
     name: String(user.display_name || user.name || user.username || 'A CinePulse member'),
     avatarUrl: typeof user.avatar_url === 'string' ? user.avatar_url : null,
     bannerUrl: typeof user.banner_url === 'string' ? user.banner_url : null,
-    favourites: favourites.slice(0, 4).map((f: any) => ({ title: String(f.title || ''), poster: typeof f.poster === 'string' ? f.poster : null })),
+    favourites: favourites.slice(0, 4).map((f: any) => ({
+      title: String(f.title || ''),
+      poster: typeof f.poster === 'string' ? f.poster : null,
+      backdrop: typeof f.backdrop === 'string' ? f.backdrop : null,
+    })),
     films: Number(stats.totalFilmsWatched ?? stats.totalWatched ?? 0),
     reviews: Number(stats.totalReviews ?? 0),
     followers: Number(followers?.count ?? 0),
@@ -347,11 +355,11 @@ function HitRing({ pct, size }: { pct: number; size: number }) {
 }
 
 /**
- * The profile card, in the same family as the review ticket: a colour wash from the banner (or
- * first favourite), the avatar in a mint ring, the favourite four fanned out like prints on a
- * table, and a cream member-pass stub with the stats, top genres and the profile address.
+ * The "pass" profile card (`?style=pass`), in the same family as the review ticket: a colour wash
+ * from the banner (or first favourite), the avatar in a mint ring, the favourite four fanned out
+ * like prints on a table, and a cream member-pass stub with the stats, top genres and the address.
  */
-export async function renderProfileCard(s: ProfileShareSubject, format: CardFormat, origin: string): Promise<Response> {
+async function renderMemberPass(s: ProfileShareSubject, format: CardFormat, origin: string): Promise<Response> {
   const { width, height } = SIZES[format];
   const og = format === 'og';
   const story = format === 'story';
@@ -538,6 +546,310 @@ export async function renderProfileCard(s: ProfileShareSubject, format: CardForm
     ),
     {
       width, height, ...(fonts.length ? { fonts } : {}),
+      // Public profiles are cached at the edge (the client's URL carries a version that changes on edit).
+      headers: { 'Cache-Control': s.isPublic ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' : 'private, max-age=300' },
+    },
+  );
+}
+
+// ─── Profile cover: the default profile card, an original film-magazine cover ─────────
+
+export type ProfileCardStyle = 'cover' | 'pass';
+
+/**
+ * `?style=` for profile cards: absent or empty → 'cover'; 'card' (an earlier name, still in shared
+ * links) → 'cover'; 'pass' → the member pass; anything else → null (the route answers 400).
+ */
+export function parseProfileStyle(v: string | null | undefined): ProfileCardStyle | null {
+  if (v === null || v === undefined || v === '' || v === 'cover' || v === 'card') return 'cover';
+  return v === 'pass' ? 'pass' : null;
+}
+
+/** The profile share card: the magazine cover by default, or the member pass. */
+export function renderProfileCard(s: ProfileShareSubject, format: CardFormat, origin: string, style: ProfileCardStyle = 'cover'): Promise<Response> {
+  return style === 'pass' ? renderMemberPass(s, format, origin) : renderProfileCover(s, format, origin);
+}
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+/** Card rarity from films logged: under 10 Common, 10–49 Rare, 50–149 Epic, 150+ Legendary. */
+export function rarityFor(films: number): Rarity {
+  const n = Number.isFinite(films) ? films : 0;
+  return n >= 150 ? 'legendary' : n >= 50 ? 'epic' : n >= 10 ? 'rare' : 'common';
+}
+
+/** Rarity colours: used only when the member's art gives no colour of its own. */
+export const RARITY_COLOURS: Record<Rarity, string> = { common: '#b9c4d3', rare: '#3ea8ff', epic: '#b66cff', legendary: '#f4b233' };
+
+const PERSONALITIES: Record<string, string> = {
+  drama: 'The Heart Collector',
+  thriller: 'The Edge-Sitter',
+  horror: 'The Night Owl',
+  'science fiction': 'The Future Seeker',
+  'sci-fi & fantasy': 'The Future Seeker', // TMDB's name for it on series
+  action: 'The Adrenaline Chaser',
+  'action & adventure': 'The Adrenaline Chaser', // TMDB's name for it on series
+  comedy: 'The Laugh Track',
+  romance: 'The Hopeless Romantic',
+  crime: 'The Case Cracker',
+  animation: 'The Daydreamer',
+  fantasy: 'The World Walker',
+  documentary: 'The Truth Seeker',
+  mystery: 'The Plot Detective',
+  adventure: 'The Wanderer',
+};
+
+/** The cover's personality title from the member's top genre; "The Cinephile" when there is none. */
+export function personalityTitle(topGenre: string | null | undefined): string {
+  return PERSONALITIES[String(topGenre ?? '').trim().toLowerCase()] ?? 'The Cinephile';
+}
+
+const TAGLINES: Record<string, (name: string) => string> = {
+  'The Heart Collector': (n) => `${n} on the films that stay with you`,
+  'The Edge-Sitter': (n) => `${n} on why nobody breathes in the third act`,
+  'The Night Owl': (n) => `${n} on the scares worth losing sleep over`,
+  'The Future Seeker': (n) => `${n} on the worlds we haven't built yet`,
+  'The Adrenaline Chaser': (n) => `${n} on speed, stunts and the perfect chase`,
+  'The Laugh Track': (n) => `${n} on the films that still get a laugh`,
+  'The Hopeless Romantic': (n) => `${n} on falling for the same love story twice`,
+  'The Case Cracker': (n) => `${n} on alibis, heists and the perfect crime`,
+  'The Daydreamer': (n) => `${n} on drawn worlds that feel more real than ours`,
+  'The World Walker': (n) => `${n} on maps, myths and other worlds`,
+  'The Truth Seeker': (n) => `${n} on the stories that really happened`,
+  'The Plot Detective': (n) => `${n} on calling the twist before anyone else`,
+  'The Wanderer': (n) => `${n} on journeys worth taking twice`,
+};
+
+/** The cover line under the personality title, e.g. "Rey on the films that stay with you". */
+export function personalityTagline(title: string, name: string): string {
+  return (TAGLINES[title] ?? ((n: string) => `${n} on a life lived at the movies`))(name);
+}
+
+/** A stable four-digit serial ("0042") for the cover, from the member's id. */
+export function cardSerial(seed: string): string {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return String((h % 9999) + 1).padStart(4, '0');
+}
+
+/** The name for "PLUS: <NAME>'S FAVOURITE FOUR": the first word of a display name with spaces, the whole name otherwise, else the username. */
+export function coverFirstName(name: string, username: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return username;
+  return trimmed.includes(' ') ? trimmed.split(/\s+/)[0] : trimmed;
+}
+
+export interface CoverText {
+  /** "LEGENDARY ISSUE · No. 0042" */
+  issueLine: string;
+  /** The big number ("1,284"), or null for a member who hasn't logged a film yet. */
+  filmsNumber: string | null;
+  /** "FILMS LOGGED", or "Just getting started" with no films. */
+  filmsLabel: string;
+  /** "96 reviews · 81% hit rate": reviews only when there are some, the hit rate only when it may be shown. */
+  statsLine: string | null;
+  title: string;
+  /** The title in capitals, the last word on its own line for longer titles. */
+  titleLines: string[];
+  tagline: string;
+  /** "PLUS: REY'S FAVOURITE FOUR", or null with no favourites. */
+  plusLine: string | null;
+  /** "u/username" */
+  handle: string;
+  host: string;
+}
+
+/** Everything the cover prints, decided from the subject alone (what shows and what stays hidden). */
+export function profileCoverText(s: ProfileShareSubject, origin: string): CoverText {
+  const films = Math.max(0, Math.floor(Number(s.films) || 0));
+  const reviews = Math.max(0, Math.floor(Number(s.reviews) || 0));
+  const title = personalityTitle(s.topGenres[0]);
+  const words = title.toUpperCase().split(' ');
+  const displayName = s.name.trim() || s.username;
+  const firstName = clip(coverFirstName(displayName, s.username), 16);
+  const first = firstName.toUpperCase();
+  const stats = [
+    reviews > 0 ? `${reviews.toLocaleString('en-US')} ${reviews === 1 ? 'review' : 'reviews'}` : null,
+    s.hitRate !== null && s.hitRate !== undefined ? `${s.hitRate}% hit rate` : null,
+  ].filter(Boolean).join(' · ');
+  return {
+    issueLine: `${rarityFor(films).toUpperCase()} ISSUE · No. ${cardSerial(s.id || s.username)}`,
+    filmsNumber: films > 0 ? films.toLocaleString('en-US') : null,
+    filmsLabel: films > 0 ? (films === 1 ? 'FILM LOGGED' : 'FILMS LOGGED') : 'Just getting started',
+    statsLine: stats || null,
+    title,
+    titleLines: words.length > 2 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : [words.join(' ')],
+    // The full name when the line stays short, else the first name (never a name cut mid-word).
+    tagline: personalityTagline(title, displayName).length <= 52 ? personalityTagline(title, displayName) : personalityTagline(title, firstName),
+    plusLine: s.favourites.length ? `PLUS: ${first}${first.endsWith('…') ? '' : "'S"} FAVOURITE ${s.favourites.length === 4 ? 'FOUR' : 'FILMS'}` : null,
+    handle: `u/${s.username}`,
+    host: origin.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+  };
+}
+
+/** Largest font size (up to `max`) that keeps `text` on one line within `width`, given an average glyph width. */
+const fit = (text: string, max: number, width: number, glyph = 0.6) => Math.max(12, Math.min(max, Math.floor(width / (Math.max(1, [...text].length) * glyph))));
+const hexA = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
+/**
+ * The profile cover: the member's art as a full-bleed magazine cover with a CINEPULSE masthead in a
+ * colour pulled from that art, the films count as the lead cover line, the personality title as the
+ * cover story, and the favourite four as thumbnails. Square and link-preview layouts are re-set, not scaled.
+ */
+async function renderProfileCover(s: ProfileShareSubject, format: CardFormat, origin: string): Promise<Response> {
+  const { width, height } = SIZES[format];
+  const og = format === 'og';
+  const story = format === 'story';
+  const text = profileCoverText(s, origin);
+  const firstArt = s.favourites.find((f) => f.backdrop || f.poster);
+  const artSource = s.bannerUrl || firstArt?.backdrop || firstArt?.poster || null;
+  const [fonts, art, artLarge, ...posters] = await Promise.all([
+    loadFonts(),
+    posterData(artSource, 'w1280'),
+    // Full-size art keeps a portrait crop of a wide banner sharp; it is skipped when too large.
+    og ? Promise.resolve(null) : posterData(artSource, 'original'),
+    ...s.favourites.map((f) => posterData(f.poster, og ? 'w92' : 'w185')),
+  ]);
+  const cover = artLarge || art;
+  // The colour comes from the art bytes already fetched; the rarity colour is the fallback.
+  const p = await cardPalette(dataUrlBytes(art || artLarge), RARITY_COLOURS[rarityFor(s.films)], artSource);
+  const initial = ([...(s.name.trim() || s.username)][0] || '?').toUpperCase();
+  const white = '#f6f6f7';
+  const soft = 'rgba(255,255,255,0.86)';
+  const shade = '0 2px 14px rgba(0,0,0,0.45)';
+
+  // ── Pieces ──
+  const masthead = (fs: number) => (
+    <span style={{ fontSize: fs, fontWeight: 800, letterSpacing: -Math.round(fs * 0.042), lineHeight: 0.9, color: p.accent }}>CINEPULSE</span>
+  );
+  const tag = (label: string, fs: number) => (
+    <span style={{ display: 'flex', padding: `${Math.round(fs * 0.2)}px ${Math.round(fs * 0.46)}px`, background: p.accent, color: p.onAccent, fontSize: fs, fontWeight: 800, letterSpacing: Math.round(fs * 0.1), lineHeight: 1.2 }}>{label}</span>
+  );
+  const filmsBlock = (o: { numberFs: number; tagFs: number; statsFs: number; width: number; inline?: boolean }) => (
+    text.filmsNumber ? (
+      <div style={{ display: 'flex', flexDirection: o.inline ? 'row' : 'column', alignItems: o.inline ? 'center' : 'flex-start', gap: o.inline ? Math.round(o.tagFs * 0.8) : 0 }}>
+        <span style={{ fontSize: fit(text.filmsNumber, o.numberFs, o.width * 0.7, 0.62), fontWeight: 800, letterSpacing: -Math.round(o.numberFs * 0.03), lineHeight: 0.95, color: white, textShadow: shade }}>{text.filmsNumber}</span>
+        <div style={{ display: 'flex', flexDirection: o.inline ? 'column' : 'column', alignItems: 'flex-start', marginTop: o.inline ? 0 : Math.round(o.tagFs * 0.4), gap: Math.round(o.statsFs * 0.3) }}>
+          {tag(text.filmsLabel, o.tagFs)}
+          {text.statsLine && <span style={{ fontSize: o.statsFs, fontWeight: 500, color: soft, lineHeight: 1.25, textShadow: shade }}>{text.statsLine}</span>}
+        </div>
+      </div>
+    ) : (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: Math.round(o.statsFs * 0.4) }}>
+        <span style={{ fontSize: Math.round(o.numberFs * 0.6), fontWeight: 800, letterSpacing: -1, lineHeight: 1, color: white, maxWidth: o.width, textShadow: shade }}>{text.filmsLabel}</span>
+        {text.statsLine && <span style={{ fontSize: o.statsFs, fontWeight: 500, color: soft, lineHeight: 1.25, textShadow: shade }}>{text.statsLine}</span>}
+      </div>
+    )
+  );
+  const titleBlock = (maxFs: number, w: number) => {
+    const fs = Math.min(maxFs, ...text.titleLines.map((l) => Math.floor(w / ([...l].length * 0.72))));
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {text.titleLines.map((l) => <span key={l} style={{ fontSize: fs, fontWeight: 800, letterSpacing: -Math.round(fs * 0.025), lineHeight: 0.95, color: white, textShadow: shade }}>{l}</span>)}
+      </div>
+    );
+  };
+  const thumbs = (pw: number, gap: number) => (
+    <div style={{ display: 'flex', gap }}>
+      {s.favourites.map((f, i) => (
+        <div key={i} style={{ display: 'flex', width: pw, height: Math.round(pw * 1.5), borderRadius: Math.max(3, Math.round(pw * 0.06)), background: '#1b1b20', alignItems: 'center', justifyContent: 'center' }}>
+          {posters[i]
+            ? <img src={posters[i]!} width={pw} height={Math.round(pw * 1.5)} style={{ objectFit: 'cover', borderRadius: Math.max(3, Math.round(pw * 0.06)) }} alt="" />
+            : <span style={{ fontSize: Math.max(9, Math.round(pw * 0.12)), fontWeight: 500, color: 'rgba(255,255,255,0.6)', textAlign: 'center', padding: 4, lineHeight: 1.2 }}>{clip(f.title, 18)}</span>}
+        </div>
+      ))}
+    </div>
+  );
+  const codeBlock = (barH: number, bars: number, fs: number) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: `${Math.round(fs * 0.8)}px ${Math.round(fs * 0.9)}px ${Math.round(fs * 0.5)}px`, background: '#ffffff', borderRadius: 4 }}>
+      <Barcode seed={`cover:${s.username}`} height={barH} bars={bars} />
+      <span style={{ marginTop: Math.round(fs * 0.4), fontSize: fit(text.handle, fs, bars * 8, 0.62), fontWeight: 800, color: '#111', lineHeight: 1.1 }}>{clip(text.handle, 30)}</span>
+      <span style={{ fontSize: Math.max(10, Math.round(fs * 0.72)), fontWeight: 500, color: '#555', lineHeight: 1.2 }}>{clip(text.host, 28)}</span>
+    </div>
+  );
+
+  // ── Cover art (or, with none, a rich field of the fallback colours under a big initial) ──
+  const artW = og ? 720 : width;
+  const artLeft = og ? width - artW : 0;
+  const artLayer = cover ? (
+    <img src={cover} width={artW} height={height} style={{ position: 'absolute', left: artLeft, top: 0, objectFit: 'cover' }} alt="" />
+  ) : (
+    <div style={{ position: 'absolute', left: 0, top: 0, width, height, display: 'flex', overflow: 'hidden', backgroundImage: `radial-gradient(circle at 78% 24%, rgba(${p.rgb},0.6) 0%, rgba(${p.rgb},0) 52%), radial-gradient(circle at 14% 82%, ${hexA(p.secondaryMid, 0.95)} 0%, ${hexA(p.secondaryMid, 0)} 55%), linear-gradient(160deg, ${p.mid} 0%, ${p.deep} 100%)` }}>
+      <span style={{ position: 'absolute', left: og ? 760 : Math.round(width * 0.3), top: og ? -80 : Math.round(height * 0.12), fontSize: og ? 640 : Math.round(width * 1.15), fontWeight: 800, lineHeight: 1, color: 'rgba(255,255,255,0.08)' }}>{initial}</span>
+    </div>
+  );
+  // Scrims keep white type readable on the brightest banners.
+  // (Without art the colour field is already dark enough, so it only gets a light pass.)
+  const scrim = og
+    ? (cover
+      ? `linear-gradient(90deg, #000000 0%, #000000 40%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.14) 100%), linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.35) 100%)`
+      : 'linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 70%)')
+    : (cover
+      ? `linear-gradient(180deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.42) 20%, rgba(0,0,0,0.22) 40%, rgba(0,0,0,0.78) 63%, rgba(0,0,0,0.95) 100%), linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 62%)`
+      : 'linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.65) 100%)');
+
+  let body: ReactNode;
+  if (og) {
+    // Link preview: art on the right, the cover lines set down the left.
+    const colW = 600;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', width: colW + 56, height: '100%', padding: '40px 0 34px 56px' }}>
+        {masthead(98)}
+        <span style={{ marginTop: 10, fontSize: 15, fontWeight: 800, letterSpacing: 4, color: white, lineHeight: 1.2 }}>{`${text.issueLine} · THE CINEPHILE EDITION`}</span>
+        <span style={{ marginTop: 26, fontSize: 16, fontWeight: 800, letterSpacing: 5, color: p.accent, lineHeight: 1.2 }}>COVER STORY</span>
+        <div style={{ display: 'flex', marginTop: 6 }}>{titleBlock(64, colW - 20)}</div>
+        <span style={{ marginTop: 8, fontSize: fit(text.tagline, 20, colW, 0.5), fontWeight: 500, color: soft, lineHeight: 1.25 }}>{text.tagline}</span>
+        <div style={{ display: 'flex', marginTop: 'auto' }}>{filmsBlock({ numberFs: 54, tagFs: 15, statsFs: 17, width: colW, inline: true })}</div>
+        {text.plusLine && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 16 }}>
+            {thumbs(40, 6)}
+            <span style={{ fontSize: fit(text.plusLine, 15, 360, 0.62), fontWeight: 800, letterSpacing: 1, color: white, lineHeight: 1.2 }}>{text.plusLine}</span>
+          </div>
+        )}
+      </div>
+    );
+  } else {
+    // Story and feed post share the cover's structure; the post is set tighter and smaller.
+    const pad = story ? { t: 140, x: 60, b: 110 } : { t: 64, x: 56, b: 58 };
+    const inner = width - 2 * pad.x;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: `${pad.t}px ${pad.x}px ${pad.b}px` }}>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>{masthead(story ? 168 : 146)}</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: story ? 18 : 14, paddingTop: story ? 12 : 10, borderTop: '2px solid rgba(255,255,255,0.7)' }}>
+          <span style={{ fontSize: story ? 20 : 17, fontWeight: 800, letterSpacing: 4, color: white, lineHeight: 1.2 }}>{text.issueLine}</span>
+          <span style={{ fontSize: story ? 20 : 17, fontWeight: 800, letterSpacing: 4, color: white, lineHeight: 1.2 }}>THE CINEPHILE EDITION</span>
+        </div>
+        <div style={{ display: 'flex', marginTop: story ? 56 : 34 }}>
+          {filmsBlock(story ? { numberFs: 120, tagFs: 30, statsFs: 28, width: inner } : { numberFs: 96, tagFs: 25, statsFs: 24, width: inner })}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
+          <span style={{ fontSize: story ? 24 : 20, fontWeight: 800, letterSpacing: 6, color: p.accent, lineHeight: 1.2 }}>COVER STORY</span>
+          <div style={{ display: 'flex', marginTop: story ? 10 : 8 }}>{titleBlock(story ? 118 : 100, inner - 40)}</div>
+          <span style={{ marginTop: story ? 16 : 12, fontSize: story ? 34 : 28, fontWeight: 500, color: soft, lineHeight: 1.25, maxWidth: inner, textShadow: shade }}>{text.tagline}</span>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: text.plusLine ? 'space-between' : 'flex-end', marginTop: story ? 44 : 30 }}>
+            {text.plusLine && (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: fit(text.plusLine, story ? 26 : 22, inner - 280, 0.64), fontWeight: 800, color: white, lineHeight: 1.2, textShadow: shade }}>{text.plusLine}</span>
+                <div style={{ display: 'flex', marginTop: story ? 14 : 10 }}>{thumbs(story ? 96 : 76, story ? 10 : 8)}</div>
+              </div>
+            )}
+            {codeBlock(story ? 66 : 50, story ? 24 : 20, story ? 17 : 15)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return new ImageResponse(
+    (
+      <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%', background: '#000', color: white, fontFamily: fonts.length ? 'Manrope' : 'sans-serif', fontWeight: 500 }}>
+        {artLayer}
+        <div style={{ position: 'absolute', left: 0, top: 0, width, height, display: 'flex', backgroundImage: scrim }} />
+        <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%' }}>{body}</div>
+      </div>
+    ),
+    {
+      width, height, ...(fonts.length ? { fonts } : {}), // no fonts → the renderer's built-in one (never a crash)
       // Public profiles are cached at the edge (the client's URL carries a version that changes on edit).
       headers: { 'Cache-Control': s.isPublic ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' : 'private, max-age=300' },
     },

@@ -6,6 +6,8 @@ import { useApp } from './Context';
 import './share-sheet.css';
 
 type Format = 'story' | 'square';
+/** Profile cards only: the magazine cover or the member pass. */
+type CardStyle = 'cover' | 'pass';
 
 export type ShareKind = 'review' | 'watched' | 'profile';
 
@@ -17,13 +19,14 @@ export type ShareKind = 'review' | 'watched' | 'profile';
 export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: ShareKind; id: string; title: string; version?: string; own?: boolean; onClose: () => void }) {
   const { toast } = useApp();
   const [format, setFormat] = useState<Format>('story');
+  const [style, setStyle] = useState<CardStyle>('cover');
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
   const v = encodeURIComponent(version || '1');
-  const urlFor = (f: Format) => `/api/share/${kind}/${encodeURIComponent(id)}?format=${f}&v=${v}${attempt ? `&r=${attempt}` : ''}`;
+  const urlFor = (f: Format, st: CardStyle = style) => `/api/share/${kind}/${encodeURIComponent(id)}?format=${f}${kind === 'profile' ? `&style=${st}` : ''}&v=${v}${attempt ? `&r=${attempt}` : ''}`;
   const imageUrl = urlFor(format);
   const pageUrl = typeof window === 'undefined' ? null
     : kind === 'review' ? `${window.location.origin}/r/${encodeURIComponent(id)}`
@@ -54,18 +57,23 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
     return () => window.clearTimeout(t);
   }, [imageUrl, loaded]);
 
-  // Once one size is ready, make the other in the background so switching is instant.
+  // Once one size is ready, make the other in the background so switching is instant
+  // (for profiles, the other card style at this size too).
   useEffect(() => {
     if (!loaded) return;
     const other = new Image();
     other.src = urlFor(format === 'story' ? 'square' : 'story');
+    if (kind === 'profile') {
+      const otherStyle = new Image();
+      otherStyle.src = urlFor(format, style === 'cover' ? 'pass' : 'cover');
+    }
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getFile = async () => {
     const res = await fetch(imageUrl, { credentials: 'same-origin' });
     if (!res.ok) throw new Error('The image could not be made right now.');
     const blob = await res.blob();
-    return new File([blob], `cinepulse-${kind}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}-${format}.png`, { type: 'image/png' });
+    return new File([blob], `cinepulse-${kind}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}${kind === 'profile' ? `-${style}` : ''}-${format}.png`, { type: 'image/png' });
   };
 
   const shareImage = async () => {
@@ -111,6 +119,15 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
           <span className="sh-icon"><Share2 size={18} /></span>
           <div><span className="eyebrow mint">SHARE</span><h2>{heading}</h2></div>
         </div>
+        {kind === 'profile' && (
+          <div className="sh-styles" role="group" aria-label="Card style">
+            {(['cover', 'pass'] as CardStyle[]).map((st) => (
+              <button key={st} type="button" aria-pressed={style === st} className={style === st ? 'is-on' : ''} onClick={() => setStyle(st)}>
+                {st === 'cover' ? 'Cover' : 'Pass'}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="sh-formats" role="tablist" aria-label="Image size">
           {(['story', 'square'] as Format[]).map((f) => (
             <button key={f} type="button" role="tab" aria-selected={format === f} className={format === f ? 'is-on' : ''} onClick={() => setFormat(f)}>
@@ -119,7 +136,7 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
           ))}
         </div>
         <div className={`sh-preview is-${format}`}>
-          {!loaded && <CardPlaceholder key={imageUrl} kind={kind} slow={slow} onRetry={() => setAttempt((n) => n + 1)} />}
+          {!loaded && <CardPlaceholder key={imageUrl} kind={kind} cardStyle={style} slow={slow} onRetry={() => setAttempt((n) => n + 1)} />}
           <img ref={imgRef} key={imageUrl} src={imageUrl} alt={`Share card for ${title}`} className={loaded ? 'is-ready' : ''} onLoad={() => setLoadedUrl(imageUrl)} onError={() => { setLoadedUrl(imageUrl); toast('The image could not be made right now.'); }} />
         </div>
         <div className="sh-actions">
@@ -138,11 +155,12 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
 
 const MAKING_STEPS: Array<[number, string]> = [[0, 'Grabbing the poster…'], [1600, 'Setting your words…'], [3400, 'Printing your ticket…'], [6000, 'Almost there…']];
 const PROFILE_STEPS: Array<[number, string]> = [[0, 'Gathering the favourites…'], [1600, 'Counting the films…'], [3400, 'Printing the member pass…'], [6000, 'Almost there…']];
+const PROFILE_COVER_STEPS: Array<[number, string]> = [[0, 'Gathering the favourites…'], [1600, 'Picking your colours…'], [3400, 'Printing the cover…'], [6000, 'Almost there…']];
 
 /** A shimmering stand-in shaped like the card, with a progress bar paced to the real wait. */
-function CardPlaceholder({ kind, slow, onRetry }: { kind: ShareKind; slow: boolean; onRetry: () => void }) {
+function CardPlaceholder({ kind, cardStyle, slow, onRetry }: { kind: ShareKind; cardStyle: CardStyle; slow: boolean; onRetry: () => void }) {
   const [step, setStep] = useState(0);
-  const steps = kind === 'profile' ? PROFILE_STEPS : MAKING_STEPS;
+  const steps = kind === 'profile' ? (cardStyle === 'cover' ? PROFILE_COVER_STEPS : PROFILE_STEPS) : MAKING_STEPS;
   useEffect(() => {
     const timers = steps.slice(1).map(([at], i) => window.setTimeout(() => setStep(i + 1), at));
     return () => timers.forEach((t) => window.clearTimeout(t));
