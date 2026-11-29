@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { ImageResponse } from 'next/og';
 import { db } from './db';
 import { notFound } from './errors';
-import { avatarData, cardPalette, dataUrlBytes, loadFonts, posterData } from './ogAssets';
+import { avatarData, cardPalette, contrastRatio, dataUrlBytes, loadFonts, posterData, tintedPhoto } from './ogAssets';
 import { resolveVisibility } from './social/visibility';
 import { computeTopGenres, computeUserStats, getUserByUsername, resolveFavoriteTitles, showsPredictionSummary } from './social/profile';
 
@@ -279,7 +279,7 @@ export interface ProfileShareSubject {
   name: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
-  favourites: Array<{ title: string; poster: string | null; backdrop?: string | null }>;
+  favourites: Array<{ title: string; poster: string | null; backdrop?: string | null; year?: string | null }>;
   films: number;
   reviews: number;
   followers: number;
@@ -321,6 +321,7 @@ export async function profileSubject(username: string, viewerId: string | null):
       title: String(f.title || ''),
       poster: typeof f.poster === 'string' ? f.poster : null,
       backdrop: typeof f.backdrop === 'string' ? f.backdrop : null,
+      year: typeof f.releaseDate === 'string' && /^\d{4}/.test(f.releaseDate) ? f.releaseDate.slice(0, 4) : null,
     })),
     films: Number(stats.totalFilmsWatched ?? stats.totalWatched ?? 0),
     reviews: Number(stats.totalReviews ?? 0),
@@ -554,20 +555,22 @@ async function renderMemberPass(s: ProfileShareSubject, format: CardFormat, orig
 
 // ─── Profile cover: the default profile card, an original film-magazine cover ─────────
 
-export type ProfileCardStyle = 'cover' | 'pass';
+export type ProfileCardStyle = 'cover' | 'daily' | 'pass';
 
 /**
  * `?style=` for profile cards: absent or empty → 'cover'; 'card' (an earlier name, still in shared
- * links) → 'cover'; 'pass' → the member pass; anything else → null (the route answers 400).
+ * links) → 'cover'; 'daily' → the newspaper front page; 'pass' → the member pass; anything else →
+ * null (the route answers 400).
  */
 export function parseProfileStyle(v: string | null | undefined): ProfileCardStyle | null {
   if (v === null || v === undefined || v === '' || v === 'cover' || v === 'card') return 'cover';
-  return v === 'pass' ? 'pass' : null;
+  return v === 'daily' || v === 'pass' ? v : null;
 }
 
-/** The profile share card: the magazine cover by default, or the member pass. */
+/** The profile share card: the magazine cover by default, the newspaper front page, or the member pass. */
 export function renderProfileCard(s: ProfileShareSubject, format: CardFormat, origin: string, style: ProfileCardStyle = 'cover'): Promise<Response> {
-  return style === 'pass' ? renderMemberPass(s, format, origin) : renderProfileCover(s, format, origin);
+  if (style === 'pass') return renderMemberPass(s, format, origin);
+  return style === 'daily' ? renderProfileDaily(s, format, origin) : renderProfileCover(s, format, origin);
 }
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
@@ -851,6 +854,342 @@ async function renderProfileCover(s: ProfileShareSubject, format: CardFormat, or
     {
       width, height, ...(fonts.length ? { fonts } : {}), // no fonts → the renderer's built-in one (never a crash)
       // Public profiles are cached at the edge (the client's URL carries a version that changes on edit).
+      headers: { 'Cache-Control': s.isPublic ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' : 'private, max-age=300' },
+    },
+  );
+}
+
+// ─── Profile daily: an original newspaper front page ─────────────────────────────
+
+export type DailySidebar =
+  | { kind: 'favourites'; items: Array<{ title: string; year: string | null }> }
+  | { kind: 'numbers'; items: Array<[label: string, value: string]> };
+
+export interface DailyCopy {
+  /** "VOL. 1 · No. 0042" and "LEGENDARY EDITION" */
+  issueLeft: string;
+  issueRight: string;
+  headline: string;
+  /** "Neighbours have a name for Rey:" */
+  subheadLead: string;
+  /** "“The Heart Collector”" */
+  subheadTitle: string;
+  /**
+   * The opening paragraph (stats), then the rest (a favourite, the hit rate when allowed, the
+   * address). Members with no reviews yet get a short extra column that carries the address instead.
+   */
+  columns: string[];
+  /** Under the photo, or null when there is no art (the page then runs a pull-quote instead). */
+  caption: string | null;
+  sidebar: DailySidebar;
+  folio: string;
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const andList = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/** The front-page headline: a newcomer's first films are news too. */
+export function dailyHeadline(films: number): string {
+  const n = Math.max(0, Math.floor(Number(films) || 0));
+  if (n === 0) return 'LOCAL CINEPHILE JOINS CINEPULSE';
+  if (n === 1) return 'LOCAL CINEPHILE LOGS FIRST FILM';
+  if (n <= 20) return `LOCAL CINEPHILE LOGS FIRST ${n} FILMS`;
+  return `LOCAL CINEPHILE LOGS ${n.toLocaleString('en-US')} FILMS`;
+}
+
+/**
+ * Everything the front page prints, decided from the subject alone. The copy uses the member's name
+ * and never a pronoun; reviews and films agree in number; the hit-rate line only appears when the
+ * owner shows it; sentences about genres or favourites are left out when there are none.
+ * `art` says what the photo will be ('none' replaces it with a pull-quote).
+ */
+export function dailyCopy(s: ProfileShareSubject, origin: string, art: 'banner' | 'favourite' | 'none' = s.bannerUrl ? 'banner' : s.favourites.some((f) => f.backdrop || f.poster) ? 'favourite' : 'none'): DailyCopy {
+  const films = Math.max(0, Math.floor(Number(s.films) || 0));
+  const reviews = Math.max(0, Math.floor(Number(s.reviews) || 0));
+  const followers = Math.max(0, Math.floor(Number(s.followers) || 0));
+  const host = origin.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const path = `${host}/u/${s.username}`;
+  const name = clip(s.name.trim() || s.username, 28);
+  const first = clip(coverFirstName(s.name.trim() || s.username, s.username), 18);
+  const genres = andList(s.topGenres.slice(0, 3));
+  const fav = s.favourites[0];
+
+  const reviewsLine = reviews === 0 ? 'Sources confirm no reviews yet.' : `Sources confirm ${plural(reviews, 'review')} and counting.`;
+  const filmsLine = films === 0
+    ? 'The watchlist, by all accounts, is long.'
+    : genres
+      ? `${films === 1 ? 'The one film' : `The ${films.toLocaleString('en-US')} films`} logged so far ${films === 1 ? 'leans' : 'lean'} towards ${genres}, according to people familiar with the watchlist.`
+      : `${films === 1 ? 'The one film logged so far is' : `All ${films.toLocaleString('en-US')} films logged so far are`} on the record, according to people familiar with the watchlist.`;
+  const middle = [
+    fav ? `Asked for a favourite, ${first} reportedly said “${clip(fav.title, 40)}” before the question was finished.` : null,
+    s.hitRate !== null && s.hitRate !== undefined ? `Box-office calls land ${s.hitRate}% of the time.` : null,
+  ].filter(Boolean).join(' ');
+  const opening = `CINEPULSE — ${reviewsLine} ${filmsLine}`;
+  const columns = reviews === 0
+    ? [opening, ...(middle ? [middle] : []), `Early reports suggest the first review is imminent. Readers can follow along at ${path}.`]
+    : [opening, [middle, `Full story at ${path}.`].filter(Boolean).join(' ')];
+
+  return {
+    issueLeft: `VOL. 1 · No. ${cardSerial(s.id || s.username)}`,
+    issueRight: `${rarityFor(films).toUpperCase()} EDITION`,
+    headline: dailyHeadline(films),
+    subheadLead: `Neighbours have a name for ${name}:`,
+    subheadTitle: `“${personalityTitle(s.topGenres[0])}”`,
+    columns,
+    caption: art === 'none' ? null
+      : art === 'banner' || !fav ? `ABOVE: The banner on ${name}’s profile, as seen on CinePulse.`
+      : `ABOVE: A still from ${clip(fav.title, 40)}, one of ${first}’s favourites.`,
+    sidebar: s.favourites.length
+      ? { kind: 'favourites', items: s.favourites.slice(0, 4).map((f) => ({ title: f.title, year: f.year ?? null })) }
+      : { kind: 'numbers', items: [['FILMS', films.toLocaleString('en-US')], ['REVIEWS', reviews.toLocaleString('en-US')], ['FOLLOWERS', compact(followers)]] },
+    folio: `CONTINUED AT ${path.toUpperCase()}`,
+  };
+}
+
+const mixHex = (a: string, b: string, t: number) => {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `#${pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+
+/**
+ * The profile daily: "THE CINEPULSE DAILY", a headline about the films logged, the personality title
+ * as the subhead, the member's art printed as a tinted newsprint photo, two short columns of friendly
+ * copy and a MOST WATCHED sidebar. Square and link-preview layouts are re-set, not scaled.
+ */
+async function renderProfileDaily(s: ProfileShareSubject, format: CardFormat, origin: string): Promise<Response> {
+  const { width, height } = SIZES[format];
+  const og = format === 'og';
+  const story = format === 'story';
+  const firstArt = s.favourites.find((f) => f.backdrop || f.poster);
+  const artSource = s.bannerUrl || firstArt?.backdrop || firstArt?.poster || null;
+  const [fonts, art, ...posters] = await Promise.all([
+    loadFonts(),
+    posterData(artSource, 'w1280'),
+    ...(og ? [] : s.favourites.map((f) => posterData(f.poster, 'w92'))),
+  ]);
+  const bytes = dataUrlBytes(art);
+  const p = await cardPalette(bytes, RARITY_COLOURS[rarityFor(s.films)], artSource);
+  const paper = '#f2eee5';
+  const ink = '#141414';
+  const grey = '#4b4944';
+  // The palette's colour, darkened until it reads on newsprint: the subhead and the numbers.
+  let accentInk = p.mid;
+  for (let i = 0; i < 6 && contrastRatio(accentInk, paper) < 4.5; i++) accentInk = mixHex(accentInk, '#000000', 0.2);
+  const photoSize = og ? { w: 520, h: 392 } : story ? { w: 968, h: 600 } : { w: 980, h: 380 };
+  const photo = art ? await tintedPhoto(bytes, photoSize.w, photoSize.h, mixHex('#141414', p.mid, 0.3), mixHex('#efe9dd', p.accentSoft, 0.14), artSource) : null;
+  const copy = dailyCopy(s, origin, art ? (s.bannerUrl ? 'banner' : 'favourite') : 'none');
+  const title = copy.subheadTitle.replace(/[“”]/g, '');
+  const rule = (w: number, h: number) => <div style={{ display: 'flex', width: w, height: h, background: ink }} />;
+
+  // ── Pieces ──
+  // Headlines break after "LOCAL CINEPHILE", so the second line carries the news.
+  const headline = (w: number, fs: number) => {
+    const m = /^(LOCAL CINEPHILE) (.+)$/.exec(copy.headline);
+    const lines = m ? [m[1], m[2]] : [copy.headline];
+    const size = Math.min(fs, ...lines.map((l) => fit(l, fs, w, 0.6)));
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', width: w }}>
+        {lines.map((l) => <span key={l} style={{ fontSize: size, fontWeight: 800, letterSpacing: -Math.round(size * 0.032), lineHeight: 0.95, color: ink }}>{l}</span>)}
+      </div>
+    );
+  };
+  const issueRow = (w: number, fs: number) => (
+    <div style={{ display: 'flex', width: w, justifyContent: 'space-between' }}>
+      <span style={{ fontSize: fs, fontWeight: 800, letterSpacing: 3, color: ink, lineHeight: 1.2 }}>{copy.issueLeft}</span>
+      <span style={{ fontSize: fs, fontWeight: 800, letterSpacing: 3, color: ink, lineHeight: 1.2 }}>{copy.issueRight}</span>
+    </div>
+  );
+  const masthead = (w: number, fs: number, tagFs: number) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: w }}>
+      <span style={{ fontSize: fs, fontWeight: 800, letterSpacing: -Math.round(fs * 0.05), color: ink, lineHeight: 1 }}>THE CINEPULSE DAILY</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: Math.max(3, Math.round(fs * 0.04)), marginTop: Math.round(fs * 0.16) }}>{rule(w, Math.max(3, Math.round(fs * 0.06)))}{rule(w, 1)}</div>
+      {tagFs > 0 && <span style={{ marginTop: Math.round(tagFs * 0.55), fontSize: tagFs, fontWeight: 800, letterSpacing: Math.round(tagFs * 0.28), color: ink, lineHeight: 1.2 }}>ALL THE FILMS FIT TO LOG</span>}
+      {tagFs > 0 && <div style={{ display: 'flex', marginTop: Math.round(tagFs * 0.55) }}>{rule(w, 1)}</div>}
+    </div>
+  );
+  const subhead = (w: number, leadFs: number, titleFs: number, withTitle: boolean) => (
+    <div style={{ display: 'flex', flexDirection: 'column', width: w }}>
+      <span style={{ fontSize: leadFs, fontWeight: 500, lineHeight: 1.2, color: ink }}>{copy.subheadLead}</span>
+      {withTitle && <span style={{ fontSize: fit(copy.subheadTitle, titleFs, w, 0.58), fontWeight: 800, lineHeight: 1.15, color: accentInk }}>{copy.subheadTitle}</span>}
+    </div>
+  );
+  const photoBlock = (w: number, h: number, capFs: number) => (
+    <div style={{ display: 'flex', flexDirection: 'column', width: w }}>
+      <div style={{ position: 'relative', display: 'flex', width: w, height: h, background: '#cfcabf' }}>
+        <img src={(photo ?? art)!} width={w} height={h} style={{ objectFit: 'cover' }} alt="" />
+        {!photo && <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, display: 'flex', backgroundImage: 'linear-gradient(180deg, rgba(112,82,46,0.35) 0%, rgba(40,28,16,0.45) 100%)' }} />}
+      </div>
+      {copy.caption && <span style={{ marginTop: Math.round(capFs * 0.45), fontSize: capFs, fontWeight: 500, color: grey, lineHeight: 1.3 }}>{copy.caption}</span>}
+    </div>
+  );
+  // With no art at all, the photo's place goes to a pull-quote of the personality title, set as
+  // large as the width allows (one word per line when that makes it bigger), right under the subhead.
+  const pullQuote = (w: number, maxFs: number, maxH: number, noteFs: number) => {
+    const words = title.toUpperCase().split(' ');
+    const options = [words.length > 2 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : [words.join(' ')], words];
+    const best = options
+      .map((lines) => ({ lines, fs: Math.min(maxFs, Math.floor(maxH / (lines.length * 0.9)), ...lines.map((l) => Math.floor((w - 8) / ([...l].length * 0.62)))) }))
+      .reduce((a, b) => (b.fs > a.fs ? b : a));
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', width: w }}>
+        <span style={{ fontSize: Math.round(best.fs * 0.9), fontWeight: 800, color: accentInk, lineHeight: 0.62, marginBottom: -Math.round(best.fs * 0.1) }}>“</span>
+        {best.lines.map((l) => <span key={l} style={{ fontSize: best.fs, fontWeight: 800, letterSpacing: -Math.round(best.fs * 0.035), color: ink, lineHeight: 0.9 }}>{l}</span>)}
+        <span style={{ marginTop: Math.round(noteFs * 0.9), fontSize: noteFs, fontWeight: 500, color: grey, lineHeight: 1.3 }}>{`— what the neighbours call ${clip(s.name.trim() || s.username, 28)}`}</span>
+      </div>
+    );
+  };
+  /** The no-art page's numbers (or favourites) as one box across the page. */
+  const strip = (w: number, o: { headFs: number; valueFs: number; labelFs: number; pad: number }) => {
+    const numbers = copy.sidebar.kind === 'numbers';
+    const items: Array<[string, string]> = copy.sidebar.kind === 'numbers'
+      ? copy.sidebar.items
+      : copy.sidebar.items.map((f, i) => [`No. ${i + 1}${f.year ? ` · ${f.year}` : ''}`, clip(f.title, 22)]);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', width: w, padding: `${o.pad}px ${Math.round(o.pad * 1.3)}px`, border: `2px solid ${ink}` }}>
+        <span style={{ fontSize: o.headFs, fontWeight: 800, letterSpacing: 4, color: ink, lineHeight: 1.2 }}>{numbers ? 'BY THE NUMBERS' : 'MOST WATCHED'}</span>
+        <div style={{ display: 'flex', marginTop: Math.round(o.pad * 0.7) }}>
+          {items.map(([label, value], i) => (
+            <div key={label} style={{ display: 'flex', flexDirection: 'column', flex: 1, paddingLeft: i ? Math.round(o.pad * 1.2) : 0, borderLeft: i ? '1px solid rgba(20,20,20,0.25)' : 'none' }}>
+              <span style={{ fontSize: numbers ? o.valueFs : Math.round(o.valueFs * 0.34), fontWeight: 800, color: numbers ? accentInk : ink, lineHeight: 1.05 }}>{value}</span>
+              <span style={{ marginTop: 6, fontSize: o.labelFs, fontWeight: 800, letterSpacing: 3, color: grey, lineHeight: 1.2 }}>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+  const space = (min: number) => <div style={{ display: 'flex', flexGrow: 1, minHeight: min }} />;
+  /** The no-art page: quote under the subhead, then the columns, then the numbers, the spare room shared between them. */
+  const noArtBody = (w: number, o: { quoteFs: number; quoteH: number; noteFs: number; copyFs: number; headFs: number; valueFs: number; labelFs: number; pad: number; gap: number }) => {
+    const colW = Math.floor((w - o.gap * (copy.columns.length - 1)) / copy.columns.length);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', width: w, flexGrow: 1 }}>
+        <div style={{ display: 'flex', marginTop: Math.round(o.gap * 0.5) }}>{pullQuote(w, o.quoteFs, o.quoteH, o.noteFs)}</div>
+        {space(o.gap)}
+        <div style={{ display: 'flex', width: w, gap: o.gap, paddingTop: Math.round(o.gap * 0.8), borderTop: `1px solid ${ink}` }}>
+          {copy.columns.map((c, i) => <span key={i} style={{ width: colW, fontSize: o.copyFs, fontWeight: 500, lineHeight: 1.45, color: ink, wordBreak: 'break-word' }}>{c}</span>)}
+        </div>
+        {space(o.gap)}
+        {strip(w, o)}
+        {space(o.gap)}
+      </div>
+    );
+  };
+  const sidebar = (w: number, o: { headFs: number; titleFs: number; yearFs: number; numFs: number; thumb: number; gap: number; max: number }) => (
+    copy.sidebar.kind === 'favourites' ? (
+      <div style={{ display: 'flex', flexDirection: 'column', width: w, paddingLeft: Math.round(o.gap * 1.4), borderLeft: `2px solid ${ink}` }}>
+        <span style={{ fontSize: o.headFs, fontWeight: 800, letterSpacing: 4, color: ink, lineHeight: 1.2 }}>MOST WATCHED</span>
+        {copy.sidebar.items.slice(0, o.max).map((f, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: Math.round(o.gap * 0.8), marginTop: o.gap }}>
+            <span style={{ width: Math.round(o.numFs * 0.9), fontSize: o.numFs, fontWeight: 800, color: accentInk, lineHeight: 1 }}>{i + 1}</span>
+            {o.thumb > 0 && (
+              <div style={{ display: 'flex', width: o.thumb, height: Math.round(o.thumb * 1.5), background: '#cfcabf', flexShrink: 0 }}>
+                {posters[i] && <img src={posters[i]!} width={o.thumb} height={Math.round(o.thumb * 1.5)} style={{ objectFit: 'cover' }} alt="" />}
+              </div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', width: w - Math.round(o.gap * 1.4) - Math.round(o.numFs * 0.9) - o.thumb - Math.round(o.gap * 1.6) }}>
+              <span style={{ fontSize: o.titleFs, fontWeight: 800, color: ink, lineHeight: 1.15 }}>{clip(f.title, 34)}</span>
+              {f.year && <span style={{ fontSize: o.yearFs, fontWeight: 500, color: grey, lineHeight: 1.25 }}>{f.year}</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-start', width: w, padding: `${o.gap}px ${Math.round(o.gap * 1.2)}px`, border: `2px solid ${ink}` }}>
+        <span style={{ fontSize: o.headFs, fontWeight: 800, letterSpacing: 4, color: ink, lineHeight: 1.2 }}>BY THE NUMBERS</span>
+        {copy.sidebar.items.map(([label, value]) => (
+          <div key={label} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: o.gap, paddingTop: Math.round(o.gap * 0.6), borderTop: '1px solid rgba(20,20,20,0.25)' }}>
+            <span style={{ fontSize: Math.round(o.headFs * 0.85), fontWeight: 800, letterSpacing: 3, color: grey }}>{label}</span>
+            <span style={{ fontSize: Math.round(o.numFs * 1.5), fontWeight: 800, color: accentInk, lineHeight: 1 }}>{value}</span>
+          </div>
+        ))}
+      </div>
+    )
+  );
+  const folio = (w: number, fs: number) => (
+    <div style={{ display: 'flex', width: w, justifyContent: 'space-between', paddingTop: Math.round(fs * 0.7), borderTop: `2px solid ${ink}` }}>
+      <span style={{ fontSize: fit(copy.folio, fs, w - 160, 0.72), fontWeight: 800, letterSpacing: 2, color: ink, lineHeight: 1.2 }}>{copy.folio}</span>
+      <span style={{ fontSize: fs, fontWeight: 800, letterSpacing: 3, color: ink, lineHeight: 1.2 }}>CINEPULSE</span>
+    </div>
+  );
+
+  let body: ReactNode;
+  if (og) {
+    // Link preview: masthead across the top, the headline left, the photo right, no body copy.
+    const w = 1100;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%', padding: '26px 50px 24px' }}>
+        {issueRow(w, 13)}
+        <div style={{ display: 'flex', marginTop: 4 }}>{masthead(w, 62, 0)}</div>
+        <div style={{ display: 'flex', width: w, justifyContent: 'space-between', marginTop: 22 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', width: 548 }}>
+            {headline(548, 62)}
+            <div style={{ display: 'flex', marginTop: 18 }}>{subhead(548, 23, 34, Boolean(art))}</div>
+          </div>
+          {art ? photoBlock(photoSize.w, photoSize.h, 12) : (
+            <div style={{ display: 'flex', alignItems: 'center', width: photoSize.w, height: photoSize.h + 18, paddingLeft: 34, borderLeft: `3px solid ${ink}` }}>
+              {pullQuote(photoSize.w - 40, 88, 300, 16)}
+            </div>
+          )}
+        </div>
+        <div style={{ display: 'flex', marginTop: 'auto' }}>{folio(w, 13)}</div>
+      </div>
+    );
+  } else if (story) {
+    const w = 968;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%', padding: '110px 56px 80px' }}>
+        {issueRow(w, 18)}
+        <div style={{ display: 'flex', marginTop: 10 }}>{masthead(w, 84, 18)}</div>
+        <div style={{ display: 'flex', marginTop: 26 }}>{headline(w, 96)}</div>
+        <div style={{ display: 'flex', marginTop: 18 }}>{subhead(w, 36, 50, Boolean(art))}</div>
+        {art ? (
+          <div style={{ display: 'flex', flexDirection: 'column', width: w, flexGrow: 1 }}>
+            <div style={{ display: 'flex', marginTop: 24 }}>{photoBlock(w, photoSize.h, 17)}</div>
+            <div style={{ display: 'flex', width: w, gap: 30, marginTop: 22, marginBottom: 24, flex: 1 }}>
+              <div style={{ display: 'flex', width: 620, gap: 26 }}>
+                <span style={{ width: 297, fontSize: 24, fontWeight: 500, lineHeight: 1.45, color: ink, wordBreak: 'break-word' }}>{copy.columns[0]}</span>
+                <span style={{ width: 297, fontSize: 24, fontWeight: 500, lineHeight: 1.45, color: ink, wordBreak: 'break-word' }}>{copy.columns.slice(1).join(' ')}</span>
+              </div>
+              {sidebar(318, { headFs: 22, titleFs: 19, yearFs: 16, numFs: 26, thumb: 46, gap: 14, max: 4 })}
+            </div>
+          </div>
+        ) : noArtBody(w, { quoteFs: 200, quoteH: 470, noteFs: 26, copyFs: 25, headFs: 20, valueFs: 96, labelFs: 18, pad: 22, gap: 26 })}
+        {folio(w, 17)}
+      </div>
+    );
+  } else {
+    // Feed post (4:5): one column of copy beside a compact sidebar.
+    const w = 980;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%', padding: '54px 50px 42px' }}>
+        {issueRow(w, 15)}
+        <div style={{ display: 'flex', marginTop: 6 }}>{masthead(w, 74, 15)}</div>
+        <div style={{ display: 'flex', marginTop: 18 }}>{headline(w, 74)}</div>
+        <div style={{ display: 'flex', marginTop: 12 }}>{subhead(w, 28, 38, Boolean(art))}</div>
+        {art ? (
+          <div style={{ display: 'flex', flexDirection: 'column', width: w, flexGrow: 1 }}>
+            <div style={{ display: 'flex', marginTop: 16 }}>{photoBlock(w, photoSize.h, 15)}</div>
+            <div style={{ display: 'flex', width: w, gap: 28, marginTop: 16, marginBottom: 16, flex: 1 }}>
+              <span style={{ width: 640, fontSize: 21, fontWeight: 500, lineHeight: 1.42, color: ink, wordBreak: 'break-word' }}>{copy.columns.join(' ')}</span>
+              {sidebar(312, { headFs: 18, titleFs: 17, yearFs: 14, numFs: 22, thumb: 30, gap: 9, max: 4 })}
+            </div>
+          </div>
+        ) : noArtBody(w, { quoteFs: 150, quoteH: 300, noteFs: 20, copyFs: 20, headFs: 17, valueFs: 70, labelFs: 15, pad: 16, gap: 22 })}
+        {folio(w, 15)}
+      </div>
+    );
+  }
+
+  return new ImageResponse(
+    (
+      <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%', background: paper, color: ink, fontFamily: fonts.length ? 'Manrope' : 'sans-serif', fontWeight: 500 }}>
+        {body}
+      </div>
+    ),
+    {
+      width, height, ...(fonts.length ? { fonts } : {}), // no fonts → the renderer's built-in one (never a crash)
       headers: { 'Cache-Control': s.isPublic ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' : 'private, max-age=300' },
     },
   );

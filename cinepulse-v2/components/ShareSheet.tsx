@@ -6,8 +6,9 @@ import { useApp } from './Context';
 import './share-sheet.css';
 
 type Format = 'story' | 'square';
-/** Profile cards only: the magazine cover or the member pass. */
-type CardStyle = 'cover' | 'pass';
+/** Profile cards only: the magazine cover, the newspaper front page or the member pass. */
+type CardStyle = 'cover' | 'daily' | 'pass';
+const CARD_STYLES: Array<[CardStyle, string]> = [['cover', 'Cover'], ['daily', 'Daily'], ['pass', 'Pass']];
 
 export type ShareKind = 'review' | 'watched' | 'profile';
 
@@ -58,14 +59,17 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
   }, [imageUrl, loaded]);
 
   // Once one size is ready, make the other in the background so switching is instant
-  // (for profiles, the other card style at this size too).
+  // (for profiles, also the neighbouring card styles, at this size only).
   useEffect(() => {
     if (!loaded) return;
     const other = new Image();
     other.src = urlFor(format === 'story' ? 'square' : 'story');
     if (kind === 'profile') {
-      const otherStyle = new Image();
-      otherStyle.src = urlFor(format, style === 'cover' ? 'pass' : 'cover');
+      const at = CARD_STYLES.findIndex(([st]) => st === style);
+      for (const [st] of [CARD_STYLES[at - 1], CARD_STYLES[at + 1]].filter(Boolean)) {
+        const next = new Image();
+        next.src = urlFor(format, st);
+      }
     }
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -121,9 +125,9 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
         </div>
         {kind === 'profile' && (
           <div className="sh-styles" role="group" aria-label="Card style">
-            {(['cover', 'pass'] as CardStyle[]).map((st) => (
+            {CARD_STYLES.map(([st, label]) => (
               <button key={st} type="button" aria-pressed={style === st} className={style === st ? 'is-on' : ''} onClick={() => setStyle(st)}>
-                {st === 'cover' ? 'Cover' : 'Pass'}
+                {label}
               </button>
             ))}
           </div>
@@ -156,11 +160,12 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
 const MAKING_STEPS: Array<[number, string]> = [[0, 'Grabbing the poster…'], [1600, 'Setting your words…'], [3400, 'Printing your ticket…'], [6000, 'Almost there…']];
 const PROFILE_STEPS: Array<[number, string]> = [[0, 'Gathering the favourites…'], [1600, 'Counting the films…'], [3400, 'Printing the member pass…'], [6000, 'Almost there…']];
 const PROFILE_COVER_STEPS: Array<[number, string]> = [[0, 'Gathering the favourites…'], [1600, 'Picking your colours…'], [3400, 'Printing the cover…'], [6000, 'Almost there…']];
+const PROFILE_DAILY_STEPS: Array<[number, string]> = [[0, 'Gathering the favourites…'], [1600, 'Setting the type…'], [3400, 'Printing the front page…'], [6000, 'Almost there…']];
 
 /** A shimmering stand-in shaped like the card, with a progress bar paced to the real wait. */
 function CardPlaceholder({ kind, cardStyle, slow, onRetry }: { kind: ShareKind; cardStyle: CardStyle; slow: boolean; onRetry: () => void }) {
   const [step, setStep] = useState(0);
-  const steps = kind === 'profile' ? (cardStyle === 'cover' ? PROFILE_COVER_STEPS : PROFILE_STEPS) : MAKING_STEPS;
+  const steps = kind === 'profile' ? (cardStyle === 'cover' ? PROFILE_COVER_STEPS : cardStyle === 'daily' ? PROFILE_DAILY_STEPS : PROFILE_STEPS) : MAKING_STEPS;
   useEffect(() => {
     const timers = steps.slice(1).map(([at], i) => window.setTimeout(() => setStep(i + 1), at));
     return () => timers.forEach((t) => window.clearTimeout(t));

@@ -20,7 +20,7 @@ async function viewerOf(request: Request) {
 
 export async function handleLibrary({ request, parts, method, query }: ApiContext): Promise<Response | null> {
   // ── Share cards: GET /api/share/review/:reviewId?format=story|square|og, GET /api/share/watched/:titleId?format=…,
-  //    GET /api/share/profile/:username?format=…&style=cover|pass
+  //    GET /api/share/profile/:username?format=…&style=cover|daily|pass
   if (parts[0] === 'share' && parts.length === 3 && method === 'GET') {
     await enforceImageLimit(request);
     const cards = await import('../../shareCards');
@@ -36,11 +36,12 @@ export async function handleLibrary({ request, parts, method, query }: ApiContex
       const user = await requireUser(request);
       return cards.renderShareCard(await cards.watchedSubject(user.id, param(parts, 2, 'title id')), format, origin);
     }
-    // GET /api/share/profile/:username?format=…&style=cover|pass&v=… — the magazine cover by default ('card', an
-    // earlier name, still means cover), or the member pass. Private profiles 404 for anyone not allowed to see them.
+    // GET /api/share/profile/:username?format=…&style=cover|daily|pass&v=… — the magazine cover by default ('card',
+    // an earlier name, still means cover), the newspaper front page, or the member pass. Private profiles 404 for
+    // anyone not allowed to see them.
     if (parts[1] === 'profile') {
       const style = cards.parseProfileStyle(query.get('style'));
-      if (!style) return json({ error: 'style must be cover or pass' }, 400);
+      if (!style) return json({ error: 'style must be cover, daily or pass' }, 400);
       const viewer = await viewerOf(request);
       return cards.renderProfileCard(await cards.profileSubject(param(parts, 2, 'username'), viewer?.id ?? null), format, origin, style);
     }

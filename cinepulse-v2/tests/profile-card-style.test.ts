@@ -12,8 +12,8 @@ import { register } from '../lib/auth';
 import { db } from '../lib/db';
 import { cardPalette, contrastRatio, dataUrlBytes } from '../lib/ogAssets';
 import {
-  cardSerial, coverFirstName, parseProfileStyle, personalityTagline, personalityTitle, profileCoverText, profileSubject,
-  rarityFor, RARITY_COLOURS, renderProfileCard, type ProfileShareSubject,
+  cardSerial, coverFirstName, dailyCopy, dailyHeadline, parseProfileStyle, personalityTagline, personalityTitle, profileCoverText,
+  profileSubject, rarityFor, RARITY_COLOURS, renderProfileCard, type ProfileShareSubject,
 } from '../lib/shareCards';
 
 // Offline: no fonts (the renderer's own), a small PNG for every artwork and avatar request.
@@ -98,10 +98,11 @@ test('every top genre has its personality title and its own tagline; anything el
   assert.equal(personalityTagline('Something New', 'Rey'), 'Rey on a life lived at the movies');
 });
 
-test('?style=: cover by default, card as an alias of cover, pass, anything else rejected', () => {
+test('?style=: cover by default, card as an alias of cover, daily, pass, anything else rejected', () => {
   for (const v of [null, undefined, '', 'cover', 'card']) assert.equal(parseProfileStyle(v), 'cover', String(v));
+  assert.equal(parseProfileStyle('daily'), 'daily');
   assert.equal(parseProfileStyle('pass'), 'pass');
-  for (const v of ['PASS', 'holo', 'cover ', '<script>']) assert.equal(parseProfileStyle(v), null, v);
+  for (const v of ['PASS', 'Daily', 'holo', 'cover ', '<script>']) assert.equal(parseProfileStyle(v), null, v);
 });
 
 const base: ProfileShareSubject = {
@@ -170,7 +171,7 @@ test('cover and pass render PNGs of the right size in every format, with and wit
     { ...base, bannerUrl: 'https://image.tmdb.org/t/p/w1280/banner.jpg', favourites: favs },
     { ...base, name: 'Alexandria Montgomery-Smith', username: 'alexandria.montgomery-smith_the.second', favourites: favs.slice(0, 2), films: 0, reviews: 0, hitRate: null, topGenres: [] },
   ];
-  for (const style of ['cover', 'pass'] as const) {
+  for (const style of ['cover', 'daily', 'pass'] as const) {
     for (const subject of subjects) {
       for (const [format, w, h] of [['story', 1080, 1920], ['square', 1080, 1350], ['og', 1200, 630]] as const) {
         const res = await renderProfileCard(subject, format, 'https://cinepulse.app', style);
@@ -185,7 +186,7 @@ test('cover and pass render PNGs of the right size in every format, with and wit
   assert.equal(priv.headers.get('cache-control'), 'private, max-age=300');
 });
 
-test('share API: ?style=cover|card|pass render, anything else is a 400', async () => {
+test('share API: ?style=cover|card|daily|pass render, anything else is a 400', async () => {
   const route = await import('../app/api/[...path]/route');
   const { NextRequest } = await import('next/server');
   const call = (path: string) => {
@@ -194,12 +195,75 @@ test('share API: ?style=cover|card|pass render, anything else is a 400', async (
   };
   const { user } = await register({ name: `Style Tester ${Date.now()}`, email: `style.${Date.now()}@example.com`, password: 'style-password-1' });
   const handle = String((await db().get<{ username: string }>('SELECT username FROM users WHERE id = ?', user.id))!.username);
-  for (const q of ['format=og', 'format=og&style=cover', 'format=og&style=card', 'format=og&style=pass']) {
+  for (const q of ['format=og', 'format=og&style=cover', 'format=og&style=card', 'format=og&style=daily', 'format=og&style=pass']) {
     const res = await call(`share/profile/${handle}?${q}`);
     assert.equal(res.status, 200, q);
     assert.equal(res.headers.get('content-type'), 'image/png', q);
   }
   const bad = await call(`share/profile/${handle}?format=og&style=holo`);
   assert.equal(bad.status, 400);
-  assert.match((await bad.json()).error, /cover or pass/);
+  assert.match((await bad.json()).error, /cover, daily or pass/);
+});
+
+// ── The daily front page ──
+test('daily headlines: joining, a first film, first films, and a big number', () => {
+  assert.equal(dailyHeadline(0), 'LOCAL CINEPHILE JOINS CINEPULSE');
+  assert.equal(dailyHeadline(1), 'LOCAL CINEPHILE LOGS FIRST FILM');
+  assert.equal(dailyHeadline(5), 'LOCAL CINEPHILE LOGS FIRST 5 FILMS');
+  assert.equal(dailyHeadline(20), 'LOCAL CINEPHILE LOGS FIRST 20 FILMS');
+  assert.equal(dailyHeadline(21), 'LOCAL CINEPHILE LOGS 21 FILMS');
+  assert.equal(dailyHeadline(1284), 'LOCAL CINEPHILE LOGS 1,284 FILMS');
+  assert.equal(dailyCopy({ ...base, films: 5 }, 'https://x.test').headline, 'LOCAL CINEPHILE LOGS FIRST 5 FILMS');
+});
+
+test('daily copy: numbers agree, hidden numbers stay hidden, missing things are left out', () => {
+  const full = dailyCopy({ ...base, favourites: favs, bannerUrl: 'https://image.tmdb.org/t/p/w1280/b.jpg' }, 'https://cinepulse.app');
+  assert.equal(full.issueRight, 'LEGENDARY EDITION');
+  assert.equal(full.subheadLead, 'Neighbours have a name for Rey Cinephile:');
+  assert.equal(full.subheadTitle, '“The Heart Collector”');
+  assert.match(full.columns[0], /Sources confirm 96 reviews and counting\. The 1,284 films logged so far lean towards Drama, according to/);
+  assert.match(full.columns[1], /Asked for a favourite, Rey reportedly said “Beyond the Dunes”/);
+  assert.match(full.columns[1], /Box-office calls land 81% of the time\./);
+  assert.match(full.columns[1], /Full story at cinepulse\.app\/u\/reel\.rey\.$/);
+  assert.equal(full.caption, 'ABOVE: The banner on Rey Cinephile’s profile, as seen on CinePulse.');
+  assert.deepEqual(full.sidebar, { kind: 'favourites', items: favs.map((f) => ({ title: f.title, year: null })) });
+  assert.equal(full.folio, 'CONTINUED AT CINEPULSE.APP/U/REEL.REY');
+
+  const one = dailyCopy({ ...base, films: 1, reviews: 1, topGenres: ['Comedy'], hitRate: null }, 'https://x.test');
+  assert.match(one.columns[0], /Sources confirm 1 review and counting\. The one film logged so far leans towards Comedy/);
+  assert.doesNotMatch(one.columns[1], /hit rate|Box-office/i, 'no hit rate unless the owner shows it');
+  assert.equal(dailyCopy({ ...base, reviews: 0 }, 'https://x.test').columns[0].startsWith('CINEPULSE — Sources confirm no reviews yet.'), true);
+  assert.doesNotMatch(dailyCopy({ ...base, topGenres: [] }, 'https://x.test').columns[0], /lean/, 'no genres, no "lean towards"');
+  assert.match(dailyCopy({ ...base, films: 0, topGenres: [] }, 'https://x.test').columns[0], /The watchlist, by all accounts, is long\./);
+
+  const fresh = dailyCopy({ ...base, films: 0, reviews: 0, hitRate: null, topGenres: [], favourites: [], bannerUrl: null }, 'https://x.test');
+  assert.deepEqual(fresh.columns, [
+    'CINEPULSE — Sources confirm no reviews yet. The watchlist, by all accounts, is long.',
+    'Early reports suggest the first review is imminent. Readers can follow along at x.test/u/reel.rey.',
+  ], 'a brand-new member gets the early-reports column, and the address appears once');
+  assert.equal(dailyCopy({ ...base, reviews: 0, favourites: favs }, 'https://x.test').columns.length, 3);
+
+  const bare = dailyCopy({ ...base, favourites: [], bannerUrl: null, followers: 12500 }, 'https://x.test');
+  assert.doesNotMatch(bare.columns[1], /favourite/i, 'no favourites, no favourite paragraph');
+  assert.deepEqual(bare.sidebar, { kind: 'numbers', items: [['FILMS', '1,284'], ['REVIEWS', '96'], ['FOLLOWERS', '13K']] });
+  assert.equal(bare.caption, null, 'no art: a pull-quote instead of a captioned photo');
+  const fromFavourite = dailyCopy({ ...base, favourites: favs, bannerUrl: null }, 'https://x.test');
+  assert.equal(fromFavourite.caption, 'ABOVE: A still from Beyond the Dunes, one of Rey’s favourites.');
+
+  const long = dailyCopy({ ...base, name: 'Alexandria Montgomery-Smith', username: 'alexandria.montgomery-smith_the.second', favourites: favs }, 'https://x.test');
+  assert.ok(long.subheadLead.length <= 60, long.subheadLead);
+  assert.match(long.columns[1], /Full story at x\.test\/u\/alexandria\.montgomery-smith_the\.second\.$/);
+  assert.doesNotMatch(long.columns.join(' '), /[\u200B-\u200D]/, 'no invisible characters (the renderer would fetch a font for them)');
+});
+
+test('daily copy never uses gendered pronouns', () => {
+  const subjects: ProfileShareSubject[] = [
+    base, { ...base, favourites: favs, hitRate: null }, { ...base, films: 0, reviews: 0, topGenres: [], favourites: [] },
+    { ...base, films: 1, reviews: 1, name: 'Prince', topGenres: ['Romance'] }, { ...base, name: '', favourites: favs.slice(0, 1) },
+  ];
+  for (const s of subjects) {
+    const c = dailyCopy(s, 'https://cinepulse.app');
+    const text = [c.issueLeft, c.issueRight, c.headline, c.subheadLead, c.subheadTitle, ...c.columns, c.caption ?? '', c.folio].join(' ');
+    assert.doesNotMatch(text, /\b(he|she|his|her|hers|him|himself|herself)\b/i, text);
+  }
 });

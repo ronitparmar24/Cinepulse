@@ -1,6 +1,6 @@
 /**
  * Shared assets for server-rendered share images (Wrapped, review, "watched" and profile cards):
- * TMDB posters embedded as data URLs, Manrope fonts for the image renderer, and card colours from art.
+ * TMDB posters embedded as data URLs, Manrope fonts for the image renderer, card colours from art and tinted photos.
  */
 
 /** A TMDB poster as a data URL (bounded size and time), or null. Only image.tmdb.org is fetched. */
@@ -270,4 +270,68 @@ export function dataUrlBytes(url: string | null | undefined): Uint8Array | null 
   if (!url || !url.startsWith('data:')) return null;
   const comma = url.indexOf(',');
   return comma < 0 ? null : new Uint8Array(Buffer.from(url.slice(comma + 1), 'base64'));
+}
+
+// ─── Tinted photos: greyscale art mapped onto two colours (for the newsprint "daily" card) ───
+
+const PHOTO_CACHE_MAX = 48; // rendered JPEGs are ~100 KB each, so keep fewer than palettes
+/** Tinted photos by image URL + size + colours, least recently used first; null means "could not be made". */
+const photoCache = new Map<string, string | null>();
+function rememberPhoto(key: string, value: string | null) {
+  photoCache.delete(key);
+  photoCache.set(key, value);
+  if (photoCache.size > PHOTO_CACHE_MAX) {
+    const oldest = photoCache.keys().next().value;
+    if (oldest !== undefined) photoCache.delete(oldest);
+  }
+}
+
+async function renderTint(bytes: Uint8Array, width: number, height: number, dark: string, light: string): Promise<string | null> {
+  const sharp = (await import('sharp')).default;
+  const { data, info } = await sharp(bytes).resize(width, height, { fit: 'cover' }).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const ch = info.channels;
+  // Stretch the tones (2nd to 98th percentile) so flat images still print with contrast.
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < data.length; i += ch) hist[data[i]]++;
+  const total = data.length / ch;
+  let lo = 0, hi = 255, acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total * 0.02) { lo = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= total * 0.02) { hi = v; break; } }
+  const [dr, dg, db] = fromHex(dark), [lr, lg, lb] = fromHex(light);
+  const out = Buffer.alloc(info.width * info.height * 3);
+  for (let i = 0, o = 0; i < data.length; i += ch, o += 3) {
+    let t = Math.max(0, Math.min(1, (data[i] - lo) / Math.max(1, hi - lo)));
+    t = t * t * (3 - 2 * t);
+    out[o] = dr + (lr - dr) * t; out[o + 1] = dg + (lg - dg) * t; out[o + 2] = db + (lb - db) * t;
+  }
+  const jpg = await sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } }).jpeg({ quality: 82 }).toBuffer();
+  return `data:image/jpeg;base64,${jpg.toString('base64')}`;
+}
+
+/**
+ * A greyscale version of image bytes the card already has, with shadows mapped to `dark` and
+ * highlights to `light`, cropped to `width`×`height`, as a JPEG data URL. Uses sharp (loaded lazily),
+ * is time-boxed and remembered per image URL. Null when it cannot be made in time (the caller then
+ * shows the plain image under an overlay). Never throws.
+ */
+export async function tintedPhoto(bytes: Uint8Array | null, width: number, height: number, dark: string, light: string, cacheKey?: string | null, timeoutMs = 1500): Promise<string | null> {
+  if (!bytes || bytes.length === 0 || timeoutMs <= 0) return null;
+  const key = cacheKey ? `${cacheKey}|${width}x${height}|${dark}|${light}` : null;
+  if (key && photoCache.has(key)) {
+    const hit = photoCache.get(key) ?? null;
+    rememberPhoto(key, hit);
+    return hit;
+  }
+  const work = renderTint(bytes, width, height, dark, light).then(
+    (p) => { if (key) rememberPhoto(key, p); return p; },
+    () => { if (key) rememberPhoto(key, null); return null; },
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
