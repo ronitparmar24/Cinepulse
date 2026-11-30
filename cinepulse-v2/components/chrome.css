@@ -21,10 +21,102 @@
 @keyframes chrome-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chrome-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* ── Header: soft blur + shadow once the page scrolls ────────────────────── */
-/* (The frosted background itself lives in globals; this adds depth under it.) */
+/* ── Header: full-width bar at the top, a floating glass pill once you scroll ──
+   The bar keeps its height (no layout jump); the pill is drawn by ::before and
+   glides in from the edges while the content slides inward with it. Its rim
+   glows in the colour of the film in the spotlight (--pa-r/g/b), and a thin
+   scroll-progress line runs along its lower edge. */
+.header.header {
+  --hdr-inset: max(12px, calc((100% - 1120px) / 2));
+  transition: padding 0.55s var(--chrome-ease), background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+}
+.header.header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  transition:
+    top 0.55s var(--chrome-ease), bottom 0.55s var(--chrome-ease),
+    left 0.55s var(--chrome-ease), right 0.55s var(--chrome-ease),
+    border-radius 0.55s var(--chrome-ease), background-color 0.35s ease,
+    border-color 0.35s ease, box-shadow 0.45s ease;
+}
 .header.header.is-scrolled {
-  box-shadow: 0 1px 0 rgba(222, 244, 240, 0.06), 0 18px 40px -26px rgba(0, 0, 0, 0.95);
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding-left: calc(var(--hdr-inset) + 16px) !important;
+  padding-right: calc(var(--hdr-inset) + 10px) !important;
+}
+.header.header.is-scrolled::before {
+  top: 9px;
+  bottom: 9px;
+  left: var(--hdr-inset);
+  right: var(--hdr-inset);
+  border-radius: 999px;
+  background-color: rgba(9, 13, 16, 0.72);
+  border-color: rgba(222, 244, 240, 0.11);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0 0 1px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.12),
+    0 10px 36px -14px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.38),
+    0 22px 50px -24px rgba(0, 0, 0, 0.95);
+}
+/* Inside the pill the nav no longer needs its own glass slab. */
+.header.header.is-scrolled .desktop-nav {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+/* Scroll progress along the pill's lower edge (replaces the page-top line while scrolled). */
+@supports (animation-timeline: scroll()) {
+  .header.header::after {
+    content: '';
+    position: absolute;
+    bottom: 9px;
+    left: calc(var(--hdr-inset) + 30px);
+    right: calc(var(--hdr-inset) + 30px);
+    height: 2px;
+    border-radius: 2px;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: left center;
+    background: linear-gradient(90deg, rgb(var(--pa-r) var(--pa-g) var(--pa-b)), var(--mint));
+    box-shadow: 0 0 8px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.6);
+    animation: gx-progress linear both;
+    animation-timeline: scroll(root block);
+    transition: opacity 0.35s ease;
+  }
+  .header.header.is-scrolled::after { opacity: 0.85; }
+  body:has(.header.is-scrolled) .scroll-progress { opacity: 0; transition: opacity 0.3s ease; }
+}
+/* Tablets and phones: a slimmer pill hugging the screen edges, clear of the notch. */
+@media (max-width: 1000px) {
+  .header.header { --hdr-inset: 10px; }
+  .header.header.is-scrolled::before { top: 7px; bottom: 7px; }
+  .header.header.is-scrolled { padding-left: 22px !important; padding-right: 18px !important; }
+  .header.header::after { bottom: 7px; }
+}
+@media (max-width: 700px) {
+  .header.header.is-scrolled::before { top: calc(env(safe-area-inset-top, 0px) + 6px); bottom: 5px; }
+  .header.header.is-scrolled { padding-left: 20px !important; padding-right: 18px !important; }
+  .header.header::after { bottom: 5px; }
+  /* The pill is shorter than the bar, so its round buttons tuck in a little. */
+  .header .header-right { transition: scale 0.45s var(--chrome-ease); transform-origin: right center; }
+  .header.header.is-scrolled .header-right { scale: 0.88; }
+  .header.header.is-scrolled .logo { scale: 0.94; transform-origin: left center; }
+  .header .logo { transition: scale 0.45s var(--chrome-ease); }
 }
 
 /* ── Top navigation: elastic sliding pill + hover ────────────────────────── */
@@ -345,6 +437,9 @@
   .more-dest-list > .more-dest,
   .header .region-badge-btn,
   .header .avatar { transition: none; }
+  .header.header,
+  .header.header::before,
+  .header.header::after { transition: none !important; }
   .mobile-nav.has-bubble > button.active svg,
   .notif-pop,
   .notif-pop.is-closing,
