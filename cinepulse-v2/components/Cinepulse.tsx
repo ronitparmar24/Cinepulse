@@ -289,6 +289,9 @@ export default function Cinepulse({
       <div className="scroll-progress" aria-hidden="true" />
       <div className="cursor-glow" aria-hidden="true" />
 
+      {/* The frosted pill behind the header once scrolled. It lives outside the header because
+          Chrome won't blur the backdrop for a layer drawn inside the sticky header. */}
+      <div className={`header-glass${scrolled ? ' is-scrolled' : ''}`} aria-hidden="true" />
       <header className={`header ${scrolled ? 'is-scrolled' : 'is-top'}`}>
         <button className="brand-button" onClick={() => navigate('discover')} aria-label="Cinepulse home">
           <Logo />

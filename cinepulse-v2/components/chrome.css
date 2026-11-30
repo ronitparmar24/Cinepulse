@@ -21,30 +21,38 @@
 @keyframes chrome-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chrome-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* ── Header: full-width bar at the top, a floating glass pill once you scroll ──
-   The bar keeps its height (no layout jump); the pill is drawn by ::before and
-   glides in from the edges while the content slides inward with it. Its rim
-   glows in the colour of the film in the spotlight (--pa-r/g/b), and a thin
-   scroll-progress line runs along its lower edge. */
-.header.header {
+/* ── Header: full-width bar at the top, a floating frosted pill once you scroll ──
+   The bar keeps its height (no layout jump). The pill is .header-glass, a fixed layer just
+   behind the header (Chrome won't blur the backdrop for a layer drawn inside the sticky
+   header), gliding in from the edges while the header content slides inward with it. Its rim
+   glows in the colour of the film in the spotlight (--pa-r/g/b), and a thin scroll-progress
+   line runs along its lower edge. */
+:root {
   --hdr-inset: max(12px, calc((100% - 1120px) / 2));
+  --hdr-h: 72px;
+  --hdr-gap: 9px;
+}
+.header.header {
   transition: padding 0.55s var(--chrome-ease), background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
 }
-.header.header::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+.header-glass {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hdr-h);
+  z-index: 89;
   pointer-events: none;
+  opacity: 0;
   border: 1px solid transparent;
   border-radius: 0;
-  background: transparent;
   transition:
-    top 0.55s var(--chrome-ease), bottom 0.55s var(--chrome-ease),
+    top 0.55s var(--chrome-ease), height 0.55s var(--chrome-ease),
     left 0.55s var(--chrome-ease), right 0.55s var(--chrome-ease),
-    border-radius 0.55s var(--chrome-ease), background-color 0.35s ease,
+    border-radius 0.55s var(--chrome-ease), opacity 0.35s ease,
     border-color 0.35s ease, box-shadow 0.45s ease;
 }
+body:has(dialog[open]) .header-glass { z-index: 3; }
 .header.header.is-scrolled {
   background: transparent !important;
   border-bottom-color: transparent !important;
@@ -54,22 +62,30 @@
   padding-left: calc(var(--hdr-inset) + 16px) !important;
   padding-right: calc(var(--hdr-inset) + 10px) !important;
 }
-.header.header.is-scrolled::before {
-  top: 9px;
-  bottom: 9px;
+.header-glass.is-scrolled {
+  opacity: 1;
+  top: var(--hdr-gap);
+  height: calc(var(--hdr-h) - 2 * var(--hdr-gap));
   left: var(--hdr-inset);
   right: var(--hdr-inset);
   border-radius: 999px;
-  background-color: rgba(9, 13, 16, 0.72);
-  border-color: rgba(222, 244, 240, 0.11);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  /* iOS-style frosted glass: a heavy blur with a milky white veil (not a dark tint) and a bright
+     top edge like light catching the glass. A faint dark floor keeps white text readable. */
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.08)),
+    linear-gradient(rgba(12, 16, 20, 0.22), rgba(12, 16, 20, 0.22));
+  border-color: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 0 0 1px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.12),
-    0 10px 36px -14px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.38),
-    0 22px 50px -24px rgba(0, 0, 0, 0.95);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 1px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.10),
+    0 10px 36px -14px rgb(var(--pa-r) var(--pa-g) var(--pa-b) / 0.35),
+    0 18px 44px -24px rgba(0, 0, 0, 0.7);
 }
+.header.header.is-scrolled { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
 /* Inside the pill the nav no longer needs its own glass slab. */
 .header.header.is-scrolled .desktop-nav {
   background: rgba(255, 255, 255, 0.025);
@@ -103,13 +119,13 @@
 }
 /* Tablets and phones: a slimmer pill hugging the screen edges, clear of the notch. */
 @media (max-width: 1000px) {
-  .header.header { --hdr-inset: 10px; }
-  .header.header.is-scrolled::before { top: 7px; bottom: 7px; }
+  :root { --hdr-inset: 10px; --hdr-gap: 7px; }
   .header.header.is-scrolled { padding-left: 22px !important; padding-right: 18px !important; }
   .header.header::after { bottom: 7px; }
 }
 @media (max-width: 700px) {
-  .header.header.is-scrolled::before { top: calc(env(safe-area-inset-top, 0px) + 6px); bottom: 5px; }
+  :root { --hdr-h: calc(60px + env(safe-area-inset-top, 0px)); }
+  .header-glass.is-scrolled { top: calc(env(safe-area-inset-top, 0px) + 6px); height: calc(60px - 11px); }
   .header.header.is-scrolled { padding-left: 20px !important; padding-right: 18px !important; }
   .header.header::after { bottom: 5px; }
   /* The pill is shorter than the bar, so its round buttons tuck in a little. */
@@ -438,7 +454,7 @@
   .header .region-badge-btn,
   .header .avatar { transition: none; }
   .header.header,
-  .header.header::before,
+  .header-glass,
   .header.header::after { transition: none !important; }
   .mobile-nav.has-bubble > button.active svg,
   .notif-pop,
