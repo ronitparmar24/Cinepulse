@@ -140,6 +140,24 @@ export function predict(title: Title): Prediction {
   const computedAt = new Date().toISOString();
   const disclaimer = 'Rule-based estimate using genre, budget, and metadata signals. Not a financial forecast or trained ML output. No outcome has been adjudicated.';
 
+  // Hit/flop here means theatrical box office. Series have none, so abstain
+  // (0/0 = "No call yet" in the UI) instead of inventing a number.
+  if (title.mediaType === 'tv') {
+    return {
+      revenueEstimate: null,
+      revenueRange: null,
+      hitProbability: 0,
+      flopProbability: 0,
+      confidence: 'very-low',
+      factors: [{ label: 'Series have no theatrical box office to forecast', impact: 'neutral' }],
+      status: 'insufficient-evidence',
+      missingInputs: ['theatrical box-office data (series are not forecast)'],
+      modelVersion: 'heuristic-v1',
+      disclaimer: 'Prediction withheld: series are not box-office forecast.',
+      computedAt,
+    };
+  }
+
   // Determine confidence based on data availability
   let dataPoints = 0;
   if (title.budget !== null && title.budget > 0) dataPoints++;
@@ -209,15 +227,13 @@ export function predict(title: Title): Prediction {
     factors.push({ label: pop.label, impact: pop.impact });
   }
 
-  // ── Media type adjustment ──────────────────────────────────────────────────
-  // TV series don't have theatrical box office — we predict "audience success" differently
-  const isTV = title.mediaType === 'tv';
+  // (Series returned early above: films only from here.)
 
   // ── Revenue estimate ───────────────────────────────────────────────────────
   let revenueEstimate: number | null = null;
   let revenueRange: [number, number] | null = null;
 
-  if (!isTV && tierMultiplier !== null && title.budget !== null && title.budget > 0) {
+  if (tierMultiplier !== null && title.budget !== null && title.budget > 0) {
     const baseRevenue = title.budget * tierMultiplier;
     const adjusted = baseRevenue * genreMultiplier * season.multiplier;
     // Clamp to reasonable bounds
@@ -227,7 +243,7 @@ export function predict(title: Title): Prediction {
       Math.round(revenueEstimate * (1 - spread)),
       Math.round(revenueEstimate * (1 + spread)),
     ];
-  } else if (!isTV && title.budget === null) {
+  } else if (title.budget === null) {
     // Estimate from genre + popularity alone (rough)
     if (confidence === 'low' || confidence === 'very-low') {
       revenueEstimate = null; // not enough data
@@ -303,7 +319,9 @@ export async function setCachedPrediction(titleId: string, prediction: Predictio
 
 export async function getPrediction(titleId: string, title: Title): Promise<Prediction> {
   const cached = (await getCachedPrediction(titleId));
-  if (cached) return cached;
+  // Ignore series numbers cached before series started abstaining.
+  const staleSeriesCall = cached && title.mediaType === 'tv' && (cached.hitProbability > 0 || cached.flopProbability > 0);
+  if (cached && !staleSeriesCall) return cached;
 
   try {
     const v3 = await scoreTitleV3(title);

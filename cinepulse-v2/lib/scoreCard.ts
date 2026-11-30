@@ -171,7 +171,8 @@ export async function getUnifiedScoreCard(
     },
     omdb,
     boxOfficeForecast: {
-      available: true,
+      // Series have no theatrical run, and an abstained call (0/0) has no range.
+      available: title.mediaType !== 'tv' && !(prediction.hitProbability === 0 && prediction.flopProbability === 0),
       predictedGrossRange: boRange,
       pointEstimate: prediction.p50RevenueUsd ?? prediction.revenueEstimate ?? 0,
       confidenceLevel: prediction.confidence,

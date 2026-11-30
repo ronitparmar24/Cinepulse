@@ -195,12 +195,18 @@ export function buildWaterfall(
  * Check if we should abstain from prediction (Track K4).
  * Returns { shouldAbstain, missingInputs }.
  */
-function shouldAbstain(
+export function shouldAbstain(
   features: TitleFeatureVector,
   releaseDate: string | null | undefined,
-  coverage: number
+  coverage: number,
+  mediaType: Title['mediaType'] = 'movie'
 ): { abstain: boolean; missing: string[] } {
   const missing: string[] = [];
+
+  // The model is a theatrical box-office regression. A series has no opening
+  // weekend or worldwide gross to forecast, so it never clears the evidence bar
+  // (previously TV skipped this check and got the 92% cap from defaulted inputs).
+  if (mediaType === 'tv') missing.push('theatrical box-office data (series are not forecast)');
 
   // Budget missing
   if (!features.budgetUsd.value || features.budgetUsd.value <= 0) {
@@ -263,8 +269,8 @@ export async function scoreTitleV3(title: Title): Promise<V3PredictionResult> {
   const coverage = featureCoverage(featureInputs);
 
   // ── Track K4: Abstain if evidence is insufficient ──
-  const { abstain, missing } = shouldAbstain(features, title.releaseDate, coverage);
-  if (abstain && !isTv) {
+  const { abstain, missing } = shouldAbstain(features, title.releaseDate, coverage, title.mediaType);
+  if (abstain) {
     const result: V3PredictionResult = {
       titleId: title.id,
       titleName: title.title,

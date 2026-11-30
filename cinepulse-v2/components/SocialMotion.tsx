@@ -199,7 +199,7 @@ export function RingAvatar({ name, src, size = 40, className = '' }: { name: str
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4), background: `hsl(${hue} 32% 24%)`, color: `hsl(${hue} 70% 82%)` }}
       aria-hidden="true"
     >
-      {showImg ? <img src={src!} alt="" loading="lazy" decoding="async" onError={() => setBroken(src!)} /> : (name || '?').slice(0, 1).toUpperCase()}
+      {showImg ? <img src={src!} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(src!)} /> : (name || '?').slice(0, 1).toUpperCase()}
     </span>
   );
 }

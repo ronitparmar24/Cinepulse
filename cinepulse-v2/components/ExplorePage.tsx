@@ -42,6 +42,16 @@ function Poster({ src, alt, className, icon = 28 }: { src: string | null | undef
   return <img ref={ref} src={smallPoster(src)} alt={alt} className={`${className ?? ''} ex-img ${loadedSrc === src ? 'is-loaded' : ''}`} loading="lazy" decoding="async" onLoad={() => setLoadedSrc(src)} onError={() => setBrokenSrc(src)} />;
 }
 
+/**
+ * A member's avatar photo that falls back to their initial (in the parent's circle) when there is no
+ * photo or it fails to load. Google photos refuse requests that carry a referrer, so none is sent.
+ */
+function AvatarPhoto({ src, name, className, initialClassName }: { src: string | null | undefined; name: string; className?: string; initialClassName?: string }) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  if (!src || brokenSrc === src) return <span className={initialClassName} aria-hidden="true">{[...name.trim()][0]?.toUpperCase() || '?'}</span>;
+  return <img src={src} alt="" className={className} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBrokenSrc(src)} />;
+}
+
 function PosterMosaic({ posters, size = 'sm' }: { posters: Array<string | null>; size?: 'sm' | 'md' }) {
   const valid = posters.filter((p): p is string => Boolean(p));
   if (!valid.length) {
@@ -125,7 +135,7 @@ function ReviewCard({ review, onOpen, index = 0 }: { review: TrendingReview; onO
       <div className="explore-review-body">
         <div className="explore-review-header">
           <a className="explore-author-avatar" href={review.author.username ? `/u/${encodeURIComponent(review.author.username)}` : undefined} aria-label={author}>
-            {review.author.avatarUrl ? <img src={review.author.avatarUrl} alt="" /> : <span>{author[0]?.toUpperCase()}</span>}
+            <AvatarPhoto src={review.author.avatarUrl} name={author} />
           </a>
           <div className="explore-review-who">
             <p className="explore-author-name">{author}</p>
@@ -177,7 +187,7 @@ function ListCard({ list, onOpen, index = 0 }: { list: TrendingList; onOpen: (li
         {list.description && <p className="explore-list-desc muted">{list.description.slice(0, 80)}{list.description.length > 80 ? '…' : ''}</p>}
         <div className="explore-list-meta">
           <span className="explore-list-owner">
-            {list.owner.avatarUrl ? <img src={list.owner.avatarUrl} alt="" className="explore-owner-avatar" /> : <span className="explore-owner-initial">{owner[0]?.toUpperCase()}</span>}
+            <AvatarPhoto src={list.owner.avatarUrl} name={owner} className="explore-owner-avatar" initialClassName="explore-owner-initial" />
             {owner}
           </span>
           <span className="muted">{list.filmCount} {list.filmCount === 1 ? 'film' : 'films'}</span>
@@ -272,7 +282,7 @@ function PeopleCard({ person: p, onProfile, index = 0 }: { person: RisingUser; o
   return (
     <div className="explore-people-card ex-in" style={stagger(index)} onClick={open} role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') open(); }} aria-label={`Open ${displayName}’s profile`}>
       <div className="explore-people-avatar">
-        {p.avatarUrl ? <img src={p.avatarUrl} alt="" /> : <span>{displayName[0]?.toUpperCase()}</span>}
+        <AvatarPhoto src={p.avatarUrl} name={displayName} />
       </div>
       <div className="explore-people-info">
         <p className="explore-people-name">{displayName}</p>
@@ -566,7 +576,7 @@ export function ExplorePage({ onOpenTitle, onOpenProfile }: ExplorePageProps) {
       <header className="exh">
         <div className="exh-aurora" aria-hidden="true" />
         <span className="exh-kicker"><Compass size={13} /> Explore</span>
-        <h2 className="exh-title">See what the community is <RotatingWord words={['watching', 'rating', 'reviewing', 'curating']} /></h2>
+        <h1 className="exh-title">See what the community is <RotatingWord words={['watching', 'rating', 'reviewing', 'curating']} /></h1>
         <p className="exh-sub">Trending films, the reviews people are talking about, lists worth saving and critics worth following.</p>
       </header>
 

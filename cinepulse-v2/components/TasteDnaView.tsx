@@ -27,6 +27,7 @@ export function TasteDnaView({
   userRatingCount?: number;
 }) {
   const [dna, setDna] = useState<TasteDna | null>(null);
+  const [ratedCount, setRatedCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const prefersReduced = useReducedMotion();
@@ -45,9 +46,11 @@ export function TasteDnaView({
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    api<{ tasteDna: TasteDna }>(`/user/${username}/taste-dna`, 'GET', undefined, controller.signal)
+    api<{ tasteDna: TasteDna | null; ratedCount?: number }>(`/user/${encodeURIComponent(username)}/taste-dna`, 'GET', undefined, controller.signal)
       .then(res => {
-        setDna(res.tasteDna);
+        // A real user under the sample-size gate gets tasteDna: null plus their count.
+        setDna(res.tasteDna ?? null);
+        setRatedCount(typeof res.ratedCount === 'number' ? res.ratedCount : null);
         setLoading(false);
       })
       .catch(err => {
@@ -70,8 +73,9 @@ export function TasteDnaView({
 
   // Sample-Size Gate Locked State (< 5 ratings)
   if (!dna) {
-    const needed = Math.max(1, 5 - userRatingCount);
-    const progressPct = Math.min(100, Math.round((userRatingCount / 5) * 100));
+    const rated = ratedCount ?? userRatingCount;
+    const needed = Math.max(1, 5 - rated);
+    const progressPct = Math.min(100, Math.round((rated / 5) * 100));
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -89,7 +93,7 @@ export function TasteDnaView({
               <div className="dna-progress-fill" style={{ width: `${progressPct}%` }} />
             </div>
             <span className="mono text-xs text-muted">
-              {userRatingCount} of 5 ratings completed
+              {rated} of 5 ratings completed
             </span>
           </div>
         </div>

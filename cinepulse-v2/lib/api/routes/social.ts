@@ -56,17 +56,24 @@ import {
 } from '../../social/profile';
 import { getUserDiary, getUserPredictions, getUserReviews, getUserWatchlist } from '../../social/subresources';
 import { getPrivacySettings, updatePrivacySettings } from '../../social/visibility';
-import { computeTasteDna } from '../../tasteDna';
+import { getTasteDnaState } from '../../tasteDna';
 import { searchUnified } from '../../unifiedSearch';
 import type { ApiContext } from '../http';
 import { body, json, param } from '../http';
 
+/** 404 only when the user doesn't exist; a real user without enough ratings gets an empty 200. */
+export async function tasteDnaResponse(username: string): Promise<Response> {
+  const state = await getTasteDnaState(username);
+  if (state.status === 'not-found') return json({ error: 'User not found' }, 404);
+  if (state.status === 'insufficient') {
+    return json({ tasteDna: null, insufficient: true, ratedCount: state.ratedCount, required: state.required });
+  }
+  return json({ tasteDna: state.dna });
+}
+
 export async function handleSocial({ request, parts, method, query }: ApiContext): Promise<Response | null> {
   if (parts[0] === 'user' && parts.length === 3 && parts[2] === 'taste-dna' && method === 'GET') {
-    const username = param(parts, 1, 'username');
-    const dna = await computeTasteDna(username);
-    if (!dna) return json({ error: 'User not found' }, 404);
-    return json({ tasteDna: dna });
+    return tasteDnaResponse(param(parts, 1, 'username'));
   }
 
   // ─── Social Layer Routes ───────────────────────────────────────────────────
@@ -122,11 +129,7 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
     if (parts[2] === 'overlap') {
       return json(await getMutualWatchlist(viewerId, username));
     }
-    if (parts[2] === 'taste-dna') {
-      const dna = await computeTasteDna(username);
-      if (!dna) return json({ error: 'User not found' }, 404);
-      return json({ tasteDna: dna });
-    }
+    if (parts[2] === 'taste-dna') return tasteDnaResponse(username);
   }
 
   // Profile update (display name, username with a 14-day cooldown, bio, visibility, region)

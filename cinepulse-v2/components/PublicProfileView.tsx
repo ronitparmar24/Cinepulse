@@ -666,7 +666,7 @@ export function PublicProfileView({
                       {/* Summary numbers only arrive when the owner shows them (or it's your own profile). */}
                       {predictions.hitRate != null && (isSelf || showSummary) && (
                         <div className="pp2-callsum sx-in">
-                          <span><b>{predictions.calls.length}</b> calls</span>
+                          <span><b>{predictions.calls.length}</b> {predictions.calls.length === 1 ? 'call' : 'calls'}</span>
                           <span><b>{predictions.hitRate}%</b> hit rate</span>
                           {predictions.brierScore != null && <span><b>{Number(predictions.brierScore).toFixed(3)}</b> Brier</span>}
                           {isSelf && !showSummary && <span className="pp2-hidden-note"><EyeOff size={13} /> Hidden from others</span>}

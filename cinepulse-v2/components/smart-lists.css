@@ -69,3 +69,12 @@
   .sl-chip { transition: none; }
   .sl-chip:active { transform: none; }
 }
+
+/* Library "Tonight's pick" with an empty watchlist: a quiet note instead of a button that has nothing to pick. */
+.library-tonight.is-empty {
+  cursor: default;
+  background: rgba(255, 255, 255, 0.03);
+  border-style: dashed;
+  border-color: rgba(234, 203, 146, 0.28);
+}
+.library-tonight.is-empty > svg:first-child { opacity: 0.75; }

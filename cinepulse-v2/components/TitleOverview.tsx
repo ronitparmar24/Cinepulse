@@ -17,6 +17,7 @@ import {
 import type { Title } from '@/lib/types';
 import { dateLabel, kindLabel, money } from './client';
 import { formatInrCrores } from '@/lib/currencyFormat';
+import { titleStatusLabel } from '@/lib/eligibility';
 
 type CurrencyInfo = { rates: { INR: number }; date: string } | null;
 
@@ -390,7 +391,7 @@ export function OverviewHero({
               ) : null}
               <span className={`ovx-chip ovx-chip-status ${title.status}`}>
                 <span className="ovx-live-dot" aria-hidden="true" />
-                {title.status === 'upcoming' ? 'Coming soon' : title.status === 'released' ? 'Now showing' : 'Status TBA'}
+                {titleStatusLabel(title)}
               </span>
             </div>
           </div>

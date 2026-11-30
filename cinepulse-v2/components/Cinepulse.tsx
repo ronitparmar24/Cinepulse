@@ -66,6 +66,24 @@ function toastTone(text: string): 'warn' | 'ok' {
 
 const SECTION_ICONS = { home: Compass, films: Sparkles, predict: Activity, community: Users, you: Bookmark } as const;
 
+/** Self-contained "TMDB" wordmark for the data-source credit (no hotlinked image to break). */
+function TmdbWordmark() {
+  return (
+    <svg className="tmdb-wordmark" viewBox="0 0 64 16" width="64" height="16" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="cp-tmdb-grad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#90cea1" />
+          <stop offset="1" stopColor="#01b4e4" />
+        </linearGradient>
+      </defs>
+      <rect x="0.5" y="0.5" width="63" height="15" rx="7.5" fill="none" stroke="url(#cp-tmdb-grad)" />
+      <text x="32" y="11.6" textAnchor="middle" fill="url(#cp-tmdb-grad)" fontSize="10" fontWeight="800" letterSpacing="1.2" fontFamily="inherit">
+        TMDB
+      </text>
+    </svg>
+  );
+}
+
 export default function Cinepulse({
   initialView,
   initialTitleId,
@@ -102,6 +120,7 @@ export default function Cinepulse({
   // Hook 3: Navigation & URL history sync
   const { view, setView, search, setSearch, shortcut, searchRef, navigate, updateUrl } = useNavigation({
     initialView,
+    initialTitleId,
     onSyncTitle: (titleId, tab) => {
       setSelected((prev) => {
         if (!titleId) return null;
@@ -494,8 +513,8 @@ export default function Cinepulse({
           <span>Local-first · No streaming · Predictions stay honest</span>
           {config?.mode === 'tmdb' && (
             <p className="attribution">
-              <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">
-                <img src="https://files.readme.io/29c6fee-blue_short.svg" alt="The Movie Database" />
+              <a className="attribution-mark" href="https://www.themoviedb.org" target="_blank" rel="noreferrer" aria-label="The Movie Database (TMDB)">
+                <TmdbWordmark />
               </a>
               This product uses the TMDB API but is not endorsed or certified by TMDB. Artwork belongs to its respective owners.
             </p>

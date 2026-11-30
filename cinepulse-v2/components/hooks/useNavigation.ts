@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { isView, parseNavigation, navigationUrl, sectionOf, type DetailTab, type View } from '@/lib/navigation';
+import { isView, parseNavigation, navigationUrl, sectionOf, type DetailTab, type NavigationState, type View } from '@/lib/navigation';
 import { viewOrder } from './useNavDirection';
 
 interface ViewTransitionLike {
@@ -34,10 +34,46 @@ export function settleEntranceAnimations(root: Node | null = typeof document !==
 
 let transitionToken = 0;
 
+/**
+ * A page that serves one view at its own path (/receipts, /receipts/<id>) passes that view in as
+ * `initialView`. The path then stands for the view: no ?view= is needed there, and leaving for
+ * another view goes back to the app root so the address never claims the wrong page.
+ */
+export interface PathRoute {
+  path: string;
+  view: View;
+  titleId?: string;
+}
+
+type LocationLike = Pick<Location, 'pathname' | 'search' | 'hash'>;
+
+function onPathRoute(location: LocationLike, route: PathRoute | null): route is PathRoute {
+  return !!route && location.pathname === route.path;
+}
+
+/** The navigation state for a location, falling back to the path's own view when there is no ?view=. */
+export function resolveNavigation(location: LocationLike, route: PathRoute | null): NavigationState {
+  const state = parseNavigation(location.search);
+  if (onPathRoute(location, route) && !new URLSearchParams(location.search).has('view')) {
+    return { ...state, view: route.view };
+  }
+  return state;
+}
+
+/** The address for a navigation state, keeping a path route's own view on its path. */
+export function resolveNavigationUrl(location: LocationLike, state: NavigationState, route: PathRoute | null): string {
+  if (!onPathRoute(location, route)) return navigationUrl(location, state);
+  // The path already says which view this is, so only the title (if any) goes in the query.
+  if (state.view === route.view) return navigationUrl(location, { ...state, view: 'discover' });
+  return navigationUrl({ pathname: '/', hash: location.hash }, state);
+}
+
 export interface UseNavigationOptions {
   onSyncTitle?: (titleId: string | null, tab: DetailTab) => void;
   onNavigateTitle?: () => void;
   initialView?: View;
+  /** Title a path route opens with (e.g. a receipt permalink), used on first load only. */
+  initialTitleId?: string;
 }
 
 export interface UseNavigationReturn {
@@ -66,10 +102,13 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
     onNavigateTitleRef.current = onNavigateTitle;
   });
 
-  // Always start with the SSR-safe default. The syncUrl useEffect below runs
-  // on mount and will update `view` to match the URL on the client side,
-  // preventing a server/client hydration mismatch.
+  // Start with the view the server rendered (a path route's own view, else Discover). The syncUrl
+  // effect below runs on mount and moves to whatever ?view= the URL asks for, so server and
+  // client agree on the first render.
   const [view, setView] = useState<View>(options.initialView || 'discover');
+  const initialRef = useRef({ view: options.initialView, titleId: options.initialTitleId });
+  // Filled on mount when this page is a path route (see PathRoute).
+  const pathRouteRef = useRef<PathRoute | null>(null);
   const [search, setSearch] = useState('');
   const [shortcut, setShortcut] = useState('Ctrl K');
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -86,7 +125,7 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
       historyState?: Record<string, unknown>
     ) => {
       if (typeof window === 'undefined') return;
-      const url = navigationUrl(window.location, state);
+      const url = resolveNavigationUrl(window.location, state, pathRouteRef.current);
       if (mode === 'push') {
         window.history.pushState(historyState || null, '', url);
       } else {
@@ -96,9 +135,14 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
     []
   );
 
-  const syncUrl = useCallback(() => {
+  const syncUrl = useCallback((first = false) => {
     if (typeof window === 'undefined') return;
-    const state = parseNavigation(window.location.search);
+    const route = pathRouteRef.current;
+    const state = resolveNavigation(window.location, route);
+    // A permalink's own title opens on arrival only, not every time history returns here.
+    if (first && !state.titleId && route?.titleId && window.location.pathname === route.path) {
+      state.titleId = route.titleId;
+    }
     setView((prev) => (prev === state.view ? prev : state.view));
     if (onSyncTitleRef.current) {
       onSyncTitleRef.current(state.titleId, state.tab);
@@ -106,7 +150,11 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
   }, []);
 
   useEffect(() => {
-    syncUrl();
+    const initial = initialRef.current;
+    if (initial.view && !pathRouteRef.current) {
+      pathRouteRef.current = { path: window.location.pathname, view: initial.view, titleId: initial.titleId };
+    }
+    syncUrl(true);
     const onPop = () => syncUrl();
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);

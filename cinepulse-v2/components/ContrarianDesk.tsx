@@ -6,6 +6,7 @@ import { api } from './client';
 import { useApp } from './Context';
 import { AiBadge } from './AiBadge';
 import { CountUp, PkHero, stagger, useReveal } from './PredictKit';
+import { plural, pluralCount } from '@/lib/plural';
 
 function ContrarianHero({ count }: { count: number | null }) {
   return (
@@ -17,7 +18,7 @@ function ContrarianHero({ count }: { count: number | null }) {
       sub="High-divergence titles where empirical historical priors and collective user sentiment sharply disagree. Surfaced when the gap is 20 points or more."
     >
       <div className="pk-stats">
-        <span className="pk-stat"><Zap size={14} /><b>{count === null ? '—' : <CountUp value={count} />}</b> active clashes</span>
+        <span className="pk-stat"><Zap size={14} /><b>{count === null ? '—' : <CountUp value={count} />}</b> active {plural(count ?? 0, 'clash')}</span>
         <span className="pk-stat"><Brain size={14} /><b>3-way</b> model · AI crew · humans</span>
       </div>
     </PkHero>
@@ -67,7 +68,7 @@ export function ContrarianDesk() {
             <span className="mono text-xs text-muted">Divergence ≥ 20%</span>
           </div>
           <p className="muted-text">
-            No active theatrical releases currently exceed the 20% divergence threshold between model forecast and community consensus. When model priors and crowd sentiment clash, they are surfaced here.
+            No upcoming release currently has a model call and a community call 20 or more points apart. Titles the model abstains on (not enough pre-release evidence) can&apos;t clash, so they aren&apos;t listed. When model priors and crowd sentiment split, they show up here.
           </p>
         </div>
       </div>
@@ -82,7 +83,7 @@ export function ContrarianDesk() {
           <div className="title-with-icon">
             <Zap size={18} className="coral" />
             <h3>Contrarian Desk</h3>
-            <span className="contrarian-badge-count mono">{items.length} Active Clashes</span>
+            <span className="contrarian-badge-count mono">{pluralCount(items.length, 'Active Clash', 'Active Clashes')}</span>
           </div>
           <span className="mono text-xs text-muted">
             ABS(Model − Community) ≥ 20%

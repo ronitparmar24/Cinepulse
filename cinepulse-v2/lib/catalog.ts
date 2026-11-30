@@ -1,5 +1,5 @@
 import demoMetadata from './demo-catalog.json';
-import type { CatalogHealth, CatalogResponse, CatalogOrdering, MediaType, Title, WatchProvider, WatchProviderInfo, Person, PersonCredit } from './types';
+import type { CatalogHealth, CatalogResponse, CatalogOrdering, MediaType, Title, WatchProvider, WatchProviderInfo, Person, PersonCredit, SeriesStatus } from './types';
 import { bad, HttpError, notFound, upstream } from './errors';
 import { cacheGet, cacheSet } from './db';
 import { isReleased, isValidDate } from './eligibility';
@@ -240,6 +240,17 @@ export function rankSearchResults(items: Title[], query: string): Title[] {
   return items.map((t, i) => ({ t, s: score(t, i) })).sort((a, b) => b.s - a.s).map((x) => x.t);
 }
 
+/** Maps TMDB's tv `status` ("Returning Series", "Ended", ...) to a short enum. */
+export function seriesStatus(raw: unknown): SeriesStatus | null {
+  switch (typeof raw === 'string' ? raw.toLowerCase() : '') {
+    case 'returning series': return 'returning';
+    case 'ended': return 'ended';
+    case 'canceled': case 'cancelled': return 'canceled';
+    case 'in production': return 'in-production';
+    case 'planned': case 'pilot': return 'planned';
+    default: return null;
+  }
+}
 export async function titleById(id: string): Promise<Title> {
   validateTitleId(id); assertModeForId(id);
   if (id.startsWith('demo-')) { const found = loadDemo().find(x => x.id === id); if (!found) throw notFound('Unknown title'); return found; }
@@ -260,6 +271,7 @@ export async function titleById(id: string): Promise<Title> {
   title.budget = typeof raw.budget === 'number' && raw.budget > 0 ? raw.budget : null;
   title.revenue = typeof raw.revenue === 'number' && raw.revenue > 0 ? raw.revenue : null;
   title.imdbId = raw.external_ids?.imdb_id || (typeof raw.imdb_id === 'string' ? raw.imdb_id : null);
+  if (kind === 'tv') title.seriesStatus = seriesStatus(raw.status);
   (await cacheSet(key,title,3_600_000)); return title;
 }
 
@@ -287,12 +299,23 @@ function daysAgoIso(days: number): string {
   const d = new Date(Date.now() - days * 86_400_000);
   return [d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, '0'), String(d.getUTCDate()).padStart(2, '0')].join('-');
 }
+/** How far ahead the Open calls desk looks for titles still taking forecasts. */
+export const OPEN_CALL_WINDOW_DAYS = 120;
+/** A call is open until release day (UTC); undated titles have no window. */
+export function callIsOpen(releaseDate: string | null | undefined, nowMs = Date.now()): boolean {
+  if (!releaseDate || !isValidDate(releaseDate)) return false;
+  return Date.parse(`${releaseDate}T00:00:00Z`) > nowMs;
+}
+/** Open calls first, soonest close first. */
+export function sortBySoonestClose(items: Title[]): Title[] {
+  return [...items].sort((a, b) => (a.releaseDate || '9999').localeCompare(b.releaseDate || '9999'));
+}
 function daysAheadIso(days: number): string {
   const d = new Date(Date.now() + days * 86_400_000);
   return [d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, '0'), String(d.getUTCDate()).padStart(2, '0')].join('-');
 }
 
-async function fetchSource(kind: MediaType, query: {collection:'trending'|'upcoming'|'top'|'now-playing';search?:string;genre?:string;page:number;year?:number;minRating?:number;sortBy?:string;language?:string}): Promise<Source> {
+async function fetchSource(kind: MediaType, query: {collection:'trending'|'upcoming'|'top'|'now-playing';search?:string;genre?:string;page:number;year?:number;minRating?:number;sortBy?:string;language?:string;window?:'open'}): Promise<Source> {
   const params:Record<string,string|number>={page:query.page}; let path:string;
   if (query.search) {
     path=`search/${kind}`; params.query=query.search.trim(); params.include_adult='false';
@@ -323,7 +346,15 @@ async function fetchSource(kind: MediaType, query: {collection:'trending'|'upcom
   }
   if (!query.search && query.minRating) { path=`discover/${kind}`; params['vote_average.gte']=query.minRating; params['vote_count.gte']=kind==='movie'?50:20; }
   if (!query.search && query.sortBy) { path=`discover/${kind}`; params.sort_by=query.sortBy; }
-  if (!query.search && query.collection==='upcoming') {
+  if (!query.search && query.collection==='upcoming' && query.window==='open') {
+    // Open calls: forecasts lock on release day (UTC), so start tomorrow. Take the
+    // most-followed titles in the next OPEN_CALL_WINDOW_DAYS; the caller orders
+    // them by soonest close (an ascending-date sort would surface only obscure
+    // same-day releases).
+    const prefix=kind==='tv' ? 'first_air_date' : 'primary_release_date';
+    params[`${prefix}.gte`]=daysAheadIso(1); params[`${prefix}.lte`]=daysAheadIso(OPEN_CALL_WINDOW_DAYS);
+    params.sort_by='popularity.desc';
+  } else if (!query.search && query.collection==='upcoming') {
     const dateKey=kind==='tv' ? 'first_air_date.gte' : 'primary_release_date.gte';
     params[dateKey]=today(); params.sort_by=kind==='tv' ? 'first_air_date.asc' : 'primary_release_date.asc';
   }
@@ -352,14 +383,16 @@ function resultMeta(modeValue:'demo'|'tmdb', query: {media:'all'|'movie'|'tv';co
   return {mode:modeValue,totalResultsScope:scope,totalResultsComplete:complete,ordering,searchSemantics:query.search?'all-matching-titles':undefined,completeness};
 }
 
-export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trending'|'upcoming'|'top'|'now-playing',search?:string,genre?:string,page:number,year?:number,minRating?:number,sortBy?:string,language?:string}): Promise<CatalogResponse> {
+export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trending'|'upcoming'|'top'|'now-playing',search?:string,genre?:string,page:number,year?:number,minRating?:number,sortBy?:string,language?:string,window?:'open'}): Promise<CatalogResponse> {
   const page=pageNumber(query.page); const search=query.search?.trim() || undefined;
   if (search && query.genre) throw bad('Search and genre cannot be combined; clear search to browse by genre');
-  const normalizedQuery={...query,search};
+  const openWindow=query.collection==='upcoming' && query.window==='open' && !search;
+  const normalizedQuery={...query,search,window:openWindow?'open' as const:undefined};
   const catalogMode=mode();
   if (catalogMode === 'demo') {
     let items=loadDemo().filter(x=>query.media==='all'||x.mediaType===query.media);
     if (query.collection==='upcoming' && !search) items=items.filter(x=>x.status==='upcoming');
+    if (openWindow) items=sortBySoonestClose(items.filter(x=>callIsOpen(x.releaseDate)));
     if (query.collection==='now-playing' && !search) items=items.filter(x=>x.mediaType==='movie' && x.status==='released');
     if (search) { const term=search.toLocaleLowerCase(); items=items.filter(x=>`${x.title} ${x.overview}`.toLocaleLowerCase().includes(term)); }
     if (query.genre) items=items.filter(x=>x.genres.some(g=>normalName(g)===normalName(query.genre!)));
@@ -430,22 +463,24 @@ export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trend
     }
   } else if (query.media==='all') {
     const kinds:MediaType[]=['movie','tv'];
-    const sources=await Promise.all(kinds.map(kind=>fetchSource(kind,{collection:query.collection,search,genre:query.genre,page,year:query.year,minRating:query.minRating,sortBy:query.sortBy,language:query.language})));
+    const sources=await Promise.all(kinds.map(kind=>fetchSource(kind,{collection:query.collection,search,genre:query.genre,page,year:query.year,minRating:query.minRating,sortBy:query.sortBy,language:query.language,window:normalizedQuery.window})));
     const maps=await Promise.all(kinds.map(kind=>genreMap(kind)));
     items=sources.flatMap((source,i)=>sourceItems(source,kinds[i],maps[i]));
     // A combined search lists films and series together by relevance (not all films, then all series).
     if (search) items=rankSearchResults(items, search);
+    if (openWindow) items=sortBySoonestClose(items.filter(x=>callIsOpen(x.releaseDate)));
     totalPages=Math.max(1,...sources.map(s=>Math.max(1,Number(s.total_pages||1)))); totalResults=sources.reduce((n,s)=>n+Math.max(0,Number(s.total_results||0)),0);
     meta={totalResultsScope:'mixed-provider-totals',totalResultsComplete:true,ordering:'mixed-source-page-order',completeness:'mixed-provider-pages'};
   } else {
     const kind=query.media;
     const [source, nextSource] = await Promise.all([
-      fetchSource(kind,{collection:query.collection,search,genre:query.genre,page,year:query.year,minRating:query.minRating,sortBy:query.sortBy,language:query.language}),
+      fetchSource(kind,{collection:query.collection,search,genre:query.genre,page,year:query.year,minRating:query.minRating,sortBy:query.sortBy,language:query.language,window:normalizedQuery.window}),
       (!search && query.collection !== 'upcoming')
         ? fetchSource(kind,{collection:query.collection,search,genre:query.genre,page:page+1,year:query.year,minRating:query.minRating,sortBy:query.sortBy,language:query.language}).catch(()=>null)
         : Promise.resolve(null)
     ]);
     items=sourceItems(source,kind,await genreMap(kind)); totalPages=Math.max(1,Number(source.total_pages||1)); totalResults=Math.max(0,Number(source.total_results||items.length));
+    if (openWindow) items=sortBySoonestClose(items.filter(x=>callIsOpen(x.releaseDate)));
     meta={totalResultsScope:'provider-total',totalResultsComplete:true,ordering:query.collection==='upcoming'&&!search?'provider-release-date-ascending':'provider-page-order',completeness:'provider-paginated'};
     if (items.length < 24 && nextSource && totalPages > page && !search) {
       const nextItems = sourceItems(nextSource, kind, await genreMap(kind));
@@ -503,6 +538,45 @@ export async function similar(id:string): Promise<Title[]> { return fetchTitleLi
 export async function recommended(id:string): Promise<Title[]> { return fetchTitleList(id,'recommendations'); }
 
 // ─── Feature 3: Person / Actor / Director Profiles ────────────────────────────
+// TMDB tv genres: News, Reality, Talk.
+const APPEARANCE_TV_GENRES=new Set([10763,10764,10767]);
+const SELF_ROLE=/\b(self|himself|herself|themselves|host|co-host|guest|guest star|presenter|archive footage)\b/i;
+
+/** True for talk-show / awards / guest spots rather than a real role. */
+export function isAppearanceCredit(c: any): boolean {
+  if (c?._role==='crew') return false;
+  if (SELF_ROLE.test(String(c?.character||''))) return true;
+  const genres:number[]=Array.isArray(c?.genre_ids)?c.genre_ids.map(Number):[];
+  return c?.media_type==='tv' && genres.some(g=>APPEARANCE_TV_GENRES.has(g));
+}
+
+/**
+ * Orders raw TMDB combined_credits for a person page. Raw `popularity` reflects
+ * what is trending this week (a long-running talk show or cartoon beats Iron
+ * Man), so rank by audience size (vote count, then popularity), push guest /
+ * self / talk-show spots and one-or-two-episode TV cameos down, and keep one
+ * entry per title+role.
+ */
+export function rankPersonCredits<T extends Record<string, any>>(raw: T[]): T[] {
+  const best=new Map<string,{c:T;score:number}>();
+  for (const c of raw) {
+    if (!c || c.id==null) continue;
+    const votes=Math.max(0,Number(c.vote_count)||0), pop=Math.max(0,Number(c.popularity)||0);
+    let score=Math.log10(1+votes)*2+Math.log10(1+pop)*0.5;
+    if (isAppearanceCredit(c)) score-=100;
+    else {
+      // Cameos: an uncredited bit part, or one or two episodes of someone else's show.
+      if (/\buncredited\b/i.test(String(c.character||''))) score-=3;
+      const eps=Number(c.episode_count);
+      if (c.media_type==='tv' && c._role!=='crew' && Number.isFinite(eps) && eps>0 && eps<=2) score-=3;
+    }
+    const key=`${c.media_type}-${c.id}-${c._role}`;
+    const prev=best.get(key);
+    if (!prev || score>prev.score) best.set(key,{c,score});
+  }
+  return [...best.values()].sort((a,b)=>b.score-a.score).map(x=>x.c);
+}
+
 export async function person(personId:number): Promise<Person> {
   if (!Number.isInteger(personId)||personId<1) throw bad('Invalid person id');
   if (mode()!=='tmdb') throw upstream('Person profiles require TMDB mode');
@@ -514,11 +588,8 @@ export async function person(personId:number): Promise<Person> {
     ...(Array.isArray(data.combined_credits?.cast)?data.combined_credits.cast.map((c:any)=>({...c,_role:'cast'})):[]),
     ...(Array.isArray(data.combined_credits?.crew)?data.combined_credits.crew.filter((c:any)=>c.job==='Director').map((c:any)=>({...c,_role:'crew'})):[]),
   ];
-  // Deduplicate by id+role, sort by popularity
-  const seen=new Set<string>();
-  const credits:PersonCredit[]=allCredits
-    .filter(c=>{ const k=`${c.media_type}-${c.id}-${c._role}`; if(seen.has(k))return false; seen.add(k); return true; })
-    .sort((a,b)=>(b.popularity||0)-(a.popularity||0))
+  // Deduplicate by id+role, rank so signature work leads (see rankPersonCredits).
+  const credits:PersonCredit[]=rankPersonCredits(allCredits)
     .slice(0,40)
     .map((c:any):PersonCredit=>({
       id:`${c.media_type}-${c.id}`,

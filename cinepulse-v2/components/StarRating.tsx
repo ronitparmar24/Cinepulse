@@ -1,10 +1,14 @@
 'use client';
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ratingLabel } from '@/lib/rating';
 
 /**
- * Half-star rating input. Click the left or right half of a star; or focus it and use the
- * arrow keys (½ star per press), Home/End, and Delete/Backspace to clear. Exposed as a slider.
+ * Half-star rating input. Click the left or right half of a star (on touch, tap or slide a finger
+ * along the row); or focus it and use the arrow keys (½ star per press), Home/End, and
+ * Delete/Backspace to clear. Exposed as a slider.
+ *
+ * The whole row is one pointer target, padded past the stars with an invisible layer, so a finger
+ * gets a 44px-tall hit area while the stars keep their size.
  */
 export function StarRating({
   value,
@@ -23,6 +27,41 @@ export function StarRating({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? value;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const pressed = useRef<number | null>(null);
+
+  /** The half-star value under a pointer x position: left half of star n is n−½, right half is n. */
+  function valueAt(x: number): number {
+    const stars = [...(rowRef.current?.querySelectorAll<HTMLElement>('.star-rating-star') ?? [])];
+    for (let i = 0; i < stars.length; i++) {
+      const r = stars[i].getBoundingClientRect();
+      if (x < r.left + r.width / 2) return i + 0.5;
+      const next = stars[i + 1]?.getBoundingClientRect().left;
+      if (next === undefined || x < (r.right + next) / 2) return i + 1;
+    }
+    return 5;
+  }
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault(); // keep focus where it is (the slider is focused by keyboard only)
+    pressed.current = e.pointerId;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setHover(valueAt(e.clientX));
+  }
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    if (disabled) return;
+    if (e.pointerType === 'mouse' || pressed.current === e.pointerId) setHover(valueAt(e.clientX));
+  }
+  function onPointerUp(e: PointerEvent<HTMLDivElement>) {
+    if (pressed.current !== e.pointerId) return;
+    pressed.current = null;
+    set(valueAt(e.clientX));
+    if (e.pointerType !== 'mouse') setHover(null);
+  }
+  function endPointer(e: PointerEvent<HTMLDivElement>) {
+    if (pressed.current === e.pointerId) pressed.current = null;
+    if (e.type === 'pointercancel' || e.pointerType === 'mouse') setHover(null);
+  }
 
   function set(next: number) {
     if (disabled) return;
@@ -39,6 +78,7 @@ export function StarRating({
 
   return (
     <div
+      ref={rowRef}
       className={`star-rating${disabled ? ' is-disabled' : ''}`}
       role="slider"
       tabIndex={disabled ? -1 : 0}
@@ -49,8 +89,15 @@ export function StarRating({
       aria-valuetext={value ? ratingLabel(value) : 'Not rated'}
       aria-disabled={disabled || undefined}
       onKeyDown={onKey}
-      onMouseLeave={() => setHover(null)}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={endPointer}
+      onPointerLeave={endPointer}
+      style={{ position: 'relative', cursor: disabled ? undefined : 'pointer', touchAction: 'pan-y' }}
     >
+      {/* Invisible padding around the stars that widens the tap target without changing the look. */}
+      <span aria-hidden="true" style={{ position: 'absolute', inset: '-10px -6px', touchAction: 'pan-y' }} />
       {[1, 2, 3, 4, 5].map((star) => {
         const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0;
         return (
@@ -64,10 +111,6 @@ export function StarRating({
               </defs>
               <path d="M12 2.5l2.94 6.08 6.56.95-4.75 4.62 1.12 6.53L12 17.6l-5.87 3.08 1.12-6.53L2.5 9.53l6.56-.95z" fill={`url(#sr-${star}-${fill})`} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
             </svg>
-            {/* Two invisible hit areas: left half = n−½, right half = n. Pointer-only (mousedown is prevented so
-                they never take focus inside aria-hidden); keyboard uses the slider. */}
-            <button type="button" tabIndex={-1} aria-hidden="true" disabled={disabled} className="star-rating-hit left" onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHover(star - 0.5)} onClick={() => set(star - 0.5)} />
-            <button type="button" tabIndex={-1} aria-hidden="true" disabled={disabled} className="star-rating-hit right" onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHover(star)} onClick={() => set(star)} />
           </span>
         );
       })}

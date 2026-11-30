@@ -458,6 +458,143 @@ body:has(dialog[open]) .header-glass { z-index: 3; }
 }
 .mobile-nav > button:focus-visible { border-radius: 13px; }
 
+/* ── Main area: holds a screen's height while a view loads ───────────────── */
+/* Views load on first open, so <main> is briefly just a "Loading…" line. Without a floor the
+   bottom banner and footer jumped up into view and were shoved back down when the view arrived
+   (CLS up to 1.6). Now they wait below the fold. */
+.header ~ main#main {
+  min-height: calc(100dvh - var(--hdr-h));
+  /* Own block context: a first child's top margin no longer collapses through <main>, which moved
+     the whole view 4px when the server-rendered Home swapped for a ?view= view. */
+  display: flow-root;
+}
+
+/* ── Header search: a visible focus ring; compact on phones ──────────────── */
+/* The read-only input (it opens the command palette) had outline: none. */
+.header .header-search:has(input:focus-visible) {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  /* The round icon button is the input's box, so the transparent input stays inside it (it used
+     to stretch over the whole header and, once focused, drew "Find your next…" over the region
+     and bell buttons). */
+  .header .header-search {
+    position: relative !important;
+    inset: auto !important; /* older absolute-placement offsets must not nudge it */
+    padding: 0 !important;
+  }
+  .header .header-search input,
+  .header .header-search input:focus,
+  .header .header-search input:focus-visible {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100%;
+    padding: 0 !important;
+    opacity: 0;
+    outline: none;
+    border-radius: 50%;
+  }
+  .header .header-search input::placeholder { color: transparent; }
+}
+
+/* ── Header tap targets: ≥40px hit areas without bigger buttons ──────────── */
+/* The scrolled pill scales the header buttons to 0.88, so 48px of hit area stays above 40px. */
+.header .region-badge-btn { position: relative; }
+.header .avatar::before,
+.header .region-badge-btn::before,
+.header .notif-bell::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+}
+
+/* ── Footer: thumb-sized links on touch screens, room for the chat button ── */
+@media (max-width: 700px), (pointer: coarse) {
+  .site-footer .footer-cols > div { gap: 0; }
+  footer.site-footer .footer-cols button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0;
+  }
+  footer.site-footer .footer-cols button::after { bottom: 10px; }
+}
+@media (min-width: 961px) {
+  /* Clear of the chat and back-to-top buttons (stacked bottom-right, up to 120px high) when
+     scrolled to the very end. */
+  footer.site-footer { padding-bottom: 132px; }
+}
+.site-footer .attribution-mark {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  color: inherit;
+}
+.site-footer .attribution-mark::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.site-footer .tmdb-wordmark { display: block; width: auto; height: 14px; opacity: 0.85; }
+.site-footer .attribution-mark:hover .tmdb-wordmark { opacity: 1; }
+
+/* ── Chat button: a compact orb that opens into the pill on hover/focus ──── */
+/* The "Ask CinePulse" pill sat over the content's right edge (Follow buttons, calendar arrows,
+   chips, the TMDB credit). As a 48px orb it fits in the page's side gutter on desktop; the
+   label slides out on hover or keyboard focus. Phones already show the orb (globals). */
+@media (min-width: 561px) {
+  .chat-launcher.chat-launcher {
+    max-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 0 0 12px;
+    gap: 9px;
+    justify-content: flex-start;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 0.34s var(--chrome-ease), padding 0.34s var(--chrome-ease), transform 0.22s var(--chrome-ease),
+      border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .chat-launcher .chat-launcher__label,
+  .chat-launcher .chat-launcher__kbd { opacity: 0; transition: opacity 0.18s ease; }
+}
+@media (min-width: 961px) {
+  /* Tucked into the corner so it clears the cards' own corner controls (calendar arrows, Follow). */
+  .chat-launcher.chat-launcher { right: 14px; bottom: 18px; }
+  /* Back-to-top stacks 10px above it, centred on the same line. */
+  .back-to-top.back-to-top { right: 16px; bottom: 76px; }
+}
+@media (min-width: 561px) {
+  .chat-launcher.chat-launcher:hover,
+  .chat-launcher.chat-launcher:focus-visible { max-width: 220px; padding-right: 14px; }
+  .chat-launcher:hover .chat-launcher__label,
+  .chat-launcher:hover .chat-launcher__kbd,
+  .chat-launcher:focus-visible .chat-launcher__label,
+  .chat-launcher:focus-visible .chat-launcher__kbd { opacity: 1; transition-delay: 0.08s; }
+}
+
+/* ── Floating layers on phones: one prompt at a time, stacked, never overlapping ── */
+/* The install card waits while the Wrapped banner is showing (it used to cover its text). */
+body:has(.wrapped-teaser) .install-card { display: none; }
+@media (max-width: 960px) {
+  /* Tab bar → install card → chat orb, 10px apart (the card used to sit on top of the orb).
+     InstallPrompt publishes the card's height as --install-card-h. */
+  body:has(.install-card):not(:has(.wrapped-teaser)):not(:has(dialog[open])) .chat-launcher.chat-launcher {
+    bottom: calc(96px + var(--install-card-h, 72px) + 10px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 /* ── Reduced motion: no sliding, bouncing, staggering or slide transitions ── */
 @media (prefers-reduced-motion: reduce) {
   .header .desktop-nav > .nav-indicator,
@@ -469,7 +606,10 @@ body:has(dialog[open]) .header-glass { z-index: 3; }
   .icon,
   .more-dest-list > .more-dest,
   .header .region-badge-btn,
-  .header .avatar { transition: none; }
+  .header .avatar,
+  .chat-launcher.chat-launcher,
+  .chat-launcher .chat-launcher__label,
+  .chat-launcher .chat-launcher__kbd { transition: none; }
   .header.header,
   .header-glass,
   .header.header::after { transition: none !important; }
@@ -495,4 +635,17 @@ body:has(dialog[open]) .header-glass { z-index: 3; }
   .mobile-nav:has(> button.active:active) > .mnav-bubble { translate: none; scale: none; }
   :root::view-transition-old(root),
   :root::view-transition-new(root) { animation: none; }
+}
+
+/* Dialog close (×): 36px to look at, a 48px target to tap on touch screens. */
+@media (pointer: coarse) {
+  .icon.close.glass::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+}
+
+/* The notifications pop-up lives inside the sticky header, where Chrome can't blur what's behind
+   it, so a translucent background let page text show through. Keep it near-solid instead. */
+.header .notif-pop {
+  background: linear-gradient(180deg, rgba(22, 28, 34, 0.98), rgba(14, 19, 24, 0.98)) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }

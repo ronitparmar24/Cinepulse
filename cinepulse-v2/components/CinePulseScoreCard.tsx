@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Sparkles, Users, Star, TrendingUp, Tv2, AlertCircle } from 'lucide-react';
 import type { ScoreCardData } from '@/lib/scoreCard';
 import { api } from './client';
@@ -7,15 +7,15 @@ import { useReducedMotion } from './hooks/useReducedMotion';
 function AnimatedCounter({ target, decimals = 0, suffix = '', duration = 650 }: { target: number; decimals?: number; suffix?: string; duration?: number }) {
   const prefersReduced = useReducedMotion();
   const [val, setVal] = useState(prefersReduced ? target : 0);
-  const animatedRef = useRef(false);
 
+  // No "already animated" ref guard: under StrictMode the first run's cleanup
+  // cancels the frame and a guarded second run never restarts it, leaving the
+  // tile stuck at 0 (e.g. "IMDb 0.0" for a 6.8 title). The deps already stop reruns.
   useEffect(() => {
     if (prefersReduced) {
       setVal(target);
       return;
     }
-    if (animatedRef.current) return;
-    animatedRef.current = true;
 
     const start = performance.now();
     let frameId: number;
@@ -86,7 +86,7 @@ function setClientCached(titleId: string, data: ScoreCardData): void {
   }
 }
 
-export function CinePulseScoreCard({ titleId }: { titleId: string }) {
+export function CinePulseScoreCard({ titleId, mediaType }: { titleId: string; mediaType?: 'movie' | 'tv' }) {
   const cached = getClientCached(titleId);
   const [data, setData] = useState<ScoreCardData | null>(cached);
   const [loading, setLoading] = useState(!cached);
@@ -94,9 +94,12 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
   const [stepIndex, setStepIndex] = useState(0);
   const prefersReduced = useReducedMotion();
 
+  // Box office is theatrical: series never get a box-office forecast tile.
+  const isSeries = (data?.title?.mediaType ?? mediaType ?? (titleId.startsWith('tv-') ? 'tv' : 'movie')) === 'tv';
+
   const LOADING_STEPS = [
     'Querying TMDB verified catalog & live telemetry…',
-    'Calibrating P10–P90 Box-Office predictive models…',
+    isSeries ? 'Reading season & episode metadata…' : 'Calibrating P10–P90 Box-Office predictive models…',
     'Aggregating community forecast telemetry & consensus…',
     'Scanning regional streaming & theatrical availability…',
   ];
@@ -164,13 +167,14 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
             </div>
             <div className="skel-header-right">
               <Sparkles size={12} className="skel-sparkle mint" />
-              <span className="skel-badge">TMDB &amp; BOX OFFICE ML</span>
+              <span className="skel-badge">{isSeries ? 'TMDB & COMMUNITY' : 'TMDB & BOX OFFICE ML'}</span>
             </div>
           </div>
 
           {/* Structured Skeleton Pills Grid */}
           <div className="score-card-skel-grid">
-            {/* 1. Box Office Forecast */}
+            {/* 1. Box Office Forecast (films only) */}
+            {!isSeries && (
             <div className="score-pill score-pill-skeleton">
               <div className="score-pill-header">
                 <TrendingUp size={13} className="pill-icon mint pulse-subtle" />
@@ -181,6 +185,7 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
               </div>
               <div className="skel-bar skel-sub-bar shimmer" style={{ width: '80%' }} />
             </div>
+            )}
 
             {/* 2. Community Pulse */}
             <div className="score-pill score-pill-skeleton">
@@ -238,7 +243,7 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
         <div className="score-card-error-state glass">
           <div className="score-card-error-content">
             <AlertCircle size={15} className="coral" />
-            <span>TMDB and Box-Office intelligence temporarily unavailable.</span>
+            <span>{isSeries ? 'TMDB intelligence temporarily unavailable.' : 'TMDB and Box-Office intelligence temporarily unavailable.'}</span>
           </div>
           <button type="button" className="button secondary small health-retry" onClick={loadData}>
             Retry Calibration
@@ -273,7 +278,8 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
           </div>
         )}
 
-        {/* 2. Box-Office Forecast: always predicted range, never single-point */}
+        {/* 2. Box-Office Forecast: films only; always predicted range, never single-point */}
+        {!isSeries && (
         <div className="score-pill box-office-pill ovx-spot" style={{ '--i': 1 } as React.CSSProperties}>
           <div className="score-pill-header">
             <TrendingUp size={13} className="pill-icon mint" />
@@ -286,6 +292,7 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
             P10–P90 Range · {boxOfficeForecast.confidenceLevel}
           </span>
         </div>
+        )}
 
         {/* 3. Community Pulse: percentage only if >= 10 calls, else 'Not enough calls yet' */}
         <div className="score-pill community-pulse-pill ovx-spot" style={{ '--i': 2 } as React.CSSProperties}>
@@ -330,7 +337,7 @@ export function CinePulseScoreCard({ titleId }: { titleId: string }) {
         ) : null}
 
         {/* 5. IMDb Rating (OMDb Verified) */}
-        {imdbScore !== null && imdbScore !== undefined ? (
+        {typeof imdbScore === 'number' && imdbScore > 0 ? (
           <div className="score-pill imdb-pill ovx-spot" style={{ '--i': 4 } as React.CSSProperties}>
             <div className="score-pill-header">
               <Star size={13} className="pill-icon" style={{ color: '#f5c518' }} />

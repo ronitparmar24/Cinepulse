@@ -62,3 +62,31 @@ test('Taste DNA Engine - Deterministic Archetype and Empirical Stats', async (t)
     assert.ok(dna.badges.some(b => b.id === 'first_five'));
   });
 });
+
+test('GET taste-dna: real user under the gate is 200 + insufficient; only a missing user is 404', async () => {
+  const { tasteDnaResponse } = await import('../lib/api/routes/social');
+  const { getTasteDnaState } = await import('../lib/tasteDna');
+  const d = db();
+  const id = `test-dna-gate-${randomBytes(4).toString('hex')}`;
+  const username = `Gate_${randomBytes(4).toString('hex')}`;
+  await d.run(`
+    INSERT INTO users (id, name, email, username, password_hash, created_at)
+    VALUES (?, ?, ?, ?, 'mock_hash_for_testing', CURRENT_TIMESTAMP)
+  `, id, 'Gate Tester', `${id}@example.com`, username);
+  try {
+    const res = await tasteDnaResponse(username);
+    assert.equal(res.status, 200);
+    const payload = await res.json();
+    assert.equal(payload.tasteDna, null);
+    assert.equal(payload.insufficient, true);
+    assert.equal(payload.ratedCount, 0);
+
+    // Case-insensitive username match, like profile URLs.
+    assert.equal((await getTasteDnaState(username.toLowerCase())).status, 'insufficient');
+
+    const missing = await tasteDnaResponse(`no_such_user_${randomBytes(4).toString('hex')}`);
+    assert.equal(missing.status, 404);
+  } finally {
+    await d.run('DELETE FROM users WHERE id = ?', id);
+  }
+});

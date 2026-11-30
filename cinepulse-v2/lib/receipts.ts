@@ -86,18 +86,44 @@ function extractOneLineMissReason(
   }
 }
 
+/**
+ * predictions_log can hold several resolved rows for the same title (the model is
+ * re-run as a release approaches). Receipts are per title, so keep one row per
+ * title_id: the first row seen in `rows` that `isBetter` doesn't beat.
+ */
+export function dedupeByTitle<T extends { title_id: string }>(
+  rows: T[],
+  isBetter: (candidate: T, current: T) => boolean = () => false
+): T[] {
+  const best = new Map<string, T>();
+  for (const row of rows) {
+    const current = best.get(row.title_id);
+    if (!current || isBetter(row, current)) best.set(row.title_id, row);
+  }
+  // Preserve the input order of the surviving rows.
+  const keep = new Set(best.values());
+  return rows.filter(r => keep.has(r));
+}
+
+function missError(r: { hit_probability: number; actual_hit: unknown }): number {
+  return Math.abs(r.hit_probability - (r.actual_hit ? 100 : 0));
+}
+
 export async function getPublicReceipts(): Promise<ReceiptsData> {
   const d = db();
 
   // 1. Model Track: all resolved predictions_log rows
-  const modelRows = (await d.all(`
+  const allModelRows = (await d.all(`
     SELECT id, title_id, title_name, model_version,
            predicted_revenue_p50, hit_probability,
            actual_revenue, actual_hit, explanation_json, resolved_at, created_at
     FROM predictions_log
     WHERE resolved_at IS NOT NULL AND actual_hit IS NOT NULL
-    ORDER BY resolved_at DESC
+    ORDER BY resolved_at DESC, created_at DESC
   `)) as any[];
+
+  // One receipt per title: the most recent resolved call is the call of record.
+  const modelRows = dedupeByTitle(allModelRows);
 
   const modelCalls = modelRows.map(r => ({
     choice: r.hit_probability >= 50 ? 'hit' : 'flop',
@@ -120,14 +146,22 @@ export async function getPublicReceipts(): Promise<ReceiptsData> {
 
   const crowdFilter = hasRealCalls ? `AND ${realUsersOnly('u')}` : '';
 
-  const crowdRows = (await d.all(`
-    SELECT f.choice, f.confidence, p.actual_hit
+  const rawCrowdRows = (await d.all(`
+    SELECT f.user_id, f.title_id, f.choice, f.confidence, p.actual_hit
     FROM forecasts f
     JOIN users u ON u.id = f.user_id
     JOIN predictions_log p ON p.title_id = f.title_id
     WHERE p.resolved_at IS NOT NULL AND p.actual_hit IS NOT NULL
       ${crowdFilter}
   `)) as any[];
+  // A title with several resolved model rows would repeat each call once per row.
+  const seenCalls = new Set<string>();
+  const crowdRows = rawCrowdRows.filter(r => {
+    const key = `${r.user_id}|${r.title_id}`;
+    if (seenCalls.has(key)) return false;
+    seenCalls.add(key);
+    return true;
+  });
 
   const crowdCalls = crowdRows.map(r => ({
     choice: r.choice,
@@ -152,15 +186,15 @@ export async function getPublicReceipts(): Promise<ReceiptsData> {
 
   // 4. "We Were Wrong About…" (Biggest Misses)
   // Ordered by absolute prediction error: |hit_probability - actual_hit*100| DESC
-  const missRows = modelRows.filter(r => {
-    const predictedHit = r.hit_probability >= 50;
-    const actualHit = Boolean(r.actual_hit);
-    return predictedHit !== actualHit;
-  }).sort((a, b) => {
-    const errA = Math.abs(a.hit_probability - (a.actual_hit ? 100 : 0));
-    const errB = Math.abs(b.hit_probability - (b.actual_hit ? 100 : 0));
-    return errB - errA;
-  }).slice(0, 6);
+  // One miss per title: the most wrong resolved call we made on it.
+  const missRows = dedupeByTitle(
+    allModelRows.filter(r => {
+      const predictedHit = r.hit_probability >= 50;
+      const actualHit = Boolean(r.actual_hit);
+      return predictedHit !== actualHit;
+    }),
+    (candidate, current) => missError(candidate) > missError(current)
+  ).sort((a, b) => missError(b) - missError(a)).slice(0, 6);
 
   const biggestMisses: MissReceipt[] = missRows.map(r => ({
     id: r.id,

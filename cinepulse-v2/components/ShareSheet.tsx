@@ -140,8 +140,8 @@ export function ShareSheet({ kind, id, title, version, own, onClose }: { kind: S
           ))}
         </div>
         <div className={`sh-preview is-${format}`}>
-          {!loaded && <CardPlaceholder key={imageUrl} kind={kind} cardStyle={style} slow={slow} onRetry={() => setAttempt((n) => n + 1)} />}
-          <img ref={imgRef} key={imageUrl} src={imageUrl} alt={`Share card for ${title}`} className={loaded ? 'is-ready' : ''} onLoad={() => setLoadedUrl(imageUrl)} onError={() => { setLoadedUrl(imageUrl); toast('The image could not be made right now.'); }} />
+          {!loaded && <CardPlaceholder key={`placeholder:${imageUrl}`} kind={kind} cardStyle={style} slow={slow} onRetry={() => setAttempt((n) => n + 1)} />}
+          <img ref={imgRef} key={`image:${imageUrl}`} src={imageUrl} alt={`Share card for ${title}`} className={loaded ? 'is-ready' : ''} onLoad={() => setLoadedUrl(imageUrl)} onError={() => { setLoadedUrl(imageUrl); toast('The image could not be made right now.'); }} />
         </div>
         <div className="sh-actions">
           <button type="button" className="button primary" onClick={() => void shareImage()} disabled={busy}>{busy ? <LoaderCircle size={16} className="spin" /> : <ImageIcon size={16} />} Share image</button>

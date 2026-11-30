@@ -242,8 +242,26 @@
 .rc-countdown.is-soon { color: var(--mint); background: rgba(179, 243, 213, 0.1); border-color: rgba(179, 243, 213, 0.28); }
 .rc-countdown.is-out { color: #fde7b0; background: rgba(234, 203, 146, 0.1); border-color: rgba(234, 203, 146, 0.25); }
 .rc-saved { color: var(--amber); }
-.calendar-row.ex-in { transition: transform 0.3s var(--gx-ease, ease), border-color 0.3s ease, background 0.3s ease; }
-@media (hover: hover) { .calendar-row.ex-in:hover { transform: translateY(-3px); border-color: rgba(179, 243, 213, 0.25); } }
+.calendar-row.rc-in { transition: transform 0.3s var(--gx-ease, ease), border-color 0.3s ease, background 0.3s ease; }
+@media (hover: hover) { .calendar-row.rc-in:hover { transform: translateY(-3px); border-color: rgba(179, 243, 213, 0.25); } }
+/* Week rows are readable from the first paint: the entrance is a short, staggered settle that never
+   starts transparent (a fade-in left the list blank while the page was still busy loading). */
+@keyframes rc-settle { from { transform: translateY(6px); } to { transform: none; } }
+.calendar-row.rc-in { animation: rc-settle 0.3s var(--gx-ease, ease) backwards; }
+/* No poster (or one still loading): a poster-shaped tile keeps the rows aligned. */
+.calendar-row > img { background: linear-gradient(160deg, #1b262e, #121a20); }
+.rc-poster-ph {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 75px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  color: rgba(179, 243, 213, 0.45);
+  background: linear-gradient(160deg, #1b262e, #121a20);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.rc-genre-missing { color: #6f7c80; font-style: italic; }
 
 .rc-month { padding: 18px; border-radius: 20px; background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 255, 255, 0.07); overflow: hidden; }
 .rc-month-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -386,7 +404,8 @@
   .pl-winner > .mn-winner-poster,
   .pl-sweep::before { animation: none !important; }
   .pl-mask.pl-mask, .pl-shelf-arrow, .personal-rec-card, .rec-card-poster img, .rc-cell, .rc-posters img, .rc-posters i,
-  .calendar-row.ex-in, .hero .hero-actions .button.primary::after { transition: none !important; }
-  .personal-rec-card.personal-rec-card:hover, .calendar-row.ex-in:hover, .rc-cell.has-titles:hover { transform: none; }
+  .calendar-row.rc-in, .hero .hero-actions .button.primary::after { transition: none !important; }
+  .calendar-row.rc-in { animation: none !important; }
+  .personal-rec-card.personal-rec-card:hover, .calendar-row.rc-in:hover, .rc-cell.has-titles:hover { transform: none; }
   .personal-rec-card:hover .rec-card-poster img { transform: none; }
 }

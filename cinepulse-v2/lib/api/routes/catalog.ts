@@ -132,6 +132,8 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
         minRating: optRating(query.get('minRating')),
         sortBy: query.get('sortBy') || undefined,
         language: query.get('language') || query.get('with_original_language') || undefined,
+        // window=open (upcoming only): titles still taking forecasts, soonest close first.
+        window: query.get('window') === 'open' ? 'open' : undefined,
       }),
     );
 

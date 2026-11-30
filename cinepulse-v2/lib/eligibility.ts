@@ -36,3 +36,26 @@ export function isReleased(releaseDate: string | null | undefined, now = Date.no
   ].join('-');
   return releaseDate <= today;
 }
+
+/**
+ * The short availability label shown on a title. "Now showing" is theatrical
+ * language, so it is only used for films; series get their run status instead.
+ */
+export function titleStatusLabel(title: {
+  mediaType: 'movie' | 'tv';
+  status: 'upcoming' | 'released' | 'unknown';
+  seriesStatus?: 'returning' | 'ended' | 'canceled' | 'in-production' | 'planned' | null;
+}): string {
+  if (title.mediaType !== 'tv') {
+    return title.status === 'upcoming' ? 'Coming soon' : title.status === 'released' ? 'Now showing' : 'Status TBA';
+  }
+  if (title.status === 'upcoming') return 'Premieres soon';
+  if (title.status !== 'released') return 'Status TBA';
+  switch (title.seriesStatus) {
+    case 'returning': return 'Returning series';
+    case 'ended': return 'Ended';
+    case 'canceled': return 'Cancelled';
+    case 'in-production': return 'In production';
+    default: return 'Streaming';
+  }
+}

@@ -5,7 +5,7 @@
  * filter that also brings in upcoming watchlist titles the loaded pages don't include.
  */
 import { useMemo, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, Bookmark, BookmarkCheck, CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
+import { ArrowUpRight, Bookmark, BookmarkCheck, CalendarDays, ChevronLeft, ChevronRight, Film, LayoutGrid, List } from 'lucide-react';
 import type { Title } from '@/lib/types';
 import { useApp } from './Context';
 import { kindLabel } from './client';
@@ -21,15 +21,21 @@ const isDated = (t: Title) => !!t.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(t.re
 function CalendarRow({ t, index, today, saved, onOpen }: { t: Title; index: number; today: string; saved: boolean; onOpen: (id: string) => void }) {
   const cd = countdownLabel(t.releaseDate, today);
   return (
-    <button className="calendar-row glass ex-in" style={stagger(index)} onClick={() => onOpen(t.id)}>
+    // rc-in only nudges the row into place: it is fully visible from the first frame, never faded in.
+    <button className="calendar-row glass rc-in" style={stagger(index)} onClick={() => onOpen(t.id)}>
       <div className="calendar-day">
         <span>{t.releaseDate?.slice(8) || '—'}</span>
         <small>{t.releaseDate ? new Date(t.releaseDate + 'T12:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' }) : 'TBA'}</small>
       </div>
-      {t.poster && <img src={t.poster.replace('/w500/', '/w185/')} alt="" loading="lazy" decoding="async" />}
+      {t.poster
+        ? <img src={t.poster.replace('/w500/', '/w185/')} alt="" loading="lazy" decoding="async" />
+        : <span className="rc-poster-ph" aria-hidden="true"><Film size={18} /></span>}
       <div>
         <h3>{t.title}</h3>
-        <p>{kindLabel(t)} · {t.genres.join(' / ') || 'Genre unavailable'}</p>
+        <p>
+          {kindLabel(t)}
+          {t.genres.length > 0 ? ` · ${t.genres.join(' / ')}` : <span className="rc-genre-missing"> · Genre unavailable</span>}
+        </p>
         {(cd || saved) && (
           <span className="rc-chips">
             {cd && <span className={`rc-countdown is-${cd.tone}`}>{cd.label}</span>}
@@ -131,8 +137,8 @@ export function ReleaseCalendar({ items, onOpen }: { items: Title[]; onOpen: (id
         {toolbar}
         <div className="calendar-groups">
           {weeks.map(([week, list], gi) => (
-            <section key={week} className="ex-in" style={stagger(gi)}>
-              <h2>{week === 'TBA' ? 'Date to be announced' : week}<span>{list.length} titles this week</span></h2>
+            <section key={week}>
+              <h2>{week === 'TBA' ? 'Date to be announced' : week}<span>{list.length} {list.length === 1 ? 'title' : 'titles'}{week === 'TBA' ? '' : ' this week'}</span></h2>
               <div className="calendar-list">
                 {list.map((t, idx) => <CalendarRow key={`cal-${t.id}-${idx}`} t={t} index={idx} today={today} saved={watchIds.has(t.id)} onOpen={onOpen} />)}
               </div>

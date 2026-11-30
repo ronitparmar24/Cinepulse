@@ -71,16 +71,22 @@ export function useChat() {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Load user threads when panel opens
+  // Saved threads belong to an account: signed out there is nothing to load (the API answers 401).
+  const signedIn = !!appCtx?.user;
   const loadThreads = useCallback(async () => {
+    if (!signedIn) {
+      setThreads([]);
+      return;
+    }
     try {
       const res = await api<{ threads: ChatThreadUI[] }>('/ai/chat/threads');
       if (res?.threads) {
         setThreads(res.threads);
       }
     } catch {
-      // Ignored for unauthenticated users
+      // A failed refresh keeps the list it had.
     }
-  }, []);
+  }, [signedIn]);
 
   useEffect(() => {
     if (isOpen) {

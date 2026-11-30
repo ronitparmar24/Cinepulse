@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
 import { Trophy, Bell, BellRing, Check, Heart, MessageCircle, PlayCircle, UserPlus, UserCheck, CheckCircle2, X } from 'lucide-react';
 import type { NotificationRecord } from '@/lib/types';
 import { api } from './client';
@@ -82,6 +82,29 @@ export function NotificationsBell({
     document.addEventListener('visibilitychange', onVisibility);
     return () => { stop(); document.removeEventListener('visibilitychange', onVisibility); };
   }, [currentUser, checkUnread]);
+
+  // Keep the pop-up on screen. It hangs from the bell's right edge, but on a phone the bell is not
+  // at the screen edge (the avatar is), so a 360px box would run off the left side. There it is
+  // pinned 12px from the right edge and narrowed to fit. Measured from the bell's wrapper (which
+  // the scrolled header scales down), so the pop-up's own grow-in animation does not skew it.
+  const [place, setPlace] = useState<{ right: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const anchor = popoverRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const scale = anchor.offsetWidth ? rect.width / anchor.offsetWidth || 1 : 1;
+      const viewport = document.documentElement.clientWidth;
+      const gutter = 12;
+      const width = Math.min(360, (viewport - gutter * 2) / scale);
+      const rightEdge = rect.right - width * scale < gutter ? viewport - gutter : Math.min(rect.right, viewport - gutter);
+      setPlace({ right: (rect.right - rightEdge) / scale, width });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [open]);
 
   // Close when clicking outside
   useEffect(() => {
@@ -210,9 +233,12 @@ export function NotificationsBell({
           style={{
           position: 'absolute',
           top: '46px',
-          right: '0',
-          width: '360px',
-          maxHeight: '480px',
+          right: `${place?.right ?? 0}px`,
+          width: `${place?.width ?? 360}px`,
+          maxWidth: 'calc(100vw - 24px)',
+          // Still grows out of the bell when it is shifted off the bell's edge.
+          transformOrigin: `calc(100% - ${19 - (place?.right ?? 0)}px) -12px`,
+          maxHeight: 'min(480px, calc(100dvh - 140px))',
           borderRadius: '16px',
           border: '1px solid rgba(255, 255, 255, 0.1)',
           background: 'rgba(15, 21, 30, 0.96)',

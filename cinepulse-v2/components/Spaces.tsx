@@ -13,6 +13,7 @@ import {AiBadge} from './AiBadge';
 import {CountUp,GrowBar,PkHero,PkTabs,closesLabel,daysUntil,stagger,useReveal} from './PredictKit';
 import './community.css';
 import {isReleased} from '@/lib/eligibility';
+import {plural,pluralCount} from '@/lib/plural';
 import type {SeriesProgress} from '@/lib/episodes';
 import './episodes.css';
 import {StatsDashboard} from './StatsDashboard';
@@ -42,6 +43,7 @@ export function Library(){
  useEffect(()=>{const row=smartRow.current;const chip=row?.querySelector<HTMLElement>('.sl-chip.is-on');if(!row||!chip)return;if(chip.offsetLeft<row.scrollLeft||chip.offsetLeft+chip.offsetWidth>row.scrollLeft+row.clientWidth)row.scrollLeft=Math.max(0,chip.offsetLeft-16);},[smart,library.length]);
  function setSmart(id:SmartListId){setSmartState(id);try{window.localStorage.setItem(SMART_LIST_STORAGE_KEY,id);}catch{/* storage unavailable */}}
  const smartCtx={matches};
+ const watchlistCount=library.filter(x=>x.status==='watchlist').length;
  const inView=library.filter(x=>(status==='all'||x.status===status)&&x.title.title.toLowerCase().includes(query.toLowerCase()));
  const smartCounts=smartListCounts(inView,smartCtx);
  const smartDef=SMART_LISTS.find(l=>l.id===smart)??SMART_LISTS[0];
@@ -51,9 +53,12 @@ export function Library(){
  function snapshotLabel(title:Title){if(!config)return 'Saved catalog snapshot';return title.source===config.mode?`Saved from ${title.source==='demo'?'fictional demo':'TMDB'}`:`Saved ${title.source==='demo'?'fictional demo':'TMDB'} snapshot · current catalog is ${config.mode==='demo'?'demo':'TMDB'}`;}
  return <section className="section space-page"><div className="space-heading"><span className="eyebrow mint">THE STORIES YOU KEEP</span><h1>A little library.<br/>Entire worlds inside.</h1><p>Your next obsession and the ones you'll never forget.</p></div>
  {!user?<Empty title="Make room for your favourites." icon={Bookmark} action={<button className="button primary" onClick={showAuth}>Create your free local account <ArrowUpRight size={16}/></button>}>Sign in to keep your watchlist, watched history, and private ratings in your database—not just a browser tab.</Empty>:<>
- <div className="library-stats"><div><Bookmark size={21}/><strong>{library.filter(x=>x.status==='watchlist').length}</strong><span>Want to watch</span></div><div><Film size={21}/><strong>{library.filter(x=>x.status==='watching').length}</strong><span>Watching</span></div><div><CheckCircle2 size={21}/><strong>{library.filter(x=>x.status==='watched').length}</strong><span>Watched</span></div><div><Star size={21}/><strong>{library.filter(x=>x.rating!==null).length}</strong><span>Rated by you</span></div></div>
+ <div className="library-stats"><div><Bookmark size={21}/><strong>{watchlistCount}</strong><span>Want to watch</span></div><div><Film size={21}/><strong>{library.filter(x=>x.status==='watching').length}</strong><span>Watching</span></div><div><CheckCircle2 size={21}/><strong>{library.filter(x=>x.status==='watched').length}</strong><span>Watched</span></div><div><Star size={21}/><strong>{library.filter(x=>x.rating!==null).length}</strong><span>Rated by you</span></div></div>
  <div className="library-tools">
-  <button type="button" className="library-tonight" onClick={openTonight}><Popcorn size={17}/><span><b>Tonight’s pick</b><small>One film from your watchlist that fits tonight</small></span><ArrowUpRight size={16}/></button>
+  {/* Tonight's pick draws from the watchlist, so with nothing saved there it explains how to start instead. */}
+  {watchlistCount>0
+   ?<button type="button" className="library-tonight" onClick={openTonight}><Popcorn size={17}/><span><b>Tonight’s pick</b><small>One film from your watchlist that fits tonight</small></span><ArrowUpRight size={16}/></button>
+   :<div className="library-tonight is-empty" role="note"><Popcorn size={17} aria-hidden/><span><b>Tonight’s pick needs a watchlist</b><small>Tap the + on any poster to save films you want to watch, and we’ll pick one that fits tonight.</small></span></div>}
  </div>
  <NextUpRail/>
  <StatsDashboard userId={user.id} refreshKey={statsKey} onOpenTitle={id=>openTitle(id)}/>
@@ -140,7 +145,7 @@ export function Community(){
  return <section className="section space-page cm-page">
  <PkHero icon={MessageCircle} tone="amber" kicker="Good films. Great conversations." title={<>For the love of <em>talking cinema.</em></>} sub="First impressions, thoughtful reviews, and simulated AI critic commentary side-by-side.">
   <div className="pk-stats">
-   <span className="pk-stat"><MessageCircle size={14}/><b>{reviews?<CountUp value={reviews.length}/>:'—'}</b> takes</span>
+   <span className="pk-stat"><MessageCircle size={14}/><b>{reviews?<CountUp value={reviews.length}/>:'—'}</b> {reviews?.length===1?'take':'takes'}</span>
    <span className="pk-stat"><Users size={14}/><b>{reviews?<CountUp value={humans}/>:'—'}</b> from humans</span>
    <span className="pk-stat"><Bot size={14}/><b>{reviews?<CountUp value={crew}/>:'—'}</b> from the AI crew</span>
   </div>
@@ -193,7 +198,9 @@ function MarketSkeleton({count=6}:{count?:number}){
 }
 
 function PredictionRow({title,rank,now,onOpen}:{title:Title;rank:number;now:number;onOpen:()=>void}) {
-  const cachedPred = getCachedPrediction(title.id);
+  const cachedEntry = getCachedPrediction(title.id);
+  // Series stopped getting box-office numbers; drop any cached series number from before.
+  const cachedPred = cachedEntry && title.mediaType==='tv' && (cachedEntry.data.hitProbability>0||cachedEntry.data.flopProbability>0) ? null : cachedEntry;
   const [pred,setPred]=useState<Prediction|null>(cachedPred ? cachedPred.data : null);
 
   useEffect(()=>{
@@ -255,11 +262,17 @@ function PredictionRow({title,rank,now,onOpen}:{title:Title;rank:number;now:numb
 
 // ─── PredictionHub ────────────────────────────────────────────────────────────
 
+/** How many already-locked (releasing today) titles to show after the open calls. */
+const LOCKED_PREVIEW = 8;
+
 type HubTab='desk'|'mine'|'method';
 
 export function PredictionHub(){
  const {user,config,openTitle,showAuth}=useApp();
- const upcomingCacheKey = 'media=all&collection=upcoming&page=1';
+ // Open calls (still taking forecasts, soonest close first) + a few locked-today titles after them.
+ const upcomingCacheKey = 'predict-desk:open+locked:v2';
+ const openQuery = 'media=all&collection=upcoming&window=open&page=1';
+ const lockedQuery = 'media=all&collection=upcoming&page=1';
  const cachedUpcoming = getCachedCatalog(upcomingCacheKey);
 
  const [titles,setTitles]=useState<Title[]|null>(cachedUpcoming ? cachedUpcoming.data.items : null);
@@ -287,13 +300,20 @@ export function PredictionHub(){
    setTitles(cachedUpcoming.data.items);
    setCacheMeta({cachedAt: cachedUpcoming.cachedAt, fromCache: true});
   } else {
-   api<CatalogResponse>(`/catalog?${upcomingCacheKey}`)
-    .then(d=>{
-     if(active){
-      setTitles(d.items);
-      setCachedCatalog(upcomingCacheKey, d);
-      setCacheMeta({cachedAt: Date.now(), fromCache: false});
-     }
+   Promise.all([
+    api<CatalogResponse>(`/catalog?${openQuery}`),
+    api<CatalogResponse>(`/catalog?${lockedQuery}`).catch(()=>null),
+   ])
+    .then(([open,today])=>{
+     if(!active)return;
+     const openItems=[...open.items].filter(t=>(daysUntil(t.releaseDate,Date.now())??0)>0)
+      .sort((a,b)=>(a.releaseDate||'9999').localeCompare(b.releaseDate||'9999'));
+     const seen=new Set(openItems.map(t=>t.id));
+     const locked=(today?.items??[]).filter(t=>!seen.has(t.id)&&(daysUntil(t.releaseDate,Date.now())??1)<=0).slice(0,LOCKED_PREVIEW);
+     const d:CatalogResponse={...open,items:[...openItems,...locked]};
+     setTitles(d.items);
+     setCachedCatalog(upcomingCacheKey, d);
+     setCacheMeta({cachedAt: Date.now(), fromCache: false});
     })
     .catch(e=>active&&setError(e.message));
   }
@@ -304,14 +324,16 @@ export function PredictionHub(){
  },[user?.id,revision]);
 
  const revealRef=useReveal<HTMLDivElement>(`${tab}:${aiTab}:${titles?.length??-1}:${mine.length}`);
- const openCount=titles?titles.filter(t=>(daysUntil(t.releaseDate,now)??1)>0).length:null;
+ const openTitles=titles?titles.filter(t=>(daysUntil(t.releaseDate,now)??0)>0):null;
+ const lockedTitles=titles?titles.filter(t=>(daysUntil(t.releaseDate,now)??0)<=0):[];
+ const openCount=openTitles?openTitles.length:null;
 
  return <section className="section space-page prediction-page">
   <PkHero icon={Activity} kicker="The prediction desk" title={<>Less guesswork. <em>More perspective.</em></>} sub="AI revenue predictions + community calls. Know where the evidence ends.">
    <div className="pk-stats">
     <span className="pk-stat"><Brain size={14}/><b>AI model</b> heuristic revenue predictor</span>
-    <span className="pk-stat"><Timer size={14}/><b>{openCount===null?'—':<CountUp value={openCount}/>}</b> open markets</span>
-    <span className="pk-stat"><TrendingUp size={14}/><b><CountUp value={mine.length}/></b> your recorded forecasts</span>
+    <span className="pk-stat"><Timer size={14}/><b>{openCount===null?'—':<CountUp value={openCount}/>}</b> open {plural(openCount??0,'market')}</span>
+    <span className="pk-stat"><TrendingUp size={14}/><b><CountUp value={mine.length}/></b> your recorded {plural(mine.length,'forecast')}</span>
     <span className="pk-stat"><ShieldCheck size={14}/><b>Transparent</b> visible counts &amp; uncertainty</span>
    </div>
   </PkHero>
@@ -366,15 +388,24 @@ export function PredictionHub(){
      <div className="pred-leaderboard pk-markets-wrap">
       <div className="pk-markets-head">
        <span className="eyebrow mint"><Brain size={13}/> AI REVENUE &amp; HIT PREDICTIONS</span>
-       <span className="outline-pill">SOONEST RELEASES FIRST</span>
+       <span className="outline-pill">SOONEST CLOSE FIRST</span>
       </div>
-      <p className="pred-leader-note">Heuristic model predictions using genre, budget, TMDB signals, and release seasonality. Listed by release date, soonest first. <strong>Not a financial forecast.</strong></p>
-      {titles.length?
+      <p className="pred-leader-note">Heuristic model predictions using genre, budget, TMDB signals, and release seasonality. Calls still open, listed by when they close (release day, UTC). <strong>Not a financial forecast.</strong></p>
+      {openTitles&&openTitles.length?
        <div className="pk-markets">
-        {titles.map((t,i)=><PredictionRow key={t.id} title={t} rank={i+1} now={now} onOpen={()=>openTitle(t.id,'pulse')}/>)}
+        {openTitles.map((t,i)=><PredictionRow key={t.id} title={t} rank={i+1} now={now} onOpen={()=>openTitle(t.id,'pulse')}/>)}
        </div>:
-       <Empty title="No upcoming titles found." icon={Activity}>Check the catalog configuration or come back when new releases are announced.</Empty>
+       <Empty title="No open calls right now." icon={Activity}>Nothing in the next few months is still taking forecasts. Come back when new releases are announced.</Empty>
       }
+      {lockedTitles.length>0&&<>
+       <div className="pk-markets-head" style={{marginTop:28}}>
+        <span className="eyebrow"><Lock size={13}/> LOCKED · RELEASING TODAY</span>
+        <span className="outline-pill">{pluralCount(lockedTitles.length,'title')}</span>
+       </div>
+       <div className="pk-markets">
+        {lockedTitles.map((t,i)=><PredictionRow key={t.id} title={t} rank={i+1} now={now} onOpen={()=>openTitle(t.id,'pulse')}/>)}
+       </div>
+      </>}
       <div className="pred-disclaimer-box">
        <Brain size={15}/>
        <p>AI model uses publicly available metadata signals only. Outputs are rule-based estimates, not trained ML predictions. No outcome has been adjudicated. Community votes are independent of model scores.</p>

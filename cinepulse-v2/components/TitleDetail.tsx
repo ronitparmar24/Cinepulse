@@ -704,7 +704,7 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
 
   {/* Phase 1 & 5: Unified CinePulse Score Card */}
   <div style={{ marginBottom: 20 }} data-reveal>
-    <CinePulseScoreCard titleId={id} />
+    <CinePulseScoreCard titleId={id} mediaType={title.mediaType} />
   </div>
 
   <div

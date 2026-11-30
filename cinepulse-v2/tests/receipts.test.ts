@@ -100,3 +100,36 @@ test('Track O: getForecastReceiptById identifies missed calls with correct verdi
   // Clean up
   (await d.run('DELETE FROM predictions_log WHERE id = ?', missId));
 });
+
+test('Receipts: a title re-forecast several times appears once in biggest misses and receipts', async () => {
+  const d = db();
+  const stamp = Date.now();
+  const titleId = `test_dupe_title_${stamp}`;
+  const ids = [0, 1, 2, 3].map(i => `test_dupe_${stamp}_${i}`);
+  // Four resolved misses on the same title (the model re-ran before release).
+  for (const [i, id] of ids.entries()) {
+    await d.run(`
+      INSERT INTO predictions_log (
+        id, title_id, title_name, model_version,
+        predicted_revenue_p10, predicted_revenue_p50, predicted_revenue_p90,
+        hit_probability, confidence, features_json, explanation_json,
+        actual_revenue, actual_hit, resolved_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, id, titleId, 'Repeat Flop', 'cinepulse-ml-v3',
+      1, 2, 3, 90 + i, 'high', '{}', null,
+      100, 0, `2026-10-0${i + 1}T00:00:00Z`, `2026-09-0${i + 1}T00:00:00Z`);
+  }
+  try {
+    const data = await getPublicReceipts();
+    const misses = data.biggestMisses.filter(m => m.titleId === titleId);
+    assert.equal(misses.length, 1, 'one miss per title');
+    assert.equal(misses[0].predictedProbability, 93, 'keeps the most wrong call');
+    const receipts = data.receipts.filter(r => r.titleId === titleId);
+    assert.equal(receipts.length, 1, 'one receipt per title');
+    assert.equal(receipts[0].id, ids[3], 'keeps the latest resolved call');
+    const allIds = data.biggestMisses.map(m => m.titleId);
+    assert.equal(new Set(allIds).size, allIds.length);
+  } finally {
+    for (const id of ids) await d.run('DELETE FROM predictions_log WHERE id = ?', id);
+  }
+});

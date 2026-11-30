@@ -10,7 +10,10 @@ export interface Title {
   popularity: number | null; cast: {id?: number; name: string; character: string; profile: string | null}[];
   trailerKey: string | null; director: string | null; directorId?: number | null; budget: number | null; revenue: number | null;
   imdbId?: string | null;
+  /** Series only: TMDB's run status (details responses only). */
+  seriesStatus?: SeriesStatus | null;
 }
+export type SeriesStatus = 'returning' | 'ended' | 'canceled' | 'in-production' | 'planned';
 export interface User {
   id: string;
   name: string;

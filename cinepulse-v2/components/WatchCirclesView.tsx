@@ -145,7 +145,7 @@ export function WatchCirclesView() {
       <div className="sxh-row">
         <div>
           <span className="sxh-kicker"><Users size={13} /> Persistent film clubs</span>
-          <h2 className="sxh-title">Watch <em>Circles</em></h2>
+          <h1 className="sxh-title">Watch <em>Circles</em></h1>
           <p className="sxh-sub">Shared watchlists, weekly group movie picks, and community reviews for your inner circle.</p>
         </div>
         {user && (

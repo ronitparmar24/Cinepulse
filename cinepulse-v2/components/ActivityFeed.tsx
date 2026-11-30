@@ -379,11 +379,17 @@ export function ActivityFeed() {
               <Users size={17} aria-hidden="true" />
               <h3 id="fd-follow-heading">Who to Follow</h3>
             </div>
-            <p className="fd-side-sub">Members who share films in common with your watch history.</p>
+            <p className="fd-side-sub">
+              {user
+                ? 'Members who share films in common with your watch history.'
+                : 'Active members worth following. Sign in to see people whose taste matches yours.'}
+            </p>
 
             {suggestions.length === 0 ? (
               <div className="fd-side-empty">
-                Rate or log watched films in your library to discover members with matching taste!
+                {user
+                  ? 'Rate or log watched films in your library to discover members with matching taste!'
+                  : <>Sign in and log a few films to find members with matching taste. <button type="button" className="text-link" onClick={showAuth}>Sign in</button></>}
               </div>
             ) : (
               <ul className="fd-sugg">

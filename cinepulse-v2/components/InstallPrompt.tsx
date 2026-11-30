@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Download, PlusSquare, Share, X } from 'lucide-react';
 import {
   DISMISS_KEY,
@@ -54,6 +54,23 @@ export function InstallPrompt({ toast }: { toast?: (text: string) => void }) {
     setOpen(ready && mode !== null);
   }, [ready, mode]);
 
+  // Publish the card's height so the chat button can sit just above it on phones instead of
+  // under it (chrome.css). Cleared when the card goes away.
+  const cardRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!open || !card) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty('--install-card-h', `${Math.round(card.offsetHeight)}px`);
+    publish();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+    observer?.observe(card);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--install-card-h');
+    };
+  }, [open, mode]);
+
   if (!open || !mode) return null;
 
   const dismiss = () => {
@@ -66,7 +83,7 @@ export function InstallPrompt({ toast }: { toast?: (text: string) => void }) {
   };
 
   return (
-    <aside className="install-card" role="dialog" aria-label="Install CinePulse">
+    <aside ref={cardRef} className="install-card" role="dialog" aria-label="Install CinePulse">
       <img src="/icons/icon-192.png" alt="" width={44} height={44} />
       <div className="install-card-text">
         <b>Get the CinePulse app</b>

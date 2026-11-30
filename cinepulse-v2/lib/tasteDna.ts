@@ -77,9 +77,32 @@ const AMBIGUOUS_ENDING_TITLES = new Set([
  * Enforces hard sample-size gate: returns null if user has < 5 ratings.
  */
 export async function computeTasteDna(identifier: string): Promise<TasteDna | null> {
+  const state = await getTasteDnaState(identifier);
+  return state.status === 'ok' ? state.dna : null;
+}
+
+/** Ratings needed before a Taste DNA profile is computed. */
+export const TASTE_DNA_MIN_RATINGS = 5;
+
+export type TasteDnaState =
+  | { status: 'not-found' }
+  | { status: 'insufficient'; ratedCount: number; required: number }
+  | { status: 'ok'; dna: TasteDna };
+
+/**
+ * Like computeTasteDna, but tells "no such user" apart from "real user who
+ * hasn't rated enough yet", so the API can 404 only for the former.
+ */
+export async function getTasteDnaState(identifier: string): Promise<TasteDnaState> {
   const d = db();
-  const user = (await d.get('SELECT id, name, username, display_name FROM users WHERE id = ? OR username = ?', identifier, identifier)) as any;
-  if (!user) return null;
+  const handle = String(identifier || '').trim().replace(/^@/, '');
+  if (!handle) return { status: 'not-found' };
+  // Usernames are matched case-insensitively (profile URLs may differ in case).
+  const user = (await d.get(
+    'SELECT id, name, username, display_name FROM users WHERE id = ? OR LOWER(username) = LOWER(?) LIMIT 1',
+    handle, handle
+  )) as any;
+  if (!user) return { status: 'not-found' };
 
   const rows = (await d.all(`
     SELECT title_id, rating, status, title_json, updated_at
@@ -93,9 +116,9 @@ export async function computeTasteDna(identifier: string): Promise<TasteDna | nu
   const watchedCount = watchedRows.length;
   const ratedCount = ratedRows.length;
 
-  // HARD SAMPLE-SIZE GATE: < 5 ratings yields null
-  if (ratedCount < 5) {
-    return null;
+  // HARD SAMPLE-SIZE GATE: < 5 ratings yields no profile
+  if (ratedCount < TASTE_DNA_MIN_RATINGS) {
+    return { status: 'insufficient', ratedCount, required: TASTE_DNA_MIN_RATINGS };
   }
 
   const genreCounts: Record<string, { count: number; totalRating: number; ratedCount: number }> = {};
@@ -453,7 +476,7 @@ export async function computeTasteDna(identifier: string): Promise<TasteDna | nu
     },
   ];
 
-  return {
+  const dna: TasteDna = {
     username: user.username || user.id,
     displayName: user.display_name || user.name || 'Cinephile',
     sampleSize: ratedCount,
@@ -477,4 +500,5 @@ export async function computeTasteDna(identifier: string): Promise<TasteDna | nu
     badges,
     computedAt: new Date().toISOString(),
   };
+  return { status: 'ok', dna };
 }

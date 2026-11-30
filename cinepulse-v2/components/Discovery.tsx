@@ -2454,7 +2454,8 @@ function Hero({titles}:{titles:Title[]}){
       />
      </div>
     ) : (
-     <h1>{t.title}</h1>
+     // Styled as the hero's h1, but announced as a level-2 heading: the page heading is the one h1.
+     <h1 aria-level={2}>{t.title}</h1>
     )}
     <p className="hero-tagline">{t.tagline || clipAtWord(t.overview, 170)}</p>
     <div className="hero-actions">

@@ -599,11 +599,7 @@ export function AuthDialog({
                 <div className="auth2-continue">
                   <button type="button" className="auth2-continue-btn" onClick={() => void continueAsLast()} disabled={busy || googleConnecting}>
                     <span className="auth2-avatar">
-                      {lastAccount.avatarUrl ? (
-                        <img src={lastAccount.avatarUrl} alt="" referrerPolicy="no-referrer" />
-                      ) : (
-                        lastAccount.name.slice(0, 1).toUpperCase()
-                      )}
+                      <AvatarOrInitial src={lastAccount.avatarUrl} name={lastAccount.name} />
                       {lastAccount.method === "google" && <i><GoogleIcon size={11} /></i>}
                     </span>
                     <span className="auth2-continue-text">
@@ -944,6 +940,13 @@ function AccountTabs({ tabs, value, onChange }: {
   );
 }
 
+/** A profile photo, or the first letter of the name when there is none or it fails to load. */
+function AvatarOrInitial({ src, name }: { src?: string | null; name: string }) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  if (!src || brokenSrc === src) return <>{[...name.trim()][0]?.toUpperCase() || "?"}</>;
+  return <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBrokenSrc(src)} />;
+}
+
 const PRIVACY_LEVELS: Array<{ value: VisibilityLevel; label: string; icon: typeof Globe }> = [
   { value: "public", label: "Public", icon: Globe },
   { value: "followers_only", label: "Followers", icon: Users },
@@ -1276,7 +1279,7 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
                 <div className="pf-avatar-wrap">
                   <span className="pf-avatar-ring" aria-hidden="true" />
                   <span className="pf-avatar">
-                    {avatar ? <img src={avatar} alt="" referrerPolicy="no-referrer" /> : (user?.displayName || user?.name || "?").slice(0, 1).toUpperCase()}
+                    <AvatarOrInitial src={avatar} name={user?.displayName || user?.name || "?"} />
                   </span>
                   <span className="pf-online" title="Signed in on this device" />
                 </div>
@@ -1291,7 +1294,6 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
                       </button>
                     </span>
                   )}
-                  <span className="pf-dot" aria-hidden="true" />
                   <span className="pf-email">{user?.email}</span>
                 </div>
                 <div className="pf-badges">
