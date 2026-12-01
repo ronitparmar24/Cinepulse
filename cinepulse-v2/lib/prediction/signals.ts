@@ -285,3 +285,46 @@ export async function gatherSignals(title: Title, nowMs = Date.now()): Promise<{
   };
   return { signals, sources };
 }
+
+/**
+ * Signals for a backtest: only what was knowable before release. Today's TMDB popularity, votes
+ * and ratings (and trailer views, Trakt and press, which have no historical snapshots) already
+ * reflect how a released film did, so they are left out. Comparables come from TMDB and only
+ * include films released before this one. No YouTube / Trakt / news / OMDb calls are made.
+ */
+export async function preReleaseSignals(title: Title): Promise<FilmSignals | null> {
+  const tm = await withDeadline(predictionSignals(title.id), 15000, null);
+  if (!tm || tm.mediaType !== 'movie') return null;
+  const comps = (list: TmdbComp[]): ComparableFilm[] => list.map((c) => ({ title: c.title, releaseDate: c.releaseDate, revenueUsd: c.revenueUsd, budgetUsd: c.budgetUsd }));
+  const fest = getNearestFestival(tm.releaseDate);
+  return {
+    id: title.id,
+    title: tm.title || title.title,
+    mediaType: tm.mediaType,
+    releaseDate: tm.releaseDate ?? title.releaseDate,
+    genres: tm.genres.length ? tm.genres : title.genres,
+    runtime: tm.runtime ?? title.runtime,
+    budgetUsd: tm.budgetUsd ?? title.budget,
+    originalLanguage: tm.originalLanguage,
+    productionCountries: tm.productionCountries,
+    companies: tm.companies,
+    networks: tm.networks,
+    collection: tm.collection ? { name: tm.collection.name, partsReleased: tm.collection.partsReleased, comps: comps(tm.collection.comps) } : null,
+    popularity: null,
+    popularityTrend: null,
+    voteCount: 0,
+    voteAverage: null,
+    cast: tm.cast,
+    director: tm.director?.name ?? title.director,
+    directorComps: comps(tm.directorComps),
+    certification: tm.certification,
+    release: releaseInfo(tm.releaseTypes, 'US', tm.productionCountries),
+    keywords: tm.keywords,
+    hasTrailer: !!tm.trailer,
+    seasons: tm.seasons,
+    trailer: null,
+    trakt: null,
+    pressArticles: null,
+    festival: { name: fest.festivalName, weight: fest.festivalWeight, days: fest.daysToNearestFestival },
+  };
+}

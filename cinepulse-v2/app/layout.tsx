@@ -16,7 +16,7 @@ const manrope = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN || 'https://cinepulse.app'),
   title: 'Cinepulse — Cinema, ahead of the curve',
-  description: 'Discover your next obsession. A film and series journal with transparent community predictions and empirical ML box-office forecasting.',
+  description: 'Discover your next obsession. Track films and series, call upcoming releases hit or flop, and compare your calls with an open box-office forecast that is scored after release.',
   manifest: '/manifest.json',
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
@@ -31,16 +31,16 @@ export const metadata: Metadata = {
   applicationName: 'CinePulse',
   openGraph: {
     title: 'Cinepulse — Cinema, ahead of the curve',
-    description: 'Letterboxd-style cinema tracking with transparent box-office forecasting and community opening calls.',
-    url: 'https://cinepulse.app',
-    siteName: 'Cinepulse',
+    description: 'Track what you watch, call upcoming releases hit or flop, and see how your calls stack up against an open box-office forecast.',
+    url: '/',
+    siteName: 'CinePulse',
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Cinepulse — Cinema, ahead of the curve',
-    description: 'Letterboxd-style cinema tracking with transparent box-office forecasting and community opening calls.',
+    description: 'Track what you watch, call upcoming releases hit or flop, and see how your calls stack up against an open box-office forecast.',
   },
 };
 

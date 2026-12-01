@@ -19,6 +19,10 @@ const PUBLIC_CACHE: Record<string, string> = {
   currency: 'public, max-age=1800, s-maxage=21600, stale-while-revalidate=86400',
   streaming: 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
   'hype-radar': 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400',
+  // The model's call is the same for everyone and refreshes in the background (12h).
+  prediction: 'public, max-age=120, s-maxage=900, stale-while-revalidate=86400',
+  // Ratings, where to watch, logo and Trakt for a title; the region is part of the URL.
+  extras: 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400',
 };
 export function applyCachePolicy(res: Response, method: string, segment: string): void {
   if (res.headers.has('Cache-Control')) return;

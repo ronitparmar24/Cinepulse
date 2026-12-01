@@ -1122,8 +1122,8 @@ export async function executeGetModelAccuracy(): Promise<ToolResult> {
     const { getAccuracyMetrics } = await import('../../accuracy/backtest');
     const metrics = (await getAccuracyMetrics());
     const summary = metrics?.summary;
-    const brier = summary?.brierScore ?? null;
-    const hitRate = summary?.rolling90dAccuracy ?? null;
+    const brier = summary?.totalEvaluatedTitles ? summary.brierScore : null;
+    const hitRate = summary?.hitFlopAccuracy ?? null;
     const total = summary?.totalEvaluatedTitles ?? 0;
     const mape = summary?.overallMape ?? null;
 
@@ -1189,7 +1189,7 @@ export async function executeGetModelAccuracy(): Promise<ToolResult> {
       asOf: new Date().toISOString(),
       source: 'accuracy_backtest',
       summary: brier !== null
-        ? `Model Brier score: ${Number(brier).toFixed(3)} vs baseline 0.245. 90-day accuracy: ${hitRate ?? 'N/A'}% across ${total} evaluated releases (MAPE ${mape ?? 'N/A'}%).`
+        ? `Backtest of the live model on ${total} released films (pre-release information only): Brier score ${Number(brier).toFixed(3)} vs ${Number(summary?.baselineBrier ?? 0).toFixed(3)} for always guessing the base rate; hit/flop calls right ${hitRate ?? 'N/A'}%; median gross error ${mape ?? 'N/A'}%.`
         : 'Accuracy metrics not yet available.',
     };
   } catch (err: any) {

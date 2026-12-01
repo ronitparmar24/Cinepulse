@@ -1,0 +1,4794 @@
+{
+ "modelVersion": "cinepulse-heuristic-v2",
+ "generatedAt": "2026-12-01T15:08:09.139Z",
+ "years": [
+  2021,
+  2025
+ ],
+ "method": "Signals rebuilt from pre-release information only (budget, genre, cast, director and franchise track record, release date), forecast as of 30 days before release. Popularity, ratings, trailer views, Trakt and press are left out because only present-day values exist. Hit = worldwide gross at least 2.5x budget. Grosses and budgets as reported by TMDB.",
+ "sample": "Most popular TMDB releases per year, 2021-2025, with a reported budget of at least $5M and a reported gross of at least 10% of it; streamer-backed films are left out.",
+ "rows": [
+  {
+   "id": "movie-602269",
+   "title": "The Little Things",
+   "releaseDate": "2021-01-28",
+   "genres": [
+    "Drama",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 29942746,
+   "hitProbability": 28,
+   "p10Usd": 12462705,
+   "p50Usd": 38249019,
+   "p90Usd": 117389242,
+   "actualHit": false
+  },
+  {
+   "id": "movie-581734",
+   "title": "Nomadland",
+   "releaseDate": "2021-01-29",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 5000000,
+   "revenueUsd": 39458207,
+   "hitProbability": 33,
+   "p10Usd": 2106755,
+   "p50Usd": 7275887,
+   "p90Usd": 25128001,
+   "actualHit": true
+  },
+  {
+   "id": "movie-587807",
+   "title": "Tom & Jerry",
+   "releaseDate": "2021-02-10",
+   "genres": [
+    "Comedy",
+    "Family",
+    "Animation"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 136536687,
+   "hitProbability": 25,
+   "p10Usd": 18991239,
+   "p50Usd": 58285603,
+   "p90Usd": 178883091,
+   "actualHit": true
+  },
+  {
+   "id": "movie-527774",
+   "title": "Raya and the Last Dragon",
+   "releaseDate": "2021-03-03",
+   "genres": [
+    "Animation",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 130423032,
+   "hitProbability": 47,
+   "p10Usd": 66740035,
+   "p50Usd": 230493367,
+   "p90Usd": 796031826,
+   "actualHit": false
+  },
+  {
+   "id": "movie-283566",
+   "title": "Evangelion: 3.0+1.0 Thrice Upon a Time",
+   "releaseDate": "2021-03-08",
+   "genres": [
+    "Animation",
+    "Action",
+    "Science Fiction"
+   ],
+   "budgetUsd": 29700000,
+   "revenueUsd": 93882453,
+   "hitProbability": 30,
+   "p10Usd": 17454533,
+   "p50Usd": 44876630,
+   "p90Usd": 115380452,
+   "actualHit": true
+  },
+  {
+   "id": "movie-615457",
+   "title": "Nobody",
+   "releaseDate": "2021-03-18",
+   "genres": [
+    "Action",
+    "Thriller"
+   ],
+   "budgetUsd": 16000000,
+   "revenueUsd": 57512470,
+   "hitProbability": 38,
+   "p10Usd": 9390899,
+   "p50Usd": 28821407,
+   "p90Usd": 88455162,
+   "actualHit": true
+  },
+  {
+   "id": "movie-399566",
+   "title": "Godzilla vs. Kong",
+   "releaseDate": "2021-03-24",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 470116094,
+   "hitProbability": 23,
+   "p10Usd": 94192319,
+   "p50Usd": 242173986,
+   "p90Usd": 622643544,
+   "actualHit": false
+  },
+  {
+   "id": "movie-522478",
+   "title": "Peter Rabbit 2: The Runaway",
+   "releaseDate": "2021-03-25",
+   "genres": [
+    "Comedy",
+    "Family",
+    "Adventure"
+   ],
+   "budgetUsd": 45000000,
+   "revenueUsd": 153000000,
+   "hitProbability": 68,
+   "p10Usd": 68194441,
+   "p50Usd": 175331915,
+   "p90Usd": 450788654,
+   "actualHit": true
+  },
+  {
+   "id": "movie-460465",
+   "title": "Mortal Kombat",
+   "releaseDate": "2021-04-07",
+   "genres": [
+    "Action",
+    "Fantasy",
+    "Adventure"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 84426031,
+   "hitProbability": 45,
+   "p10Usd": 12521574,
+   "p50Usd": 43244505,
+   "p90Usd": 149349209,
+   "actualHit": true
+  },
+  {
+   "id": "movie-637649",
+   "title": "Wrath of Man",
+   "releaseDate": "2021-04-22",
+   "genres": [
+    "Thriller",
+    "Crime",
+    "Drama"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 103966489,
+   "hitProbability": 38,
+   "p10Usd": 23193148,
+   "p50Usd": 71181592,
+   "p90Usd": 218461895,
+   "actualHit": true
+  },
+  {
+   "id": "movie-578701",
+   "title": "Those Who Wish Me Dead",
+   "releaseDate": "2021-05-05",
+   "genres": [
+    "Thriller",
+    "Action"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 23384502,
+   "hitProbability": 48,
+   "p10Usd": 15218641,
+   "p50Usd": 46707204,
+   "p90Usd": 143348077,
+   "actualHit": false
+  },
+  {
+   "id": "movie-602734",
+   "title": "Spiral: From the Book of Saw",
+   "releaseDate": "2021-05-12",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 40618920,
+   "hitProbability": 52,
+   "p10Usd": 20611326,
+   "p50Usd": 52992931,
+   "p90Usd": 136247938,
+   "actualHit": false
+  },
+  {
+   "id": "movie-503736",
+   "title": "Army of the Dead",
+   "releaseDate": "2021-05-14",
+   "genres": [
+    "Crime",
+    "Action",
+    "Horror"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 190700000,
+   "hitProbability": 16,
+   "p10Usd": 20784879,
+   "p50Usd": 63790426,
+   "p90Usd": 195777825,
+   "actualHit": false
+  },
+  {
+   "id": "movie-385128",
+   "title": "F9",
+   "releaseDate": "2021-05-19",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Crime"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 726229501,
+   "hitProbability": 53,
+   "p10Usd": 208700089,
+   "p50Usd": 536580188,
+   "p90Usd": 1379579186,
+   "actualHit": true
+  },
+  {
+   "id": "movie-520763",
+   "title": "A Quiet Place Part II",
+   "releaseDate": "2021-05-21",
+   "genres": [
+    "Science Fiction",
+    "Thriller",
+    "Horror"
+   ],
+   "budgetUsd": 55000000,
+   "revenueUsd": 297372261,
+   "hitProbability": 60,
+   "p10Usd": 68528185,
+   "p50Usd": 176189989,
+   "p90Usd": 452994812,
+   "actualHit": true
+  },
+  {
+   "id": "movie-423108",
+   "title": "The Conjuring: The Devil Made Me Do It",
+   "releaseDate": "2021-05-25",
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 39000000,
+   "revenueUsd": 206444123,
+   "hitProbability": 74,
+   "p10Usd": 70346685,
+   "p50Usd": 180865459,
+   "p90Usd": 465015721,
+   "actualHit": true
+  },
+  {
+   "id": "movie-337404",
+   "title": "Cruella",
+   "releaseDate": "2021-05-26",
+   "genres": [
+    "Comedy",
+    "Crime"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 233503234,
+   "hitProbability": 19,
+   "p10Usd": 54436392,
+   "p50Usd": 167069561,
+   "p90Usd": 512749601,
+   "actualHit": false
+  },
+  {
+   "id": "movie-522931",
+   "title": "Hitman's Wife's Bodyguard",
+   "releaseDate": "2021-06-14",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Crime"
+   ],
+   "budgetUsd": 70000000,
+   "revenueUsd": 70060492,
+   "hitProbability": 42,
+   "p10Usd": 55984236,
+   "p50Usd": 143938761,
+   "p90Usd": 370075010,
+   "actualHit": false
+  },
+  {
+   "id": "movie-508943",
+   "title": "Luca",
+   "releaseDate": "2021-06-17",
+   "genres": [
+    "Animation",
+    "Family",
+    "Fantasy"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 51074773,
+   "hitProbability": 46,
+   "p10Usd": 128872107,
+   "p50Usd": 445072671,
+   "p90Usd": 1537102851,
+   "actualHit": false
+  },
+  {
+   "id": "movie-602223",
+   "title": "The Forever Purge",
+   "releaseDate": "2021-06-30",
+   "genres": [
+    "Action",
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 18000000,
+   "revenueUsd": 76994245,
+   "hitProbability": 72,
+   "p10Usd": 30524792,
+   "p50Usd": 78481034,
+   "p90Usd": 201779348,
+   "actualHit": true
+  },
+  {
+   "id": "movie-459151",
+   "title": "The Boss Baby: Family Business",
+   "releaseDate": "2021-07-01",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 82000000,
+   "revenueUsd": 146745280,
+   "hitProbability": 76,
+   "p10Usd": 161621790,
+   "p50Usd": 415539116,
+   "p90Usd": 1068375478,
+   "actualHit": false
+  },
+  {
+   "id": "movie-497698",
+   "title": "Black Widow",
+   "releaseDate": "2021-07-07",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 379751131,
+   "hitProbability": 13,
+   "p10Usd": 35968713,
+   "p50Usd": 110390805,
+   "p90Usd": 338798050,
+   "actualHit": false
+  },
+  {
+   "id": "movie-379686",
+   "title": "Space Jam: A New Legacy",
+   "releaseDate": "2021-07-08",
+   "genres": [
+    "Family",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 163692228,
+   "hitProbability": 29,
+   "p10Usd": 85196125,
+   "p50Usd": 219044243,
+   "p90Usd": 563175617,
+   "actualHit": false
+  },
+  {
+   "id": "movie-454527",
+   "title": "Benedetta",
+   "releaseDate": "2021-07-09",
+   "genres": [
+    "History",
+    "Drama",
+    "Romance"
+   ],
+   "budgetUsd": 24350000,
+   "revenueUsd": 2652725,
+   "hitProbability": 21,
+   "p10Usd": 7600953,
+   "p50Usd": 23327920,
+   "p90Usd": 71595219,
+   "actualHit": false
+  },
+  {
+   "id": "movie-631843",
+   "title": "Old",
+   "releaseDate": "2021-07-21",
+   "genres": [
+    "Thriller",
+    "Mystery",
+    "Horror"
+   ],
+   "budgetUsd": 18000000,
+   "revenueUsd": 90146510,
+   "hitProbability": 75,
+   "p10Usd": 31986419,
+   "p50Usd": 98168833,
+   "p90Usd": 301287857,
+   "actualHit": true
+  },
+  {
+   "id": "movie-568620",
+   "title": "Snake Eyes: G.I. Joe Origins",
+   "releaseDate": "2021-07-21",
+   "genres": [
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 88000000,
+   "revenueUsd": 36964325,
+   "hitProbability": 43,
+   "p10Usd": 59298118,
+   "p50Usd": 181990581,
+   "p90Usd": 558543382,
+   "actualHit": false
+  },
+  {
+   "id": "movie-436969",
+   "title": "The Suicide Squad",
+   "releaseDate": "2021-07-28",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 185000000,
+   "revenueUsd": 168717425,
+   "hitProbability": 49,
+   "p10Usd": 177247630,
+   "p50Usd": 455714069,
+   "p90Usd": 1171667643,
+   "actualHit": false
+  },
+  {
+   "id": "movie-451048",
+   "title": "Jungle Cruise",
+   "releaseDate": "2021-07-28",
+   "genres": [
+    "Fantasy",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 220889446,
+   "hitProbability": 25,
+   "p10Usd": 73100014,
+   "p50Usd": 224349683,
+   "p90Usd": 688546794,
+   "actualHit": false
+  },
+  {
+   "id": "movie-559907",
+   "title": "The Green Knight",
+   "releaseDate": "2021-07-29",
+   "genres": [
+    "Adventure",
+    "Drama",
+    "Fantasy"
+   ],
+   "budgetUsd": 15000000,
+   "revenueUsd": 18887953,
+   "hitProbability": 29,
+   "p10Usd": 6509425,
+   "p50Usd": 19977938,
+   "p90Usd": 61313859,
+   "actualHit": false
+  },
+  {
+   "id": "movie-675445",
+   "title": "PAW Patrol: The Movie",
+   "releaseDate": "2021-08-09",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Animation"
+   ],
+   "budgetUsd": 26000000,
+   "revenueUsd": 144327371,
+   "hitProbability": 55,
+   "p10Usd": 24112583,
+   "p50Usd": 74003411,
+   "p90Usd": 227122279,
+   "actualHit": true
+  },
+  {
+   "id": "movie-550988",
+   "title": "Free Guy",
+   "releaseDate": "2021-08-11",
+   "genres": [
+    "Comedy",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 331526598,
+   "hitProbability": 27,
+   "p10Usd": 43557656,
+   "p50Usd": 133681866,
+   "p90Usd": 410280145,
+   "actualHit": true
+  },
+  {
+   "id": "movie-776503",
+   "title": "CODA",
+   "releaseDate": "2021-08-13",
+   "genres": [
+    "Drama",
+    "Music",
+    "Romance"
+   ],
+   "budgetUsd": 10000000,
+   "revenueUsd": 1905058,
+   "hitProbability": 14,
+   "p10Usd": 1402447,
+   "p50Usd": 4843490,
+   "p90Usd": 16727477,
+   "actualHit": false
+  },
+  {
+   "id": "movie-579047",
+   "title": "Reminiscence",
+   "releaseDate": "2021-08-18",
+   "genres": [
+    "Mystery",
+    "Science Fiction",
+    "Thriller"
+   ],
+   "budgetUsd": 68000000,
+   "revenueUsd": 18717947,
+   "hitProbability": 37,
+   "p10Usd": 32267708,
+   "p50Usd": 111439747,
+   "p90Usd": 384868277,
+   "actualHit": false
+  },
+  {
+   "id": "movie-565028",
+   "title": "Candyman",
+   "releaseDate": "2021-08-25",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 77411570,
+   "hitProbability": 22,
+   "p10Usd": 11026822,
+   "p50Usd": 28350607,
+   "p90Usd": 72891076,
+   "actualHit": true
+  },
+  {
+   "id": "movie-566525",
+   "title": "Shang-Chi and the Legend of the Ten Rings",
+   "releaseDate": "2021-09-01",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Fantasy"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 432243292,
+   "hitProbability": 14,
+   "p10Usd": 29232472,
+   "p50Usd": 89716752,
+   "p90Usd": 275347756,
+   "actualHit": true
+  },
+  {
+   "id": "movie-619778",
+   "title": "Malignant",
+   "releaseDate": "2021-09-01",
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Action"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 34891791,
+   "hitProbability": 70,
+   "p10Usd": 58606890,
+   "p50Usd": 179869148,
+   "p90Usd": 552032539,
+   "actualHit": false
+  },
+  {
+   "id": "movie-744275",
+   "title": "After We Fell",
+   "releaseDate": "2021-09-01",
+   "genres": [
+    "Drama",
+    "Romance"
+   ],
+   "budgetUsd": 14000000,
+   "revenueUsd": 21753705,
+   "hitProbability": 42,
+   "p10Usd": 11322302,
+   "p50Usd": 29110305,
+   "p90Usd": 74844304,
+   "actualHit": false
+  },
+  {
+   "id": "movie-438631",
+   "title": "Dune",
+   "releaseDate": "2021-09-15",
+   "genres": [
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 165000000,
+   "revenueUsd": 410668500,
+   "hitProbability": 28,
+   "p10Usd": 69387542,
+   "p50Usd": 212955814,
+   "p90Usd": 653578114,
+   "actualHit": false
+  },
+  {
+   "id": "movie-749274",
+   "title": "Cry Macho",
+   "releaseDate": "2021-09-16",
+   "genres": [
+    "Drama",
+    "Western"
+   ],
+   "budgetUsd": 33000000,
+   "revenueUsd": 16510734,
+   "hitProbability": 31,
+   "p10Usd": 15234908,
+   "p50Usd": 46757128,
+   "p90Usd": 143501297,
+   "actualHit": false
+  },
+  {
+   "id": "movie-370172",
+   "title": "No Time to Die",
+   "releaseDate": "2021-09-29",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Adventure"
+   ],
+   "budgetUsd": 250000000,
+   "revenueUsd": 774153024,
+   "hitProbability": 20,
+   "p10Usd": 102018843,
+   "p50Usd": 262296439,
+   "p90Usd": 674379553,
+   "actualHit": true
+  },
+  {
+   "id": "movie-580489",
+   "title": "Venom: Let There Be Carnage",
+   "releaseDate": "2021-09-30",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 506863592,
+   "hitProbability": 47,
+   "p10Usd": 100758552,
+   "p50Usd": 259056157,
+   "p90Usd": 666048599,
+   "actualHit": true
+  },
+  {
+   "id": "movie-576845",
+   "title": "Last Night in Soho",
+   "releaseDate": "2021-10-09",
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 43000000,
+   "revenueUsd": 22957625,
+   "hitProbability": 40,
+   "p10Usd": 26695341,
+   "p50Usd": 81930097,
+   "p90Usd": 251449900,
+   "actualHit": false
+  },
+  {
+   "id": "movie-617653",
+   "title": "The Last Duel",
+   "releaseDate": "2021-10-13",
+   "genres": [
+    "Drama",
+    "History"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 30552111,
+   "hitProbability": 28,
+   "p10Usd": 42368030,
+   "p50Usd": 130030811,
+   "p90Usd": 399074769,
+   "actualHit": false
+  },
+  {
+   "id": "movie-660120",
+   "title": "The Worst Person in the World",
+   "releaseDate": "2021-10-13",
+   "genres": [
+    "Drama",
+    "Romance",
+    "Comedy"
+   ],
+   "budgetUsd": 5000000,
+   "revenueUsd": 12687507,
+   "hitProbability": 21,
+   "p10Usd": 1098845,
+   "p50Usd": 4025693,
+   "p90Usd": 14748391,
+   "actualHit": true
+  },
+  {
+   "id": "movie-482321",
+   "title": "Ron's Gone Wrong",
+   "releaseDate": "2021-10-14",
+   "genres": [
+    "Animation",
+    "Science Fiction",
+    "Family"
+   ],
+   "budgetUsd": 57000000,
+   "revenueUsd": 60692022,
+   "hitProbability": 41,
+   "p10Usd": 36191905,
+   "p50Usd": 111075799,
+   "p90Usd": 340900348,
+   "actualHit": false
+  },
+  {
+   "id": "movie-610253",
+   "title": "Halloween Kills",
+   "releaseDate": "2021-10-14",
+   "genres": [
+    "Horror"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 133423964,
+   "hitProbability": 47,
+   "p10Usd": 18271420,
+   "p50Usd": 46976893,
+   "p90Usd": 120780351,
+   "actualHit": true
+  },
+  {
+   "id": "movie-542178",
+   "title": "The French Dispatch of the Liberty, Kansas Evening Sun",
+   "releaseDate": "2021-10-21",
+   "genres": [
+    "Drama",
+    "Comedy"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 46333545,
+   "hitProbability": 38,
+   "p10Usd": 14497300,
+   "p50Usd": 44493351,
+   "p90Usd": 136553587,
+   "actualHit": false
+  },
+  {
+   "id": "movie-796499",
+   "title": "Army of Thieves",
+   "releaseDate": "2021-10-27",
+   "genres": [
+    "Action",
+    "Crime",
+    "Comedy"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 46900000,
+   "hitProbability": 14,
+   "p10Usd": 8191649,
+   "p50Usd": 21061210,
+   "p90Usd": 54149608,
+   "actualHit": false
+  },
+  {
+   "id": "movie-524434",
+   "title": "Eternals",
+   "releaseDate": "2021-11-03",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 402064899,
+   "hitProbability": 20,
+   "p10Usd": 57671894,
+   "p50Usd": 176999570,
+   "p90Usd": 543225579,
+   "actualHit": false
+  },
+  {
+   "id": "movie-585245",
+   "title": "Clifford the Big Red Dog",
+   "releaseDate": "2021-11-10",
+   "genres": [
+    "Family",
+    "Adventure",
+    "Comedy"
+   ],
+   "budgetUsd": 64000000,
+   "revenueUsd": 116586376,
+   "hitProbability": 47,
+   "p10Usd": 47399627,
+   "p50Usd": 145473176,
+   "p90Usd": 446468600,
+   "actualHit": false
+  },
+  {
+   "id": "movie-425909",
+   "title": "Ghostbusters: Afterlife",
+   "releaseDate": "2021-11-18",
+   "genres": [
+    "Fantasy",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 204445747,
+   "hitProbability": 29,
+   "p10Usd": 42780101,
+   "p50Usd": 109990154,
+   "p90Usd": 282791148,
+   "actualHit": true
+  },
+  {
+   "id": "movie-614917",
+   "title": "King Richard",
+   "releaseDate": "2021-11-18",
+   "genres": [
+    "Drama",
+    "History"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 39400000,
+   "hitProbability": 17,
+   "p10Usd": 12094573,
+   "p50Usd": 37119194,
+   "p90Usd": 113921720,
+   "actualHit": false
+  },
+  {
+   "id": "movie-568124",
+   "title": "Encanto",
+   "releaseDate": "2021-11-24",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 261292688,
+   "hitProbability": 64,
+   "p10Usd": 182002537,
+   "p50Usd": 558580078,
+   "p90Usd": 1714326122,
+   "actualHit": false
+  },
+  {
+   "id": "movie-460458",
+   "title": "Resident Evil: Welcome to Raccoon City",
+   "releaseDate": "2021-11-24",
+   "genres": [
+    "Action",
+    "Horror",
+    "Science Fiction"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 41914915,
+   "hitProbability": 48,
+   "p10Usd": 19181544,
+   "p50Usd": 58869666,
+   "p90Usd": 180675626,
+   "actualHit": false
+  },
+  {
+   "id": "movie-718032",
+   "title": "Licorice Pizza",
+   "releaseDate": "2021-11-26",
+   "genres": [
+    "Drama",
+    "Comedy",
+    "Romance"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 33277069,
+   "hitProbability": 30,
+   "p10Usd": 18120134,
+   "p50Usd": 55612114,
+   "p90Usd": 170677944,
+   "actualHit": false
+  },
+  {
+   "id": "movie-438695",
+   "title": "Sing 2",
+   "releaseDate": "2021-12-01",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+   ],
+   "budgetUsd": 85000000,
+   "revenueUsd": 408402685,
+   "hitProbability": 73,
+   "p10Usd": 150343938,
+   "p50Usd": 386543096,
+   "p90Usd": 993825008,
+   "actualHit": true
+  },
+  {
+   "id": "movie-597208",
+   "title": "Nightmare Alley",
+   "releaseDate": "2021-12-02",
+   "genres": [
+    "Crime",
+    "Drama",
+    "Thriller"
+   ],
+   "budgetUsd": 60000000,
+   "revenueUsd": 39629195,
+   "hitProbability": 38,
+   "p10Usd": 34335285,
+   "p50Usd": 105377687,
+   "p90Usd": 323412395,
+   "actualHit": false
+  },
+  {
+   "id": "movie-511809",
+   "title": "West Side Story",
+   "releaseDate": "2021-12-08",
+   "genres": [
+    "Drama",
+    "Romance",
+    "Crime"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 76016171,
+   "hitProbability": 33,
+   "p10Usd": 50306382,
+   "p50Usd": 154394236,
+   "p90Usd": 473848034,
+   "actualHit": false
+  },
+  {
+   "id": "movie-634649",
+   "title": "Spider-Man: No Way Home",
+   "releaseDate": "2021-12-15",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 1921426073,
+   "hitProbability": 63,
+   "p10Usd": 268809734,
+   "p50Usd": 691125619,
+   "p90Usd": 1776924567,
+   "actualHit": true
+  },
+  {
+   "id": "movie-624860",
+   "title": "The Matrix Resurrections",
+   "releaseDate": "2021-12-16",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 190000000,
+   "revenueUsd": 156497322,
+   "hitProbability": 28,
+   "p10Usd": 106400810,
+   "p50Usd": 273562734,
+   "p90Usd": 703345861,
+   "actualHit": false
+  },
+  {
+   "id": "movie-476669",
+   "title": "The King's Man",
+   "releaseDate": "2021-12-22",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Thriller"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 125897478,
+   "hitProbability": 55,
+   "p10Usd": 110387716,
+   "p50Usd": 283813302,
+   "p90Usd": 729700674,
+   "actualHit": false
+  },
+  {
+   "id": "movie-646385",
+   "title": "Scream",
+   "releaseDate": "2022-01-12",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 24000000,
+   "revenueUsd": 138874789,
+   "hitProbability": 45,
+   "p10Usd": 20537665,
+   "p50Usd": 52803543,
+   "p90Usd": 135761010,
+   "actualHit": true
+  },
+  {
+   "id": "movie-585083",
+   "title": "Hotel Transylvania: Transformania",
+   "releaseDate": "2022-01-31",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 18500000,
+   "hitProbability": 20,
+   "p10Usd": 30742485,
+   "p50Usd": 79040734,
+   "p90Usd": 203218370,
+   "actualHit": false
+  },
+  {
+   "id": "movie-406759",
+   "title": "Moonfall",
+   "releaseDate": "2022-02-02",
+   "genres": [
+    "Science Fiction",
+    "Action"
+   ],
+   "budgetUsd": 146000000,
+   "revenueUsd": 67319703,
+   "hitProbability": 24,
+   "p10Usd": 52430902,
+   "p50Usd": 160914556,
+   "p90Usd": 493859409,
+   "actualHit": false
+  },
+  {
+   "id": "movie-505026",
+   "title": "Death on the Nile",
+   "releaseDate": "2022-02-09",
+   "genres": [
+    "Mystery",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 137307235,
+   "hitProbability": 29,
+   "p10Usd": 51440732,
+   "p50Usd": 132257143,
+   "p90Usd": 340040885,
+   "actualHit": false
+  },
+  {
+   "id": "movie-335787",
+   "title": "Uncharted",
+   "releaseDate": "2022-02-10",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Mystery"
+   ],
+   "budgetUsd": 120000000,
+   "revenueUsd": 407141258,
+   "hitProbability": 28,
+   "p10Usd": 49632554,
+   "p50Usd": 152326206,
+   "p90Usd": 467501087,
+   "actualHit": true
+  },
+  {
+   "id": "movie-414906",
+   "title": "The Batman",
+   "releaseDate": "2022-03-01",
+   "genres": [
+    "Crime",
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 185000000,
+   "revenueUsd": 772775278,
+   "hitProbability": 36,
+   "p10Usd": 100838877,
+   "p50Usd": 309482432,
+   "p90Usd": 949825886,
+   "actualHit": true
+  },
+  {
+   "id": "movie-508947",
+   "title": "Turning Red",
+   "releaseDate": "2022-03-10",
+   "genres": [
+    "Animation",
+    "Family",
+    "Comedy"
+   ],
+   "budgetUsd": 175000000,
+   "revenueUsd": 21813358,
+   "hitProbability": 43,
+   "p10Usd": 101546502,
+   "p50Usd": 350700971,
+   "p90Usd": 1211180773,
+   "actualHit": false
+  },
+  {
+   "id": "movie-629542",
+   "title": "The Bad Guys",
+   "releaseDate": "2022-03-17",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Animation"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 250162278,
+   "hitProbability": 54,
+   "p10Usd": 65193444,
+   "p50Usd": 225152058,
+   "p90Usd": 777585085,
+   "actualHit": true
+  },
+  {
+   "id": "movie-752623",
+   "title": "The Lost City",
+   "releaseDate": "2022-03-23",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Comedy"
+   ],
+   "budgetUsd": 74000000,
+   "revenueUsd": 192907684,
+   "hitProbability": 31,
+   "p10Usd": 28927455,
+   "p50Usd": 99903849,
+   "p90Usd": 345027905,
+   "actualHit": true
+  },
+  {
+   "id": "movie-545611",
+   "title": "Everything Everywhere All at Once",
+   "releaseDate": "2022-03-24",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 139200000,
+   "hitProbability": 24,
+   "p10Usd": 9048328,
+   "p50Usd": 27770030,
+   "p90Usd": 85228403,
+   "actualHit": true
+  },
+  {
+   "id": "movie-579974",
+   "title": "RRR",
+   "releaseDate": "2022-03-24",
+   "genres": [
+    "Action",
+    "History",
+    "Drama"
+   ],
+   "budgetUsd": 69000000,
+   "revenueUsd": 166602994,
+   "hitProbability": 27,
+   "p10Usd": 27340120,
+   "p50Usd": 83908976,
+   "p90Usd": 257523236,
+   "actualHit": false
+  },
+  {
+   "id": "movie-526896",
+   "title": "Morbius",
+   "releaseDate": "2022-03-30",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Fantasy"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 167635712,
+   "hitProbability": 33,
+   "p10Usd": 37561577,
+   "p50Usd": 115279428,
+   "p90Usd": 353801617,
+   "actualHit": false
+  },
+  {
+   "id": "movie-675353",
+   "title": "Sonic the Hedgehog 2",
+   "releaseDate": "2022-03-30",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Family"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 405421518,
+   "hitProbability": 45,
+   "p10Usd": 95973798,
+   "p50Usd": 246754274,
+   "p90Usd": 634419734,
+   "actualHit": true
+  },
+  {
+   "id": "movie-338953",
+   "title": "Fantastic Beasts: The Secrets of Dumbledore",
+   "releaseDate": "2022-04-06",
+   "genres": [
+    "Fantasy",
+    "Adventure"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 407200000,
+   "hitProbability": 47,
+   "p10Usd": 182960281,
+   "p50Usd": 470401631,
+   "p90Usd": 1209430227,
+   "actualHit": false
+  },
+  {
+   "id": "movie-639933",
+   "title": "The Northman",
+   "releaseDate": "2022-04-07",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Fantasy"
+   ],
+   "budgetUsd": 70000000,
+   "revenueUsd": 69633110,
+   "hitProbability": 19,
+   "p10Usd": 19143132,
+   "p50Usd": 58751774,
+   "p90Usd": 180313808,
+   "actualHit": false
+  },
+  {
+   "id": "movie-648579",
+   "title": "The Unbearable Weight of Massive Talent",
+   "releaseDate": "2022-04-20",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Crime"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 29116320,
+   "hitProbability": 33,
+   "p10Usd": 15107217,
+   "p50Usd": 46365235,
+   "p90Usd": 142298547,
+   "actualHit": false
+  },
+  {
+   "id": "movie-453395",
+   "title": "Doctor Strange in the Multiverse of Madness",
+   "releaseDate": "2022-05-04",
+   "genres": [
+    "Fantasy",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 295400000,
+   "revenueUsd": 955775804,
+   "hitProbability": 38,
+   "p10Usd": 212845397,
+   "p50Usd": 547238019,
+   "p90Usd": 1406981094,
+   "actualHit": true
+  },
+  {
+   "id": "movie-361743",
+   "title": "Top Gun: Maverick",
+   "releaseDate": "2022-05-21",
+   "genres": [
+    "Action",
+    "Drama"
+   ],
+   "budgetUsd": 170000000,
+   "revenueUsd": 1488732821,
+   "hitProbability": 32,
+   "p10Usd": 105250283,
+   "p50Usd": 270604660,
+   "p90Usd": 695740478,
+   "actualHit": true
+  },
+  {
+   "id": "movie-507086",
+   "title": "Jurassic World Dominion",
+   "releaseDate": "2022-06-01",
+   "genres": [
+    "Adventure",
+    "Science Fiction",
+    "Thriller"
+   ],
+   "budgetUsd": 658800000,
+   "revenueUsd": 1004004592,
+   "hitProbability": 20,
+   "p10Usd": 271828917,
+   "p50Usd": 698888116,
+   "p90Usd": 1796882402,
+   "actualHit": false
+  },
+  {
+   "id": "movie-718789",
+   "title": "Lightyear",
+   "releaseDate": "2022-06-15",
+   "genres": [
+    "Animation",
+    "Science Fiction",
+    "Family"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 226425420,
+   "hitProbability": 49,
+   "p10Usd": 140494372,
+   "p50Usd": 485211324,
+   "p90Usd": 1675725691,
+   "actualHit": false
+  },
+  {
+   "id": "movie-756999",
+   "title": "The Black Phone",
+   "releaseDate": "2022-06-16",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 16000000,
+   "revenueUsd": 161440742,
+   "hitProbability": 64,
+   "p10Usd": 19196240,
+   "p50Usd": 58914768,
+   "p90Usd": 180814048,
+   "actualHit": true
+  },
+  {
+   "id": "movie-614934",
+   "title": "Elvis",
+   "releaseDate": "2022-06-22",
+   "genres": [
+    "Music",
+    "History",
+    "Drama"
+   ],
+   "budgetUsd": 85000000,
+   "revenueUsd": 288670284,
+   "hitProbability": 38,
+   "p10Usd": 49140609,
+   "p50Usd": 150816387,
+   "p90Usd": 462867334,
+   "actualHit": true
+  },
+  {
+   "id": "movie-438148",
+   "title": "Minions: The Rise of Gru",
+   "releaseDate": "2022-06-29",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Crime"
+   ],
+   "budgetUsd": 85000000,
+   "revenueUsd": 940203765,
+   "hitProbability": 84,
+   "p10Usd": 241093826,
+   "p50Usd": 619866390,
+   "p90Usd": 1593712903,
+   "actualHit": true
+  },
+  {
+   "id": "movie-616037",
+   "title": "Thor: Love and Thunder",
+   "releaseDate": "2022-07-06",
+   "genres": [
+    "Fantasy",
+    "Action",
+    "Comedy"
+   ],
+   "budgetUsd": 250000000,
+   "revenueUsd": 760928081,
+   "hitProbability": 41,
+   "p10Usd": 194118134,
+   "p50Usd": 499089127,
+   "p90Usd": 1283187464,
+   "actualHit": true
+  },
+  {
+   "id": "movie-682507",
+   "title": "Where the Crawdads Sing",
+   "releaseDate": "2022-07-14",
+   "genres": [
+    "Drama",
+    "Mystery",
+    "Romance"
+   ],
+   "budgetUsd": 24000000,
+   "revenueUsd": 144353965,
+   "hitProbability": 35,
+   "p10Usd": 10703969,
+   "p50Usd": 36967226,
+   "p90Usd": 127670001,
+   "actualHit": true
+  },
+  {
+   "id": "movie-366672",
+   "title": "Paws of Fury: The Legend of Hank",
+   "releaseDate": "2022-07-14",
+   "genres": [
+    "Animation",
+    "Adventure",
+    "Comedy"
+   ],
+   "budgetUsd": 45000000,
+   "revenueUsd": 42500000,
+   "hitProbability": 51,
+   "p10Usd": 37902532,
+   "p50Usd": 116325847,
+   "p90Usd": 357013158,
+   "actualHit": false
+  },
+  {
+   "id": "movie-762504",
+   "title": "Nope",
+   "releaseDate": "2022-07-20",
+   "genres": [
+    "Horror",
+    "Science Fiction",
+    "Thriller"
+   ],
+   "budgetUsd": 68000000,
+   "revenueUsd": 171932082,
+   "hitProbability": 50,
+   "p10Usd": 56055463,
+   "p50Usd": 172038618,
+   "p90Usd": 528000028,
+   "actualHit": true
+  },
+  {
+   "id": "movie-539681",
+   "title": "DC League of Super-Pets",
+   "releaseDate": "2022-07-27",
+   "genres": [
+    "Family",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 203000000,
+   "hitProbability": 41,
+   "p10Usd": 48704413,
+   "p50Usd": 168205547,
+   "p90Usd": 580914629,
+   "actualHit": false
+  },
+  {
+   "id": "movie-718930",
+   "title": "Bullet Train",
+   "releaseDate": "2022-08-03",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Thriller"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 239268602,
+   "hitProbability": 51,
+   "p10Usd": 74789781,
+   "p50Usd": 229535711,
+   "p90Usd": 704463120,
+   "actualHit": true
+  },
+  {
+   "id": "movie-626872",
+   "title": "Emergency Declaration",
+   "releaseDate": "2022-08-03",
+   "genres": [
+    "Action",
+    "Drama",
+    "Thriller"
+   ],
+   "budgetUsd": 18052672,
+   "revenueUsd": 19200000,
+   "hitProbability": 34,
+   "p10Usd": 7749837,
+   "p50Usd": 26764834,
+   "p90Usd": 92435022,
+   "actualHit": false
+  },
+  {
+   "id": "movie-840326",
+   "title": "Sisu",
+   "releaseDate": "2022-09-09",
+   "genres": [
+    "Action",
+    "War",
+    "Thriller"
+   ],
+   "budgetUsd": 6600000,
+   "revenueUsd": 14281199,
+   "hitProbability": 33,
+   "p10Usd": 2576092,
+   "p50Usd": 9437682,
+   "p90Usd": 34575571,
+   "actualHit": false
+  },
+  {
+   "id": "movie-724495",
+   "title": "The Woman King",
+   "releaseDate": "2022-09-16",
+   "genres": [
+    "Action",
+    "Drama",
+    "History"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 97562514,
+   "hitProbability": 19,
+   "p10Usd": 13917631,
+   "p50Usd": 42714302,
+   "p90Usd": 131093546,
+   "actualHit": false
+  },
+  {
+   "id": "movie-497828",
+   "title": "Triangle of Sadness",
+   "releaseDate": "2022-09-18",
+   "genres": [
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 15600000,
+   "revenueUsd": 24733572,
+   "hitProbability": 18,
+   "p10Usd": 4133039,
+   "p50Usd": 12684621,
+   "p90Usd": 38930099,
+   "actualHit": false
+  },
+  {
+   "id": "movie-619730",
+   "title": "Don't Worry Darling",
+   "releaseDate": "2022-09-21",
+   "genres": [
+    "Science Fiction",
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 35000000,
+   "revenueUsd": 86700000,
+   "hitProbability": 29,
+   "p10Usd": 15368145,
+   "p50Usd": 47166044,
+   "p90Usd": 144756294,
+   "actualHit": false
+  },
+  {
+   "id": "movie-882598",
+   "title": "Smile",
+   "releaseDate": "2022-09-23",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 17000000,
+   "revenueUsd": 217408513,
+   "hitProbability": 49,
+   "p10Usd": 12014982,
+   "p50Usd": 41494938,
+   "p90Usd": 143306907,
+   "actualHit": true
+  },
+  {
+   "id": "movie-664469",
+   "title": "Amsterdam",
+   "releaseDate": "2022-09-27",
+   "genres": [
+    "Mystery",
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 31245810,
+   "hitProbability": 24,
+   "p10Usd": 28105242,
+   "p50Usd": 86257196,
+   "p90Usd": 264730107,
+   "actualHit": false
+  },
+  {
+   "id": "movie-817758",
+   "title": "TÁR",
+   "releaseDate": "2022-10-07",
+   "genres": [
+    "Music",
+    "Drama"
+   ],
+   "budgetUsd": 35000000,
+   "revenueUsd": 29048571,
+   "hitProbability": 21,
+   "p10Usd": 10893333,
+   "p50Usd": 33432494,
+   "p90Usd": 102606950,
+   "actualHit": false
+  },
+  {
+   "id": "movie-436270",
+   "title": "Black Adam",
+   "releaseDate": "2022-10-19",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 393452111,
+   "hitProbability": 22,
+   "p10Usd": 65053427,
+   "p50Usd": 199654076,
+   "p90Usd": 612754037,
+   "actualHit": false
+  },
+  {
+   "id": "movie-674324",
+   "title": "The Banshees of Inisherin",
+   "releaseDate": "2022-10-20",
+   "genres": [
+    "Drama",
+    "Comedy"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 49300000,
+   "hitProbability": 32,
+   "p10Usd": 9506646,
+   "p50Usd": 29176644,
+   "p90Usd": 89545412,
+   "actualHit": false
+  },
+  {
+   "id": "movie-505642",
+   "title": "Black Panther: Wakanda Forever",
+   "releaseDate": "2022-11-09",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 250000000,
+   "revenueUsd": 859102154,
+   "hitProbability": 39,
+   "p10Usd": 188020071,
+   "p50Usd": 483410649,
+   "p90Usd": 1242877177,
+   "actualHit": true
+  },
+  {
+   "id": "movie-916224",
+   "title": "Suzume",
+   "releaseDate": "2022-11-11",
+   "genres": [
+    "Animation",
+    "Drama",
+    "Adventure"
+   ],
+   "budgetUsd": 13000000,
+   "revenueUsd": 314992206,
+   "hitProbability": 72,
+   "p10Usd": 20536690,
+   "p50Usd": 63028713,
+   "p90Usd": 193440071,
+   "actualHit": true
+  },
+  {
+   "id": "movie-804095",
+   "title": "The Fabelmans",
+   "releaseDate": "2022-11-11",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 45629909,
+   "hitProbability": 39,
+   "p10Usd": 23570362,
+   "p50Usd": 72339293,
+   "p90Usd": 222014971,
+   "actualHit": false
+  },
+  {
+   "id": "movie-593643",
+   "title": "The Menu",
+   "releaseDate": "2022-11-17",
+   "genres": [
+    "Comedy",
+    "Horror"
+   ],
+   "budgetUsd": 35000000,
+   "revenueUsd": 79628200,
+   "hitProbability": 33,
+   "p10Usd": 17653798,
+   "p50Usd": 54180893,
+   "p90Usd": 166285414,
+   "actualHit": false
+  },
+  {
+   "id": "movie-661374",
+   "title": "Glass Onion: A Knives Out Mystery",
+   "releaseDate": "2022-11-23",
+   "genres": [
+    "Comedy",
+    "Crime",
+    "Mystery"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 15000000,
+   "hitProbability": 71,
+   "p10Usd": 65412857,
+   "p50Usd": 168180298,
+   "p90Usd": 432401426,
+   "actualHit": false
+  },
+  {
+   "id": "movie-899112",
+   "title": "Violent Night",
+   "releaseDate": "2022-11-30",
+   "genres": [
+    "Action",
+    "Comedy"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 75734910,
+   "hitProbability": 47,
+   "p10Usd": 14828325,
+   "p50Usd": 45509294,
+   "p90Usd": 139671595,
+   "actualHit": true
+  },
+  {
+   "id": "movie-315162",
+   "title": "Puss in Boots: The Last Wish",
+   "releaseDate": "2022-12-07",
+   "genres": [
+    "Animation",
+    "Adventure",
+    "Fantasy"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 484700000,
+   "hitProbability": 65,
+   "p10Usd": 126075444,
+   "p50Usd": 324147374,
+   "p90Usd": 833401941,
+   "actualHit": true
+  },
+  {
+   "id": "movie-76600",
+   "title": "Avatar: The Way of Water",
+   "releaseDate": "2022-12-14",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 460000000,
+   "revenueUsd": 2334484620,
+   "hitProbability": 32,
+   "p10Usd": 289596011,
+   "p50Usd": 744568358,
+   "p90Usd": 1914328989,
+   "actualHit": true
+  },
+  {
+   "id": "movie-615777",
+   "title": "Babylon",
+   "releaseDate": "2022-12-22",
+   "genres": [
+    "Drama",
+    "Comedy"
+   ],
+   "budgetUsd": 78000000,
+   "revenueUsd": 65267446,
+   "hitProbability": 28,
+   "p10Usd": 32522807,
+   "p50Usd": 99815048,
+   "p90Usd": 306340220,
+   "actualHit": false
+  },
+  {
+   "id": "movie-536554",
+   "title": "M3GAN",
+   "releaseDate": "2022-12-28",
+   "genres": [
+    "Science Fiction",
+    "Horror"
+   ],
+   "budgetUsd": 12000000,
+   "revenueUsd": 181796517,
+   "hitProbability": 62,
+   "p10Usd": 12481661,
+   "p50Usd": 43106659,
+   "p90Usd": 148873146,
+   "actualHit": true
+  },
+  {
+   "id": "movie-937278",
+   "title": "A Man Called Otto",
+   "releaseDate": "2022-12-28",
+   "genres": [
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 113360085,
+   "hitProbability": 55,
+   "p10Usd": 46369639,
+   "p50Usd": 142312062,
+   "p90Usd": 436766894,
+   "actualHit": false
+  },
+  {
+   "id": "movie-739405",
+   "title": "Operation Fortune: Ruse de Guerre",
+   "releaseDate": "2023-01-04",
+   "genres": [
+    "Action",
+    "Thriller"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 48983306,
+   "hitProbability": 32,
+   "p10Usd": 23697253,
+   "p50Usd": 72728730,
+   "p90Usd": 223210182,
+   "actualHit": false
+  },
+  {
+   "id": "movie-646389",
+   "title": "Plane",
+   "releaseDate": "2023-01-11",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Thriller"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 74515586,
+   "hitProbability": 21,
+   "p10Usd": 7721306,
+   "p50Usd": 23697293,
+   "p90Usd": 72728853,
+   "actualHit": true
+  },
+  {
+   "id": "movie-842675",
+   "title": "The Wandering Earth II",
+   "releaseDate": "2023-01-22",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 73800000,
+   "revenueUsd": 665000000,
+   "hitProbability": 27,
+   "p10Usd": 29740168,
+   "p50Usd": 91274911,
+   "p90Usd": 280129869,
+   "actualHit": true
+  },
+  {
+   "id": "movie-640146",
+   "title": "Ant-Man and the Wasp: Quantumania",
+   "releaseDate": "2023-02-15",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 476071180,
+   "hitProbability": 36,
+   "p10Usd": 140335362,
+   "p50Usd": 360810459,
+   "p90Usd": 927664887,
+   "actualHit": false
+  },
+  {
+   "id": "movie-677179",
+   "title": "Creed III",
+   "releaseDate": "2023-03-01",
+   "genres": [
+    "Drama",
+    "Action"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 275300000,
+   "hitProbability": 40,
+   "p10Usd": 57637812,
+   "p50Usd": 148190200,
+   "p90Usd": 381005710,
+   "actualHit": true
+  },
+  {
+   "id": "movie-700391",
+   "title": "65",
+   "releaseDate": "2023-03-02",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 45000000,
+   "revenueUsd": 60730568,
+   "hitProbability": 19,
+   "p10Usd": 12394408,
+   "p50Usd": 38039410,
+   "p90Usd": 116745937,
+   "actualHit": false
+  },
+  {
+   "id": "movie-934433",
+   "title": "Scream VI",
+   "releaseDate": "2023-03-08",
+   "genres": [
+    "Horror",
+    "Thriller",
+    "Crime"
+   ],
+   "budgetUsd": 33000000,
+   "revenueUsd": 169063850,
+   "hitProbability": 48,
+   "p10Usd": 30953575,
+   "p50Usd": 79583459,
+   "p90Usd": 204613749,
+   "actualHit": true
+  },
+  {
+   "id": "movie-594767",
+   "title": "Shazam! Fury of the Gods",
+   "releaseDate": "2023-03-15",
+   "genres": [
+    "Comedy",
+    "Action",
+    "Fantasy"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 134221819,
+   "hitProbability": 44,
+   "p10Usd": 93791544,
+   "p50Usd": 241143569,
+   "p90Usd": 619994283,
+   "actualHit": false
+  },
+  {
+   "id": "movie-603692",
+   "title": "John Wick: Chapter 4",
+   "releaseDate": "2023-03-21",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Crime"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 447316405,
+   "hitProbability": 27,
+   "p10Usd": 53964770,
+   "p50Usd": 138746595,
+   "p90Usd": 356725646,
+   "actualHit": true
+  },
+  {
+   "id": "movie-493529",
+   "title": "Dungeons & Dragons: Honor Among Thieves",
+   "releaseDate": "2023-03-23",
+   "genres": [
+    "Adventure",
+    "Fantasy",
+    "Comedy"
+   ],
+   "budgetUsd": 151000000,
+   "revenueUsd": 208200000,
+   "hitProbability": 23,
+   "p10Usd": 51964862,
+   "p50Usd": 159484242,
+   "p90Usd": 489469663,
+   "actualHit": false
+  },
+  {
+   "id": "movie-502356",
+   "title": "The Super Mario Bros. Movie",
+   "releaseDate": "2023-04-05",
+   "genres": [
+    "Family",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 1360879735,
+   "hitProbability": 43,
+   "p10Usd": 66522539,
+   "p50Usd": 204162895,
+   "p90Usd": 626591957,
+   "actualHit": true
+  },
+  {
+   "id": "movie-796185",
+   "title": "The Three Musketeers: D'Artagnan",
+   "releaseDate": "2023-04-05",
+   "genres": [
+    "Adventure",
+    "Action",
+    "Drama"
+   ],
+   "budgetUsd": 27500000,
+   "revenueUsd": 31843086,
+   "hitProbability": 27,
+   "p10Usd": 11259187,
+   "p50Usd": 34555329,
+   "p90Usd": 106053018,
+   "actualHit": false
+  },
+  {
+   "id": "movie-713704",
+   "title": "Evil Dead Rise",
+   "releaseDate": "2023-04-12",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 15000000,
+   "revenueUsd": 147256372,
+   "hitProbability": 51,
+   "p10Usd": 14899211,
+   "p50Usd": 38306748,
+   "p90Usd": 98488899,
+   "actualHit": true
+  },
+  {
+   "id": "movie-882569",
+   "title": "Guy Ritchie's The Covenant",
+   "releaseDate": "2023-04-19",
+   "genres": [
+    "War",
+    "Action",
+    "Thriller"
+   ],
+   "budgetUsd": 55000000,
+   "revenueUsd": 21948551,
+   "hitProbability": 32,
+   "p10Usd": 26540561,
+   "p50Usd": 81455064,
+   "p90Usd": 249991989,
+   "actualHit": false
+  },
+  {
+   "id": "movie-447365",
+   "title": "Guardians of the Galaxy Vol. 3",
+   "releaseDate": "2023-05-03",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 250000000,
+   "revenueUsd": 845550000,
+   "hitProbability": 47,
+   "p10Usd": 229107365,
+   "p50Usd": 589048495,
+   "p90Usd": 1514478285,
+   "actualHit": true
+  },
+  {
+   "id": "movie-385687",
+   "title": "Fast X",
+   "releaseDate": "2023-05-17",
+   "genres": [
+    "Action",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 340000000,
+   "revenueUsd": 704709660,
+   "hitProbability": 27,
+   "p10Usd": 182450372,
+   "p50Usd": 469090624,
+   "p90Usd": 1206059552,
+   "actualHit": false
+  },
+  {
+   "id": "movie-447277",
+   "title": "The Little Mermaid",
+   "releaseDate": "2023-05-18",
+   "genres": [
+    "Adventure",
+    "Family",
+    "Fantasy"
+   ],
+   "budgetUsd": 297000000,
+   "revenueUsd": 569626289,
+   "hitProbability": 31,
+   "p10Usd": 139210165,
+   "p50Usd": 427246926,
+   "p90Usd": 1311254365,
+   "actualHit": false
+  },
+  {
+   "id": "movie-569094",
+   "title": "Spider-Man: Across the Spider-Verse",
+   "releaseDate": "2023-05-31",
+   "genres": [
+    "Animation",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 690897910,
+   "hitProbability": 66,
+   "p10Usd": 143630442,
+   "p50Usd": 369282305,
+   "p90Usd": 949446501,
+   "actualHit": true
+  },
+  {
+   "id": "movie-666277",
+   "title": "Past Lives",
+   "releaseDate": "2023-06-02",
+   "genres": [
+    "Drama",
+    "Romance"
+   ],
+   "budgetUsd": 12000000,
+   "revenueUsd": 28126646,
+   "hitProbability": 40,
+   "p10Usd": 6364618,
+   "p50Usd": 21980844,
+   "p90Usd": 75913037,
+   "actualHit": false
+  },
+  {
+   "id": "movie-667538",
+   "title": "Transformers: Rise of the Beasts",
+   "releaseDate": "2023-06-06",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 195000000,
+   "revenueUsd": 441381193,
+   "hitProbability": 29,
+   "p10Usd": 85369631,
+   "p50Usd": 262006102,
+   "p90Usd": 804117299,
+   "actualHit": false
+  },
+  {
+   "id": "movie-747188",
+   "title": "Asteroid City",
+   "releaseDate": "2023-06-08",
+   "genres": [
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 53857743,
+   "hitProbability": 44,
+   "p10Usd": 17437796,
+   "p50Usd": 53517965,
+   "p90Usd": 164250837,
+   "actualHit": false
+  },
+  {
+   "id": "movie-298618",
+   "title": "The Flash",
+   "releaseDate": "2023-06-13",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 220000000,
+   "revenueUsd": 271333313,
+   "hitProbability": 36,
+   "p10Usd": 119115157,
+   "p50Usd": 365573771,
+   "p90Usd": 1121974609,
+   "actualHit": false
+  },
+  {
+   "id": "movie-976573",
+   "title": "Elemental",
+   "releaseDate": "2023-06-14",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 496444308,
+   "hitProbability": 45,
+   "p10Usd": 142566889,
+   "p50Usd": 437548978,
+   "p90Usd": 1342872171,
+   "actualHit": false
+  },
+  {
+   "id": "movie-884605",
+   "title": "No Hard Feelings",
+   "releaseDate": "2023-06-15",
+   "genres": [
+    "Comedy",
+    "Romance"
+   ],
+   "budgetUsd": 45000000,
+   "revenueUsd": 83000000,
+   "hitProbability": 42,
+   "p10Usd": 28982776,
+   "p50Usd": 88950415,
+   "p90Usd": 272995808,
+   "actualHit": false
+  },
+  {
+   "id": "movie-335977",
+   "title": "Indiana Jones and the Dial of Destiny",
+   "releaseDate": "2023-06-25",
+   "genres": [
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 294700000,
+   "revenueUsd": 383963057,
+   "hitProbability": 28,
+   "p10Usd": 163459234,
+   "p50Usd": 420263294,
+   "p90Usd": 1080521619,
+   "actualHit": false
+  },
+  {
+   "id": "movie-678512",
+   "title": "Sound of Freedom",
+   "releaseDate": "2023-07-03",
+   "genres": [
+    "Action",
+    "Drama"
+   ],
+   "budgetUsd": 14500000,
+   "revenueUsd": 250600000,
+   "hitProbability": 31,
+   "p10Usd": 6704989,
+   "p50Usd": 20578138,
+   "p90Usd": 63155922,
+   "actualHit": true
+  },
+  {
+   "id": "movie-496450",
+   "title": "Miraculous: Ladybug & Cat Noir, The Movie",
+   "releaseDate": "2023-07-05",
+   "genres": [
+    "Animation",
+    "Fantasy",
+    "Action"
+   ],
+   "budgetUsd": 86000000,
+   "revenueUsd": 40208268,
+   "hitProbability": 38,
+   "p10Usd": 43177776,
+   "p50Usd": 149118755,
+   "p90Usd": 514996491,
+   "actualHit": false
+  },
+  {
+   "id": "movie-614479",
+   "title": "Insidious: The Red Door",
+   "releaseDate": "2023-07-05",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 16000000,
+   "revenueUsd": 189090647,
+   "hitProbability": 78,
+   "p10Usd": 33928116,
+   "p50Usd": 87231179,
+   "p90Usd": 224276485,
+   "actualHit": true
+  },
+  {
+   "id": "movie-575264",
+   "title": "Mission: Impossible - Dead Reckoning Part One",
+   "releaseDate": "2023-07-08",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Thriller"
+   ],
+   "budgetUsd": 220000000,
+   "revenueUsd": 571125435,
+   "hitProbability": 42,
+   "p10Usd": 179183147,
+   "p50Usd": 460690397,
+   "p90Usd": 1184462075,
+   "actualHit": true
+  },
+  {
+   "id": "movie-508883",
+   "title": "The Boy and the Heron",
+   "releaseDate": "2023-07-14",
+   "genres": [
+    "Animation",
+    "Fantasy",
+    "Drama"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 295611188,
+   "hitProbability": 48,
+   "p10Usd": 38724783,
+   "p50Usd": 118849400,
+   "p90Usd": 364758141,
+   "actualHit": true
+  },
+  {
+   "id": "movie-872585",
+   "title": "Oppenheimer",
+   "releaseDate": "2023-07-19",
+   "genres": [
+    "Drama",
+    "History",
+    "War"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 952000000,
+   "hitProbability": 39,
+   "p10Usd": 58905177,
+   "p50Usd": 180784613,
+   "p90Usd": 554842171,
+   "actualHit": true
+  },
+  {
+   "id": "movie-346698",
+   "title": "Barbie",
+   "releaseDate": "2023-07-19",
+   "genres": [
+    "Comedy",
+    "Adventure",
+    "Fantasy"
+   ],
+   "budgetUsd": 145000000,
+   "revenueUsd": 1447138421,
+   "hitProbability": 32,
+   "p10Usd": 68960189,
+   "p50Usd": 211644234,
+   "p90Usd": 649552773,
+   "actualHit": true
+  },
+  {
+   "id": "movie-614930",
+   "title": "Teenage Mutant Ninja Turtles: Mutant Mayhem",
+   "releaseDate": "2023-07-31",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Action"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 180513586,
+   "hitProbability": 51,
+   "p10Usd": 56647713,
+   "p50Usd": 195638525,
+   "p90Usd": 675657153,
+   "actualHit": false
+  },
+  {
+   "id": "movie-615656",
+   "title": "Meg 2: The Trench",
+   "releaseDate": "2023-08-02",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Horror"
+   ],
+   "budgetUsd": 129000000,
+   "revenueUsd": 398500317,
+   "hitProbability": 55,
+   "p10Usd": 140165394,
+   "p50Usd": 360373462,
+   "p90Usd": 926541342,
+   "actualHit": true
+  },
+  {
+   "id": "movie-980489",
+   "title": "Gran Turismo",
+   "releaseDate": "2023-08-09",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 60000000,
+   "revenueUsd": 121700000,
+   "hitProbability": 29,
+   "p10Usd": 22029258,
+   "p50Usd": 76080239,
+   "p90Usd": 262750692,
+   "actualHit": false
+  },
+  {
+   "id": "movie-565770",
+   "title": "Blue Beetle",
+   "releaseDate": "2023-08-16",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 104000000,
+   "revenueUsd": 130788072,
+   "hitProbability": 33,
+   "p10Usd": 43118281,
+   "p50Usd": 148913282,
+   "p90Usd": 514286869,
+   "actualHit": false
+  },
+  {
+   "id": "movie-915935",
+   "title": "Anatomy of a Fall",
+   "releaseDate": "2023-08-23",
+   "genres": [
+    "Thriller",
+    "Mystery",
+    "Crime"
+   ],
+   "budgetUsd": 6600000,
+   "revenueUsd": 36000000,
+   "hitProbability": 33,
+   "p10Usd": 3327678,
+   "p50Usd": 10212906,
+   "p90Usd": 31344211,
+   "actualHit": true
+  },
+  {
+   "id": "movie-926393",
+   "title": "The Equalizer 3",
+   "releaseDate": "2023-08-30",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Crime"
+   ],
+   "budgetUsd": 70000000,
+   "revenueUsd": 191067560,
+   "hitProbability": 39,
+   "p10Usd": 52642373,
+   "p50Usd": 135346634,
+   "p90Usd": 347984148,
+   "actualHit": true
+  },
+  {
+   "id": "movie-968051",
+   "title": "The Nun II",
+   "releaseDate": "2023-09-06",
+   "genres": [
+    "Horror"
+   ],
+   "budgetUsd": 38500000,
+   "revenueUsd": 269670590,
+   "hitProbability": 65,
+   "p10Usd": 53698929,
+   "p50Usd": 138063100,
+   "p90Usd": 354968341,
+   "actualHit": true
+  },
+  {
+   "id": "movie-945729",
+   "title": "A Haunting in Venice",
+   "releaseDate": "2023-09-13",
+   "genres": [
+    "Mystery",
+    "Thriller",
+    "Crime"
+   ],
+   "budgetUsd": 60000000,
+   "revenueUsd": 121400000,
+   "hitProbability": 43,
+   "p10Usd": 48941246,
+   "p50Usd": 125830819,
+   "p90Usd": 323518427,
+   "actualHit": false
+  },
+  {
+   "id": "movie-299054",
+   "title": "Expend4bles",
+   "releaseDate": "2023-09-15",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Thriller"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 37917985,
+   "hitProbability": 26,
+   "p10Usd": 51824016,
+   "p50Usd": 133242591,
+   "p90Usd": 342574528,
+   "actualHit": false
+  },
+  {
+   "id": "movie-792293",
+   "title": "Dumb Money",
+   "releaseDate": "2023-09-15",
+   "genres": [
+    "History",
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 20703794,
+   "hitProbability": 27,
+   "p10Usd": 11990975,
+   "p50Usd": 36801244,
+   "p90Usd": 112945909,
+   "actualHit": false
+  },
+  {
+   "id": "movie-893723",
+   "title": "PAW Patrol: The Mighty Movie",
+   "releaseDate": "2023-09-21",
+   "genres": [
+    "Adventure",
+    "Animation",
+    "Comedy"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 202231360,
+   "hitProbability": 61,
+   "p10Usd": 37587914,
+   "p50Usd": 96640735,
+   "p90Usd": 248469006,
+   "actualHit": true
+  },
+  {
+   "id": "movie-670292",
+   "title": "The Creator",
+   "releaseDate": "2023-09-27",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 104272136,
+   "hitProbability": 45,
+   "p10Usd": 56193974,
+   "p50Usd": 172463720,
+   "p90Usd": 529304698,
+   "actualHit": false
+  },
+  {
+   "id": "movie-951491",
+   "title": "Saw X",
+   "releaseDate": "2023-09-27",
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 13000000,
+   "revenueUsd": 125319714,
+   "hitProbability": 39,
+   "p10Usd": 9762675,
+   "p50Usd": 25100411,
+   "p90Usd": 64534630,
+   "actualHit": true
+  },
+  {
+   "id": "movie-807172",
+   "title": "The Exorcist: Believer",
+   "releaseDate": "2023-10-04",
+   "genres": [
+    "Horror"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 137055039,
+   "hitProbability": 36,
+   "p10Usd": 20663987,
+   "p50Usd": 53128325,
+   "p90Usd": 136596044,
+   "actualHit": true
+  },
+  {
+   "id": "movie-897087",
+   "title": "Freelance",
+   "releaseDate": "2023-10-05",
+   "genres": [
+    "Action",
+    "Comedy"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 9112817,
+   "hitProbability": 19,
+   "p10Usd": 10984441,
+   "p50Usd": 33712111,
+   "p90Usd": 103465117,
+   "actualHit": false
+  },
+  {
+   "id": "movie-901362",
+   "title": "Trolls Band Together",
+   "releaseDate": "2023-10-12",
+   "genres": [
+    "Animation",
+    "Family",
+    "Music"
+   ],
+   "budgetUsd": 95000000,
+   "revenueUsd": 210231405,
+   "hitProbability": 31,
+   "p10Usd": 57383738,
+   "p50Usd": 147536962,
+   "p90Usd": 379326196,
+   "actualHit": false
+  },
+  {
+   "id": "movie-507089",
+   "title": "Five Nights at Freddy's",
+   "releaseDate": "2023-10-25",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 298267333,
+   "hitProbability": 54,
+   "p10Usd": 16411902,
+   "p50Usd": 56680142,
+   "p90Usd": 195750522,
+   "actualHit": true
+  },
+  {
+   "id": "movie-840430",
+   "title": "The Holdovers",
+   "releaseDate": "2023-10-27",
+   "genres": [
+    "Drama",
+    "Comedy"
+   ],
+   "budgetUsd": 13000000,
+   "revenueUsd": 42513270,
+   "hitProbability": 43,
+   "p10Usd": 8613912,
+   "p50Usd": 26436772,
+   "p90Usd": 81136530,
+   "actualHit": true
+  },
+  {
+   "id": "movie-940721",
+   "title": "Godzilla Minus One",
+   "releaseDate": "2023-11-03",
+   "genres": [
+    "Science Fiction",
+    "Horror",
+    "Action"
+   ],
+   "budgetUsd": 15000000,
+   "revenueUsd": 113932284,
+   "hitProbability": 43,
+   "p10Usd": 10088959,
+   "p50Usd": 30963806,
+   "p90Usd": 95030352,
+   "actualHit": true
+  },
+  {
+   "id": "movie-609681",
+   "title": "The Marvels",
+   "releaseDate": "2023-11-08",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 274800000,
+   "revenueUsd": 206136825,
+   "hitProbability": 38,
+   "p10Usd": 201992794,
+   "p50Usd": 519335340,
+   "p90Usd": 1335241669,
+   "actualHit": false
+  },
+  {
+   "id": "movie-976893",
+   "title": "Perfect Days",
+   "releaseDate": "2023-11-10",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 14000000,
+   "revenueUsd": 24094016,
+   "hitProbability": 15,
+   "p10Usd": 2877621,
+   "p50Usd": 8831643,
+   "p90Usd": 27105007,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1022796",
+   "title": "Wish",
+   "releaseDate": "2023-11-13",
+   "genres": [
+    "Animation",
+    "Family",
+    "Fantasy"
+   ],
+   "budgetUsd": 175000000,
+   "revenueUsd": 254997360,
+   "hitProbability": 59,
+   "p10Usd": 183753506,
+   "p50Usd": 563953939,
+   "p90Usd": 1730818921,
+   "actualHit": false
+  },
+  {
+   "id": "movie-695721",
+   "title": "The Hunger Games: The Ballad of Songbirds & Snakes",
+   "releaseDate": "2023-11-15",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 337371917,
+   "hitProbability": 46,
+   "p10Usd": 73406425,
+   "p50Usd": 225290082,
+   "p90Usd": 691432952,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1071215",
+   "title": "Thanksgiving",
+   "releaseDate": "2023-11-16",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 15000000,
+   "revenueUsd": 46553280,
+   "hitProbability": 51,
+   "p10Usd": 12446351,
+   "p50Usd": 38198828,
+   "p90Usd": 117235203,
+   "actualHit": true
+  },
+  {
+   "id": "movie-930564",
+   "title": "Saltburn",
+   "releaseDate": "2023-11-16",
+   "genres": [
+    "Drama",
+    "Comedy",
+    "Thriller"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 21013738,
+   "hitProbability": 31,
+   "p10Usd": 9195511,
+   "p50Usd": 28221747,
+   "p90Usd": 86614757,
+   "actualHit": false
+  },
+  {
+   "id": "movie-839369",
+   "title": "May December",
+   "releaseDate": "2023-11-16",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 4232370,
+   "hitProbability": 10,
+   "p10Usd": 1498906,
+   "p50Usd": 4600261,
+   "p90Usd": 14118562,
+   "actualHit": false
+  },
+  {
+   "id": "movie-787699",
+   "title": "Wonka",
+   "releaseDate": "2023-12-06",
+   "genres": [
+    "Comedy",
+    "Family",
+    "Fantasy"
+   ],
+   "budgetUsd": 125000000,
+   "revenueUsd": 634502312,
+   "hitProbability": 47,
+   "p10Usd": 93886098,
+   "p50Usd": 288143807,
+   "p90Usd": 884335969,
+   "actualHit": true
+  },
+  {
+   "id": "movie-940551",
+   "title": "Migration",
+   "releaseDate": "2023-12-06",
+   "genres": [
+    "Family",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 72000000,
+   "revenueUsd": 298776052,
+   "hitProbability": 27,
+   "p10Usd": 29424782,
+   "p50Usd": 90306968,
+   "p90Usd": 277159175,
+   "actualHit": true
+  },
+  {
+   "id": "movie-792307",
+   "title": "Poor Things",
+   "releaseDate": "2023-12-07",
+   "genres": [
+    "Science Fiction",
+    "Romance",
+    "Comedy"
+   ],
+   "budgetUsd": 35000000,
+   "revenueUsd": 117607117,
+   "hitProbability": 32,
+   "p10Usd": 16737072,
+   "p50Usd": 51367389,
+   "p90Usd": 157650550,
+   "actualHit": true
+  },
+  {
+   "id": "movie-467244",
+   "title": "The Zone of Interest",
+   "releaseDate": "2023-12-15",
+   "genres": [
+    "Drama",
+    "History",
+    "War"
+   ],
+   "budgetUsd": 15000000,
+   "revenueUsd": 52631884,
+   "hitProbability": 32,
+   "p10Usd": 7312490,
+   "p50Usd": 22442606,
+   "p90Usd": 68878119,
+   "actualHit": true
+  },
+  {
+   "id": "movie-572802",
+   "title": "Aquaman and the Lost Kingdom",
+   "releaseDate": "2023-12-20",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Fantasy"
+   ],
+   "budgetUsd": 205000000,
+   "revenueUsd": 440181226,
+   "hitProbability": 55,
+   "p10Usd": 222984361,
+   "p50Usd": 573305892,
+   "p90Usd": 1474003128,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1072790",
+   "title": "Anyone but You",
+   "releaseDate": "2023-12-21",
+   "genres": [
+    "Romance",
+    "Comedy"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 214891370,
+   "hitProbability": 57,
+   "p10Usd": 24563944,
+   "p50Usd": 75388674,
+   "p90Usd": 231373759,
+   "actualHit": true
+  },
+  {
+   "id": "movie-866398",
+   "title": "The Beekeeper",
+   "releaseDate": "2024-01-08",
+   "genres": [
+    "Action",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 162619535,
+   "hitProbability": 49,
+   "p10Usd": 31715700,
+   "p50Usd": 97337973,
+   "p90Usd": 298737884,
+   "actualHit": true
+  },
+  {
+   "id": "movie-673593",
+   "title": "Mean Girls",
+   "releaseDate": "2024-01-10",
+   "genres": [
+    "Comedy"
+   ],
+   "budgetUsd": 36000000,
+   "revenueUsd": 104970953,
+   "hitProbability": 35,
+   "p10Usd": 15999754,
+   "p50Usd": 55256746,
+   "p90Usd": 190834683,
+   "actualHit": true
+  },
+  {
+   "id": "movie-634492",
+   "title": "Madame Web",
+   "releaseDate": "2024-02-14",
+   "genres": [
+    "Action",
+    "Fantasy"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 100498764,
+   "hitProbability": 32,
+   "p10Usd": 32674122,
+   "p50Usd": 112843337,
+   "p90Usd": 389715717,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1012201",
+   "title": "HAIKYU!! The Dumpster Battle",
+   "releaseDate": "2024-02-16",
+   "genres": [
+    "Animation",
+    "Comedy"
+   ],
+   "budgetUsd": 5000000,
+   "revenueUsd": 100255784,
+   "hitProbability": 66,
+   "p10Usd": 6528397,
+   "p50Usd": 20036163,
+   "p90Usd": 61492556,
+   "actualHit": true
+  },
+  {
+   "id": "movie-693134",
+   "title": "Dune: Part Two",
+   "releaseDate": "2024-02-27",
+   "genres": [
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 190000000,
+   "revenueUsd": 714844358,
+   "hitProbability": 26,
+   "p10Usd": 99951866,
+   "p50Usd": 256982118,
+   "p90Usd": 660716123,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1011985",
+   "title": "Kung Fu Panda 4",
+   "releaseDate": "2024-03-02",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 548040835,
+   "hitProbability": 73,
+   "p10Usd": 142324778,
+   "p50Usd": 365925366,
+   "p90Usd": 940815613,
+   "actualHit": true
+  },
+  {
+   "id": "movie-967847",
+   "title": "Ghostbusters: Frozen Empire",
+   "releaseDate": "2024-03-20",
+   "genres": [
+    "Fantasy",
+    "Adventure",
+    "Comedy"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 201967521,
+   "hitProbability": 29,
+   "p10Usd": 56454388,
+   "p50Usd": 145147549,
+   "p90Usd": 373182875,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1041613",
+   "title": "Immaculate",
+   "releaseDate": "2024-03-20",
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 9000000,
+   "revenueUsd": 35340015,
+   "hitProbability": 50,
+   "p10Usd": 6494838,
+   "p50Usd": 22430570,
+   "p90Usd": 77466211,
+   "actualHit": true
+  },
+  {
+   "id": "movie-823464",
+   "title": "Godzilla x Kong: The New Empire",
+   "releaseDate": "2024-03-27",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 571750016,
+   "hitProbability": 29,
+   "p10Usd": 64911839,
+   "p50Usd": 199219532,
+   "p90Usd": 611420388,
+   "actualHit": true
+  },
+  {
+   "id": "movie-437342",
+   "title": "The First Omen",
+   "releaseDate": "2024-04-03",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 53992802,
+   "hitProbability": 21,
+   "p10Usd": 12712155,
+   "p50Usd": 32683698,
+   "p90Usd": 84031706,
+   "actualHit": false
+  },
+  {
+   "id": "movie-929590",
+   "title": "Civil War",
+   "releaseDate": "2024-04-10",
+   "genres": [
+    "War",
+    "Action",
+    "Drama"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 126542249,
+   "hitProbability": 22,
+   "p10Usd": 15963865,
+   "p50Usd": 48994354,
+   "p90Usd": 150367519,
+   "actualHit": true
+  },
+  {
+   "id": "movie-799583",
+   "title": "The Ministry of Ungentlemanly Warfare",
+   "releaseDate": "2024-04-18",
+   "genres": [
+    "Action",
+    "Comedy",
+    "War"
+   ],
+   "budgetUsd": 60000000,
+   "revenueUsd": 29768915,
+   "hitProbability": 24,
+   "p10Usd": 21820060,
+   "p50Usd": 66967478,
+   "p90Usd": 205528448,
+   "actualHit": false
+  },
+  {
+   "id": "movie-746036",
+   "title": "The Fall Guy",
+   "releaseDate": "2024-04-24",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Romance"
+   ],
+   "budgetUsd": 125000000,
+   "revenueUsd": 181073291,
+   "hitProbability": 34,
+   "p10Usd": 64741268,
+   "p50Usd": 198696034,
+   "p90Usd": 609813730,
+   "actualHit": false
+  },
+  {
+   "id": "movie-748783",
+   "title": "The Garfield Movie",
+   "releaseDate": "2024-04-30",
+   "genres": [
+    "Adventure",
+    "Animation",
+    "Comedy"
+   ],
+   "budgetUsd": 60000000,
+   "revenueUsd": 254907482,
+   "hitProbability": 47,
+   "p10Usd": 45194186,
+   "p50Usd": 138704506,
+   "p90Usd": 425695022,
+   "actualHit": true
+  },
+  {
+   "id": "movie-653346",
+   "title": "Kingdom of the Planet of the Apes",
+   "releaseDate": "2024-05-08",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 160000000,
+   "revenueUsd": 397378150,
+   "hitProbability": 48,
+   "p10Usd": 150037600,
+   "p50Usd": 385755485,
+   "p90Usd": 991800013,
+   "actualHit": false
+  },
+  {
+   "id": "movie-639720",
+   "title": "IF",
+   "releaseDate": "2024-05-08",
+   "genres": [
+    "Comedy",
+    "Fantasy",
+    "Family"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 190309707,
+   "hitProbability": 45,
+   "p10Usd": 78806272,
+   "p50Usd": 241862636,
+   "p90Usd": 742295421,
+   "actualHit": false
+  },
+  {
+   "id": "movie-786892",
+   "title": "Furiosa: A Mad Max Saga",
+   "releaseDate": "2024-05-22",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 168000000,
+   "revenueUsd": 174287546,
+   "hitProbability": 16,
+   "p10Usd": 55834053,
+   "p50Usd": 143552629,
+   "p90Usd": 369082243,
+   "actualHit": false
+  },
+  {
+   "id": "movie-573435",
+   "title": "Bad Boys: Ride or Die",
+   "releaseDate": "2024-06-05",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Crime"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 404547819,
+   "hitProbability": 46,
+   "p10Usd": 88213282,
+   "p50Usd": 226801530,
+   "p90Usd": 583120058,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1022789",
+   "title": "Inside Out 2",
+   "releaseDate": "2024-06-11",
+   "genres": [
+    "Animation",
+    "Adventure",
+    "Comedy"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 1698863816,
+   "hitProbability": 57,
+   "p10Usd": 228585608,
+   "p50Usd": 587707027,
+   "p90Usd": 1511029293,
+   "actualHit": true
+  },
+  {
+   "id": "movie-519182",
+   "title": "Despicable Me 4",
+   "releaseDate": "2024-06-20",
+   "genres": [
+    "Animation",
+    "Comedy",
+    "Action"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 972021410,
+   "hitProbability": 81,
+   "p10Usd": 235320831,
+   "p50Usd": 605023680,
+   "p90Usd": 1555551425,
+   "actualHit": true
+  },
+  {
+   "id": "movie-801688",
+   "title": "Kalki 2898-AD",
+   "releaseDate": "2024-06-26",
+   "genres": [
+    "Drama",
+    "Action",
+    "Fantasy"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 141000000,
+   "hitProbability": 22,
+   "p10Usd": 23931460,
+   "p50Usd": 73447530,
+   "p90Usd": 225416235,
+   "actualHit": false
+  },
+  {
+   "id": "movie-762441",
+   "title": "A Quiet Place: Day One",
+   "releaseDate": "2024-06-26",
+   "genres": [
+    "Horror",
+    "Science Fiction",
+    "Thriller"
+   ],
+   "budgetUsd": 67000000,
+   "revenueUsd": 261907653,
+   "hitProbability": 26,
+   "p10Usd": 26305571,
+   "p50Usd": 80733863,
+   "p90Usd": 247778565,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1084736",
+   "title": "The Count of Monte Cristo",
+   "releaseDate": "2024-06-28",
+   "genres": [
+    "Adventure",
+    "Action",
+    "Drama"
+   ],
+   "budgetUsd": 46000000,
+   "revenueUsd": 75360860,
+   "hitProbability": 18,
+   "p10Usd": 12424059,
+   "p50Usd": 38130411,
+   "p90Usd": 117025226,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1023922",
+   "title": "MaXXXine",
+   "releaseDate": "2024-07-04",
+   "genres": [
+    "Horror"
+   ],
+   "budgetUsd": 10000000,
+   "revenueUsd": 22057160,
+   "hitProbability": 35,
+   "p10Usd": 6772934,
+   "p50Usd": 17413612,
+   "p90Usd": 44771420,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1226578",
+   "title": "Longlegs",
+   "releaseDate": "2024-07-10",
+   "genres": [
+    "Crime",
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 10000000,
+   "revenueUsd": 127961936,
+   "hitProbability": 57,
+   "p10Usd": 10018361,
+   "p50Usd": 30747137,
+   "p90Usd": 94365379,
+   "actualHit": true
+  },
+  {
+   "id": "movie-533535",
+   "title": "Deadpool & Wolverine",
+   "releaseDate": "2024-07-24",
+   "genres": [
+    "Action",
+    "Comedy",
+    "Science Fiction"
+   ],
+   "budgetUsd": 556800000,
+   "revenueUsd": 1338073645,
+   "hitProbability": 22,
+   "p10Usd": 250633180,
+   "p50Usd": 644392629,
+   "p90Usd": 1656771305,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1032823",
+   "title": "Trap",
+   "releaseDate": "2024-07-31",
+   "genres": [
+    "Thriller",
+    "Crime",
+    "Horror"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 83677281,
+   "hitProbability": 51,
+   "p10Usd": 25310917,
+   "p50Usd": 77681193,
+   "p90Usd": 238409681,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1079091",
+   "title": "It Ends with Us",
+   "releaseDate": "2024-08-07",
+   "genres": [
+    "Drama",
+    "Romance"
+   ],
+   "budgetUsd": 55000000,
+   "revenueUsd": 351441044,
+   "hitProbability": 29,
+   "p10Usd": 23695101,
+   "p50Usd": 72722124,
+   "p90Usd": 223189909,
+   "actualHit": true
+  },
+  {
+   "id": "movie-365177",
+   "title": "Borderlands",
+   "releaseDate": "2024-08-07",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Comedy"
+   ],
+   "budgetUsd": 115000000,
+   "revenueUsd": 33017367,
+   "hitProbability": 20,
+   "p10Usd": 33581233,
+   "p50Usd": 103063441,
+   "p90Usd": 316309792,
+   "actualHit": false
+  },
+  {
+   "id": "movie-945961",
+   "title": "Alien: Romulus",
+   "releaseDate": "2024-08-13",
+   "genres": [
+    "Horror",
+    "Science Fiction"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 350865342,
+   "hitProbability": 35,
+   "p10Usd": 42481747,
+   "p50Usd": 130379817,
+   "p90Usd": 400145896,
+   "actualHit": true
+  },
+  {
+   "id": "movie-957452",
+   "title": "The Crow",
+   "releaseDate": "2024-08-21",
+   "genres": [
+    "Action",
+    "Fantasy",
+    "Horror"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 24109036,
+   "hitProbability": 49,
+   "p10Usd": 39715970,
+   "p50Usd": 121891431,
+   "p90Usd": 374094372,
+   "actualHit": false
+  },
+  {
+   "id": "movie-917496",
+   "title": "Beetlejuice Beetlejuice",
+   "releaseDate": "2024-09-04",
+   "genres": [
+    "Comedy",
+    "Fantasy",
+    "Horror"
+   ],
+   "budgetUsd": 99000000,
+   "revenueUsd": 452000435,
+   "hitProbability": 27,
+   "p10Usd": 53471366,
+   "p50Usd": 137478022,
+   "p90Usd": 353464072,
+   "actualHit": true
+  },
+  {
+   "id": "movie-698687",
+   "title": "Transformers One",
+   "releaseDate": "2024-09-11",
+   "genres": [
+    "Animation",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 75000000,
+   "revenueUsd": 129408392,
+   "hitProbability": 55,
+   "p10Usd": 69237843,
+   "p50Usd": 212496378,
+   "p90Usd": 652168069,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1184918",
+   "title": "The Wild Robot",
+   "releaseDate": "2024-09-12",
+   "genres": [
+    "Family",
+    "Animation",
+    "Science Fiction"
+   ],
+   "budgetUsd": 78000000,
+   "revenueUsd": 331982078,
+   "hitProbability": 64,
+   "p10Usd": 94926638,
+   "p50Usd": 291337306,
+   "p90Usd": 894137070,
+   "actualHit": true
+  },
+  {
+   "id": "movie-933260",
+   "title": "The Substance",
+   "releaseDate": "2024-09-18",
+   "genres": [
+    "Horror",
+    "Science Fiction"
+   ],
+   "budgetUsd": 17500000,
+   "revenueUsd": 77316812,
+   "hitProbability": 46,
+   "p10Usd": 11070442,
+   "p50Usd": 38232876,
+   "p90Usd": 132041050,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1000837",
+   "title": "I'm Still Here",
+   "releaseDate": "2024-09-19",
+   "genres": [
+    "Drama",
+    "History"
+   ],
+   "budgetUsd": 8000000,
+   "revenueUsd": 36361572,
+   "hitProbability": 27,
+   "p10Usd": 2459339,
+   "p50Usd": 9009949,
+   "p90Usd": 33008542,
+   "actualHit": true
+  },
+  {
+   "id": "movie-889737",
+   "title": "Joker: Folie à Deux",
+   "releaseDate": "2024-10-01",
+   "genres": [
+    "Drama",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 190000000,
+   "revenueUsd": 207500287,
+   "hitProbability": 40,
+   "p10Usd": 145376774,
+   "p50Usd": 373772227,
+   "p90Usd": 960990352,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1100099",
+   "title": "We Live in Time",
+   "releaseDate": "2024-10-10",
+   "genres": [
+    "Romance",
+    "Drama"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 37182814,
+   "hitProbability": 26,
+   "p10Usd": 7715838,
+   "p50Usd": 23680512,
+   "p90Usd": 72677351,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1064213",
+   "title": "Anora",
+   "releaseDate": "2024-10-14",
+   "genres": [
+    "Drama",
+    "Comedy",
+    "Romance"
+   ],
+   "budgetUsd": 6000000,
+   "revenueUsd": 56286295,
+   "hitProbability": 29,
+   "p10Usd": 2608813,
+   "p50Usd": 8006651,
+   "p90Usd": 24573041,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1100782",
+   "title": "Smile 2",
+   "releaseDate": "2024-10-16",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 28000000,
+   "revenueUsd": 138128854,
+   "hitProbability": 67,
+   "p10Usd": 41877386,
+   "p50Usd": 107669219,
+   "p90Usd": 276823887,
+   "actualHit": true
+  },
+  {
+   "id": "movie-912649",
+   "title": "Venom: The Last Dance",
+   "releaseDate": "2024-10-22",
+   "genres": [
+    "Science Fiction",
+    "Action",
+    "Adventure"
+   ],
+   "budgetUsd": 120000000,
+   "revenueUsd": 478937618,
+   "hitProbability": 58,
+   "p10Usd": 141864975,
+   "p50Usd": 364743186,
+   "p90Usd": 937776158,
+   "actualHit": true
+  },
+  {
+   "id": "movie-974576",
+   "title": "Conclave",
+   "releaseDate": "2024-10-25",
+   "genres": [
+    "Drama",
+    "Thriller"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 115657988,
+   "hitProbability": 34,
+   "p10Usd": 8613089,
+   "p50Usd": 29746161,
+   "p90Usd": 102731334,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1106739",
+   "title": "Juror #2",
+   "releaseDate": "2024-10-30",
+   "genres": [
+    "Drama",
+    "Thriller"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 21418477,
+   "hitProbability": 12,
+   "p10Usd": 3920952,
+   "p50Usd": 12033708,
+   "p90Usd": 36932396,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1138194",
+   "title": "Heretic",
+   "releaseDate": "2024-10-31",
+   "genres": [
+    "Thriller",
+    "Horror"
+   ],
+   "budgetUsd": 10000000,
+   "revenueUsd": 51913394,
+   "hitProbability": 39,
+   "p10Usd": 6009179,
+   "p50Usd": 18442641,
+   "p90Usd": 56601914,
+   "actualHit": true
+  },
+  {
+   "id": "movie-516729",
+   "title": "Paddington in Peru",
+   "releaseDate": "2024-11-08",
+   "genres": [
+    "Adventure",
+    "Comedy",
+    "Family"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 211000000,
+   "hitProbability": 48,
+   "p10Usd": 84409752,
+   "p50Usd": 217022430,
+   "p90Usd": 557977417,
+   "actualHit": false
+  },
+  {
+   "id": "movie-558449",
+   "title": "Gladiator II",
+   "releaseDate": "2024-11-13",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Drama"
+   ],
+   "budgetUsd": 310000000,
+   "revenueUsd": 462180717,
+   "hitProbability": 16,
+   "p10Usd": 104350368,
+   "p50Usd": 268290927,
+   "p90Usd": 689791735,
+   "actualHit": false
+  },
+  {
+   "id": "movie-402431",
+   "title": "Wicked",
+   "releaseDate": "2024-11-20",
+   "genres": [
+    "Drama",
+    "Romance",
+    "Fantasy"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 764205567,
+   "hitProbability": 25,
+   "p10Usd": 55394105,
+   "p50Usd": 170008859,
+   "p90Usd": 521770539,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1241982",
+   "title": "Moana 2",
+   "releaseDate": "2024-11-21",
+   "genres": [
+    "Adventure",
+    "Animation",
+    "Comedy"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 1059242164,
+   "hitProbability": 67,
+   "p10Usd": 219696879,
+   "p50Usd": 564853582,
+   "p90Usd": 1452271743,
+   "actualHit": true
+  },
+  {
+   "id": "movie-839033",
+   "title": "The Lord of the Rings: The War of the Rohirrim",
+   "releaseDate": "2024-12-05",
+   "genres": [
+    "Animation",
+    "Fantasy",
+    "Adventure"
+   ],
+   "budgetUsd": 30000000,
+   "revenueUsd": 20658572,
+   "hitProbability": 53,
+   "p10Usd": 23698855,
+   "p50Usd": 81846361,
+   "p90Usd": 282664567,
+   "actualHit": false
+  },
+  {
+   "id": "movie-799766",
+   "title": "Better Man",
+   "releaseDate": "2024-12-06",
+   "genres": [
+    "Music",
+    "Drama"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 22549151,
+   "hitProbability": 27,
+   "p10Usd": 44088915,
+   "p50Usd": 135312341,
+   "p90Usd": 415284199,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1128650",
+   "title": "The Prosecutor",
+   "releaseDate": "2024-12-08",
+   "genres": [
+    "Action",
+    "Drama",
+    "Crime"
+   ],
+   "budgetUsd": 38500000,
+   "revenueUsd": 128093757,
+   "hitProbability": 33,
+   "p10Usd": 16161512,
+   "p50Usd": 55815392,
+   "p90Usd": 192764022,
+   "actualHit": true
+  },
+  {
+   "id": "movie-539972",
+   "title": "Kraven the Hunter",
+   "releaseDate": "2024-12-11",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Thriller"
+   ],
+   "budgetUsd": 130000000,
+   "revenueUsd": 62076533,
+   "hitProbability": 13,
+   "p10Usd": 21427286,
+   "p50Usd": 65762024,
+   "p90Usd": 201828817,
+   "actualHit": false
+  },
+  {
+   "id": "movie-762509",
+   "title": "Mufasa: The Lion King",
+   "releaseDate": "2024-12-18",
+   "genres": [
+    "Adventure",
+    "Family",
+    "Animation"
+   ],
+   "budgetUsd": 200000000,
+   "revenueUsd": 722631756,
+   "hitProbability": 56,
+   "p10Usd": 222575776,
+   "p50Usd": 572255396,
+   "p90Usd": 1471302241,
+   "actualHit": true
+  },
+  {
+   "id": "movie-939243",
+   "title": "Sonic the Hedgehog 3",
+   "releaseDate": "2024-12-19",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Comedy"
+   ],
+   "budgetUsd": 122000000,
+   "revenueUsd": 492162604,
+   "hitProbability": 54,
+   "p10Usd": 131467282,
+   "p50Usd": 338010106,
+   "p90Usd": 869043839,
+   "actualHit": true
+  },
+  {
+   "id": "movie-549509",
+   "title": "The Brutalist",
+   "releaseDate": "2024-12-20",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 9600000,
+   "revenueUsd": 50145227,
+   "hitProbability": 20,
+   "p10Usd": 2839685,
+   "p50Usd": 8715216,
+   "p90Usd": 26747682,
+   "actualHit": true
+  },
+  {
+   "id": "movie-426063",
+   "title": "Nosferatu",
+   "releaseDate": "2024-12-25",
+   "genres": [
+    "Horror",
+    "Fantasy"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 181805645,
+   "hitProbability": 34,
+   "p10Usd": 25691858,
+   "p50Usd": 78850331,
+   "p90Usd": 241997858,
+   "actualHit": true
+  },
+  {
+   "id": "movie-661539",
+   "title": "A Complete Unknown",
+   "releaseDate": "2024-12-25",
+   "genres": [
+    "Drama",
+    "Music"
+   ],
+   "budgetUsd": 65000000,
+   "revenueUsd": 140508652,
+   "hitProbability": 42,
+   "p10Usd": 42754725,
+   "p50Usd": 131217607,
+   "p90Usd": 402717139,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1097549",
+   "title": "Babygirl",
+   "releaseDate": "2024-12-25",
+   "genres": [
+    "Romance",
+    "Thriller"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 60934894,
+   "hitProbability": 34,
+   "p10Usd": 10340104,
+   "p50Usd": 31734591,
+   "p90Usd": 97395952,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1084199",
+   "title": "Companion",
+   "releaseDate": "2025-01-22",
+   "genres": [
+    "Horror",
+    "Science Fiction",
+    "Thriller"
+   ],
+   "budgetUsd": 10000000,
+   "revenueUsd": 36869122,
+   "hitProbability": 50,
+   "p10Usd": 7275895,
+   "p50Usd": 25128029,
+   "p90Usd": 86782155,
+   "actualHit": true
+  },
+  {
+   "id": "movie-980477",
+   "title": "Ne Zha 2",
+   "releaseDate": "2025-01-29",
+   "genres": [
+    "Animation",
+    "Action",
+    "Fantasy"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 2270700370,
+   "hitProbability": 58,
+   "p10Usd": 94537031,
+   "p50Usd": 243060260,
+   "p90Usd": 624922209,
+   "actualHit": true
+  },
+  {
+   "id": "movie-822119",
+   "title": "Captain America: Brave New World",
+   "releaseDate": "2025-02-12",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Science Fiction"
+   ],
+   "budgetUsd": 180000000,
+   "revenueUsd": 415101577,
+   "hitProbability": 23,
+   "p10Usd": 85008057,
+   "p50Usd": 218560709,
+   "p90Usd": 561932423,
+   "actualHit": false
+  },
+  {
+   "id": "movie-696506",
+   "title": "Mickey 17",
+   "releaseDate": "2025-02-28",
+   "genres": [
+    "Science Fiction",
+    "Comedy",
+    "Adventure"
+   ],
+   "budgetUsd": 118000000,
+   "revenueUsd": 133542263,
+   "hitProbability": 25,
+   "p10Usd": 43375681,
+   "p50Usd": 133123371,
+   "p90Usd": 408566079,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1233575",
+   "title": "Black Bag",
+   "releaseDate": "2025-03-12",
+   "genres": [
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 43887905,
+   "hitProbability": 19,
+   "p10Usd": 14264960,
+   "p50Usd": 43780283,
+   "p90Usd": 134365125,
+   "actualHit": false
+  },
+  {
+   "id": "movie-447273",
+   "title": "Snow White",
+   "releaseDate": "2025-03-19",
+   "genres": [
+    "Family",
+    "Fantasy"
+   ],
+   "budgetUsd": 271600000,
+   "revenueUsd": 205679463,
+   "hitProbability": 15,
+   "p10Usd": 56471699,
+   "p50Usd": 173316078,
+   "p90Usd": 531920652,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1197306",
+   "title": "A Working Man",
+   "releaseDate": "2025-03-26",
+   "genres": [
+    "Action",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 40000000,
+   "revenueUsd": 89400711,
+   "hitProbability": 39,
+   "p10Usd": 23691321,
+   "p50Usd": 72710525,
+   "p90Usd": 223154312,
+   "actualHit": false
+  },
+  {
+   "id": "movie-950387",
+   "title": "A Minecraft Movie",
+   "releaseDate": "2025-03-31",
+   "genres": [
+    "Family",
+    "Fantasy",
+    "Comedy"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 960387780,
+   "hitProbability": 24,
+   "p10Usd": 53684643,
+   "p50Usd": 164762385,
+   "p90Usd": 505668698,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1241436",
+   "title": "Warfare",
+   "releaseDate": "2025-04-09",
+   "genres": [
+    "War",
+    "Action"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 35052980,
+   "hitProbability": 37,
+   "p10Usd": 9775949,
+   "p50Usd": 33762215,
+   "p90Usd": 116601175,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1233413",
+   "title": "Sinners",
+   "releaseDate": "2025-04-16",
+   "genres": [
+    "Horror",
+    "Action",
+    "Thriller"
+   ],
+   "budgetUsd": 95000000,
+   "revenueUsd": 379749100,
+   "hitProbability": 55,
+   "p10Usd": 89806484,
+   "p50Usd": 275623151,
+   "p90Usd": 845909092,
+   "actualHit": true
+  },
+  {
+   "id": "movie-986056",
+   "title": "Thunderbolts*",
+   "releaseDate": "2025-04-30",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 180000000,
+   "revenueUsd": 382436917,
+   "hitProbability": 14,
+   "p10Usd": 33344765,
+   "p50Usd": 102337702,
+   "p90Usd": 314082444,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1011477",
+   "title": "Karate Kid: Legends",
+   "releaseDate": "2025-05-08",
+   "genres": [
+    "Action",
+    "Adventure",
+    "Drama"
+   ],
+   "budgetUsd": 45000000,
+   "revenueUsd": 117105466,
+   "hitProbability": 33,
+   "p10Usd": 28825113,
+   "p50Usd": 74111058,
+   "p90Usd": 190543885,
+   "actualHit": true
+  },
+  {
+   "id": "movie-574475",
+   "title": "Final Destination Bloodlines",
+   "releaseDate": "2025-05-14",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 50000000,
+   "revenueUsd": 317854739,
+   "hitProbability": 42,
+   "p10Usd": 40266260,
+   "p50Usd": 103526920,
+   "p90Usd": 266173794,
+   "actualHit": true
+  },
+  {
+   "id": "movie-575265",
+   "title": "Mission: Impossible - The Final Reckoning",
+   "releaseDate": "2025-05-17",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Adventure"
+   ],
+   "budgetUsd": 400000000,
+   "revenueUsd": 598767057,
+   "hitProbability": 25,
+   "p10Usd": 201542166,
+   "p50Usd": 518176749,
+   "p90Usd": 1332262863,
+   "actualHit": false
+  },
+  {
+   "id": "movie-552524",
+   "title": "Lilo & Stitch",
+   "releaseDate": "2025-05-17",
+   "genres": [
+    "Family",
+    "Science Fiction",
+    "Comedy"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 1038027526,
+   "hitProbability": 23,
+   "p10Usd": 34594289,
+   "p50Usd": 106172590,
+   "p90Usd": 325852015,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1151031",
+   "title": "Bring Her Back",
+   "releaseDate": "2025-05-19",
+   "genres": [
+    "Horror"
+   ],
+   "budgetUsd": 15000000,
+   "revenueUsd": 39410222,
+   "hitProbability": 57,
+   "p10Usd": 14910511,
+   "p50Usd": 45761529,
+   "p90Usd": 140445726,
+   "actualHit": true
+  },
+  {
+   "id": "movie-842924",
+   "title": "The Life of Chuck",
+   "releaseDate": "2025-06-02",
+   "genres": [
+    "Drama",
+    "Fantasy"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 19700844,
+   "hitProbability": 41,
+   "p10Usd": 15818419,
+   "p50Usd": 48547971,
+   "p90Usd": 148997535,
+   "actualHit": false
+  },
+  {
+   "id": "movie-541671",
+   "title": "Ballerina",
+   "releaseDate": "2025-06-04",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Crime"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 140201236,
+   "hitProbability": 36,
+   "p10Usd": 49320144,
+   "p50Usd": 151367395,
+   "p90Usd": 464558420,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1087192",
+   "title": "How to Train Your Dragon",
+   "releaseDate": "2025-06-06",
+   "genres": [
+    "Fantasy",
+    "Family",
+    "Action"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 636596299,
+   "hitProbability": 57,
+   "p10Usd": 149717058,
+   "p50Usd": 459493407,
+   "p90Usd": 1410221348,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1100988",
+   "title": "28 Years Later",
+   "releaseDate": "2025-06-18",
+   "genres": [
+    "Horror",
+    "Thriller",
+    "Science Fiction"
+   ],
+   "budgetUsd": 60000000,
+   "revenueUsd": 151308832,
+   "hitProbability": 29,
+   "p10Usd": 34397130,
+   "p50Usd": 88437042,
+   "p90Usd": 227376830,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1022787",
+   "title": "Elio",
+   "releaseDate": "2025-06-18",
+   "genres": [
+    "Animation",
+    "Adventure",
+    "Science Fiction"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 154291182,
+   "hitProbability": 32,
+   "p10Usd": 72864838,
+   "p50Usd": 223627910,
+   "p90Usd": 686331617,
+   "actualHit": false
+  },
+  {
+   "id": "movie-803796",
+   "title": "KPop Demon Hunters",
+   "releaseDate": "2025-06-20",
+   "genres": [
+    "Fantasy",
+    "Music",
+    "Comedy"
+   ],
+   "budgetUsd": 100000000,
+   "revenueUsd": 24619953,
+   "hitProbability": 56,
+   "p10Usd": 85977820,
+   "p50Usd": 296932976,
+   "p90Usd": 1025487642,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1234821",
+   "title": "Jurassic World Rebirth",
+   "releaseDate": "2025-06-23",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 180000000,
+   "revenueUsd": 869146189,
+   "hitProbability": 60,
+   "p10Usd": 221893881,
+   "p50Usd": 570502203,
+   "p90Usd": 1466794678,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1061474",
+   "title": "Superman",
+   "releaseDate": "2025-07-09",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 225000000,
+   "revenueUsd": 618723803,
+   "hitProbability": 37,
+   "p10Usd": 125383027,
+   "p50Usd": 384810357,
+   "p90Usd": 1181013201,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1311031",
+   "title": "Demon Slayer: Kimetsu no Yaiba Infinity Castle",
+   "releaseDate": "2025-07-18",
+   "genres": [
+    "Animation",
+    "Action",
+    "Fantasy"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 793594078,
+   "hitProbability": 81,
+   "p10Usd": 48272103,
+   "p50Usd": 124110414,
+   "p90Usd": 319095165,
+   "actualHit": true
+  },
+  {
+   "id": "movie-617126",
+   "title": "The Fantastic 4: First Steps",
+   "releaseDate": "2025-07-23",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 297600000,
+   "revenueUsd": 521858728,
+   "hitProbability": 32,
+   "p10Usd": 122211233,
+   "p50Usd": 422068680,
+   "p90Usd": 1457656275,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1175942",
+   "title": "The Bad Guys 2",
+   "releaseDate": "2025-07-24",
+   "genres": [
+    "Family",
+    "Comedy",
+    "Crime"
+   ],
+   "budgetUsd": 80000000,
+   "revenueUsd": 239676236,
+   "hitProbability": 62,
+   "p10Usd": 103755967,
+   "p50Usd": 266762686,
+   "p90Usd": 685862537,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1246049",
+   "title": "Dracula",
+   "releaseDate": "2025-07-30",
+   "genres": [
+    "Horror",
+    "Fantasy",
+    "Romance"
+   ],
+   "budgetUsd": 52000000,
+   "revenueUsd": 42415061,
+   "hitProbability": 20,
+   "p10Usd": 15473608,
+   "p50Usd": 47489718,
+   "p90Usd": 145749673,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1035259",
+   "title": "The Naked Gun",
+   "releaseDate": "2025-07-30",
+   "genres": [
+    "Comedy",
+    "Crime",
+    "Action"
+   ],
+   "budgetUsd": 42000000,
+   "revenueUsd": 102147396,
+   "hitProbability": 50,
+   "p10Usd": 41080086,
+   "p50Usd": 105619314,
+   "p90Usd": 271553461,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1078605",
+   "title": "Weapons",
+   "releaseDate": "2025-08-04",
+   "genres": [
+    "Horror",
+    "Mystery"
+   ],
+   "budgetUsd": 38000000,
+   "revenueUsd": 269972492,
+   "hitProbability": 27,
+   "p10Usd": 15117960,
+   "p50Usd": 46398206,
+   "p90Usd": 142399739,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1007734",
+   "title": "Nobody 2",
+   "releaseDate": "2025-08-13",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Crime"
+   ],
+   "budgetUsd": 25000000,
+   "revenueUsd": 43285109,
+   "hitProbability": 40,
+   "p10Usd": 19314684,
+   "p50Usd": 49659187,
+   "p90Usd": 127676688,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1124566",
+   "title": "Sentimental Value",
+   "releaseDate": "2025-08-20",
+   "genres": [
+    "Drama"
+   ],
+   "budgetUsd": 7800000,
+   "revenueUsd": 23883986,
+   "hitProbability": 17,
+   "p10Usd": 1351904,
+   "p50Usd": 4952791,
+   "p90Usd": 18144876,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1038392",
+   "title": "The Conjuring: Last Rites",
+   "releaseDate": "2025-09-03",
+   "genres": [
+    "Horror"
+   ],
+   "budgetUsd": 55000000,
+   "revenueUsd": 499256445,
+   "hitProbability": 51,
+   "p10Usd": 54740614,
+   "p50Usd": 140741335,
+   "p90Usd": 361854241,
+   "actualHit": true
+  },
+  {
+   "id": "movie-604079",
+   "title": "The Long Walk",
+   "releaseDate": "2025-09-10",
+   "genres": [
+    "Science Fiction",
+    "Thriller",
+    "Horror"
+   ],
+   "budgetUsd": 20000000,
+   "revenueUsd": 63103084,
+   "hitProbability": 62,
+   "p10Usd": 22912241,
+   "p50Usd": 70319467,
+   "p90Usd": 215815967,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1054867",
+   "title": "One Battle After Another",
+   "releaseDate": "2025-09-23",
+   "genres": [
+    "Thriller",
+    "Crime",
+    "Comedy"
+   ],
+   "budgetUsd": 175000000,
+   "revenueUsd": 209377100,
+   "hitProbability": 13,
+   "p10Usd": 30771338,
+   "p50Usd": 94439651,
+   "p90Usd": 289842705,
+   "actualHit": false
+  },
+  {
+   "id": "movie-639988",
+   "title": "No Other Choice",
+   "releaseDate": "2025-09-24",
+   "genres": [
+    "Comedy",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 12200000,
+   "revenueUsd": 40215368,
+   "hitProbability": 30,
+   "p10Usd": 5504268,
+   "p50Usd": 16893032,
+   "p90Usd": 51846040,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1242419",
+   "title": "Roofman",
+   "releaseDate": "2025-10-06",
+   "genres": [
+    "Crime",
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 18000000,
+   "revenueUsd": 34852212,
+   "hitProbability": 31,
+   "p10Usd": 8360954,
+   "p50Usd": 25660425,
+   "p90Usd": 78753861,
+   "actualHit": false
+  },
+  {
+   "id": "movie-533533",
+   "title": "TRON: Ares",
+   "releaseDate": "2025-10-08",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Action"
+   ],
+   "budgetUsd": 220000000,
+   "revenueUsd": 142249983,
+   "hitProbability": 18,
+   "p10Usd": 84343271,
+   "p50Usd": 216851504,
+   "p90Usd": 557537955,
+   "actualHit": false
+  },
+  {
+   "id": "movie-701387",
+   "title": "Bugonia",
+   "releaseDate": "2025-10-23",
+   "genres": [
+    "Science Fiction",
+    "Thriller",
+    "Comedy"
+   ],
+   "budgetUsd": 55000000,
+   "revenueUsd": 43500000,
+   "hitProbability": 24,
+   "p10Usd": 19385870,
+   "p50Usd": 59496757,
+   "p90Usd": 182600219,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1242898",
+   "title": "Predator: Badlands",
+   "releaseDate": "2025-11-05",
+   "genres": [
+    "Action",
+    "Science Fiction",
+    "Adventure"
+   ],
+   "budgetUsd": 105000000,
+   "revenueUsd": 184500000,
+   "hitProbability": 24,
+   "p10Usd": 50182287,
+   "p50Usd": 129021608,
+   "p90Usd": 331722134,
+   "actualHit": false
+  },
+  {
+   "id": "movie-1214931",
+   "title": "Nuremberg",
+   "releaseDate": "2025-11-06",
+   "genres": [
+    "History",
+    "Drama"
+   ],
+   "budgetUsd": 11800000,
+   "revenueUsd": 37009109,
+   "hitProbability": 28,
+   "p10Usd": 4857965,
+   "p50Usd": 14909476,
+   "p90Usd": 45758354,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1259102",
+   "title": "Eternity",
+   "releaseDate": "2025-11-10",
+   "genres": [
+    "Romance",
+    "Comedy",
+    "Drama"
+   ],
+   "budgetUsd": 12000000,
+   "revenueUsd": 32867848,
+   "hitProbability": 40,
+   "p10Usd": 6291763,
+   "p50Usd": 21729231,
+   "p90Usd": 75044068,
+   "actualHit": true
+  },
+  {
+   "id": "movie-798645",
+   "title": "The Running Man",
+   "releaseDate": "2025-11-11",
+   "genres": [
+    "Action",
+    "Thriller",
+    "Science Fiction"
+   ],
+   "budgetUsd": 110000000,
+   "revenueUsd": 69000000,
+   "hitProbability": 22,
+   "p10Usd": 36302393,
+   "p50Usd": 111414895,
+   "p90Usd": 341941060,
+   "actualHit": false
+  },
+  {
+   "id": "movie-425274",
+   "title": "Now You See Me: Now You Don't",
+   "releaseDate": "2025-11-12",
+   "genres": [
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 90000000,
+   "revenueUsd": 243700000,
+   "hitProbability": 42,
+   "p10Usd": 71872343,
+   "p50Usd": 184788017,
+   "p90Usd": 475100846,
+   "actualHit": true
+  },
+  {
+   "id": "movie-967941",
+   "title": "Wicked: For Good",
+   "releaseDate": "2025-11-19",
+   "genres": [
+    "Fantasy",
+    "Adventure",
+    "Drama"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 540810238,
+   "hitProbability": 50,
+   "p10Usd": 145731362,
+   "p50Usd": 374683892,
+   "p90Usd": 963334297,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1084242",
+   "title": "Zootopia 2",
+   "releaseDate": "2025-11-26",
+   "genres": [
+    "Adventure",
+    "Animation",
+    "Comedy"
+   ],
+   "budgetUsd": 150000000,
+   "revenueUsd": 1868208796,
+   "hitProbability": 62,
+   "p10Usd": 196457305,
+   "p50Usd": 505103271,
+   "p90Usd": 1298650183,
+   "actualHit": true
+  },
+  {
+   "id": "movie-858024",
+   "title": "Hamnet",
+   "releaseDate": "2025-11-26",
+   "genres": [
+    "Drama",
+    "Romance"
+   ],
+   "budgetUsd": 35000000,
+   "revenueUsd": 107756183,
+   "hitProbability": 43,
+   "p10Usd": 23184829,
+   "p50Usd": 71156060,
+   "p90Usd": 218383536,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1228246",
+   "title": "Five Nights at Freddy's 2",
+   "releaseDate": "2025-12-03",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "budgetUsd": 36000000,
+   "revenueUsd": 239568877,
+   "hitProbability": 75,
+   "p10Usd": 68898857,
+   "p50Usd": 177143010,
+   "p90Usd": 455445085,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1291608",
+   "title": "Dhurandhar",
+   "releaseDate": "2025-12-05",
+   "genres": [
+    "Action",
+    "Crime",
+    "Thriller"
+   ],
+   "budgetUsd": 24000000,
+   "revenueUsd": 136599112,
+   "hitProbability": 47,
+   "p10Usd": 15832331,
+   "p50Usd": 54678534,
+   "p90Usd": 188837770,
+   "actualHit": true
+  },
+  {
+   "id": "movie-991494",
+   "title": "The SpongeBob Movie: Search for SquarePants",
+   "releaseDate": "2025-12-16",
+   "genres": [
+    "Adventure",
+    "Family",
+    "Animation"
+   ],
+   "budgetUsd": 64000000,
+   "revenueUsd": 163197450,
+   "hitProbability": 20,
+   "p10Usd": 26209215,
+   "p50Usd": 67385431,
+   "p90Usd": 173251903,
+   "actualHit": true
+  },
+  {
+   "id": "movie-83533",
+   "title": "Avatar: Fire and Ash",
+   "releaseDate": "2025-12-17",
+   "genres": [
+    "Science Fiction",
+    "Adventure",
+    "Fantasy"
+   ],
+   "budgetUsd": 350000000,
+   "revenueUsd": 1485999890,
+   "hitProbability": 66,
+   "p10Usd": 504106233,
+   "p50Usd": 1296086740,
+   "p90Usd": 3332315149,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1368166",
+   "title": "The Housemaid",
+   "releaseDate": "2025-12-18",
+   "genres": [
+    "Mystery",
+    "Thriller"
+   ],
+   "budgetUsd": 35000000,
+   "revenueUsd": 400483145,
+   "hitProbability": 42,
+   "p10Usd": 19721387,
+   "p50Usd": 68109778,
+   "p90Usd": 235223910,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1317288",
+   "title": "Marty Supreme",
+   "releaseDate": "2025-12-19",
+   "genres": [
+    "Drama",
+    "Thriller"
+   ],
+   "budgetUsd": 65000000,
+   "revenueUsd": 192406422,
+   "hitProbability": 15,
+   "p10Usd": 14140681,
+   "p50Usd": 43398861,
+   "p90Usd": 133194512,
+   "actualHit": true
+  },
+  {
+   "id": "movie-1234731",
+   "title": "Anaconda",
+   "releaseDate": "2025-12-24",
+   "genres": [
+    "Adventure",
+    "Comedy",
+    "Horror"
+   ],
+   "budgetUsd": 45000000,
+   "revenueUsd": 135148320,
+   "hitProbability": 41,
+   "p10Usd": 28306582,
+   "p50Usd": 86875123,
+   "p90Usd": 266626574,
+   "actualHit": true
+  }
+ ]
+}

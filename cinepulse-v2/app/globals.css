@@ -1305,6 +1305,7 @@ dialog.modal:has(.auth) .modal-scroller::-webkit-scrollbar {
   background: rgba(45, 212, 191, 0.15);
   color: #2dd4bf;
 }
+.lift-pill.is-worse { background: rgba(248, 113, 113, 0.14); color: #fca5a5; }
 
 /* Calibration Grid */
 .calibration-grid {

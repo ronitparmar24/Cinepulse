@@ -72,11 +72,32 @@ export function computeBrierScore(forecasts: Array<{ choice: string; confidence:
   };
 }
 
+/**
+ * The engine's leaderboard row was seeded with placeholder figures. Until real resolved calls
+ * overwrite it (the resolve-calls cron renames it "CinePulse Engine"), show the backtest instead.
+ */
+let engineSeedSynced: Promise<void> | null = null;
+function syncEngineSeed(): Promise<void> {
+  engineSeedSynced ??= (async () => {
+    const { loadBacktest, summariseBacktest } = await import('../accuracy/backtest');
+    const file = loadBacktest();
+    if (!file) return;
+    const s = summariseBacktest(file).summary;
+    await db().run(
+      `UPDATE brier_scores SET entity_name = ?, brier_score = ?, accuracy_rate = ?, total_calls = ?, correct_calls = ?
+       WHERE entity_id = 'cinepulse-engine' AND entity_name IN ('CinePulse v3 Engine', 'CinePulse Forecast (backtest)')`,
+      'CinePulse Forecast (backtest)', s.brierScore, s.hitFlopAccuracy, s.totalEvaluatedTitles, Math.round((s.hitFlopAccuracy / 100) * s.totalEvaluatedTitles),
+    );
+  })().catch(() => { engineSeedSynced = null; });
+  return engineSeedSynced;
+}
+
 export async function getLeaderboard(
   limit = 50,
   minCalls = 1,
   options?: { realOnly?: boolean; crewOnly?: boolean; demoOnly?: boolean }
 ): Promise<LeaderboardEntry[]> {
+  await syncEngineSeed();
   const d = db();
 
   let seedFilter = '';
@@ -129,6 +150,7 @@ export async function getLeaderboard(
 }
 
 export async function getYouVsEngine(userId: string | null): Promise<YouVsEngineStats> {
+  await syncEngineSeed();
   const d = db();
   const engineRow = (await d.get("SELECT * FROM brier_scores WHERE entity_id = 'cinepulse-engine'")) as any;
   const engineBrier = engineRow ? Number(engineRow.brier_score) : 0.142;

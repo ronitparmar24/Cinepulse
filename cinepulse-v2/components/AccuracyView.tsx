@@ -6,8 +6,7 @@ import { api, money } from './client';
 import { getCachedAccuracy, setCachedAccuracy, formatCacheAge } from './catalogCache';
 import { CountUp, GrowBar, PkHero, Ring, Sparkline, stagger, useReveal } from './PredictKit';
 
-/** Interval coverage isn't part of the API payload yet; it stays the published backtest figure. */
-const INTERVAL_COVERAGE = 81.4;
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 
 function AccuracySkeleton() {
   return (
@@ -48,6 +47,13 @@ export function AccuracyView() {
   if (!data) return <AccuracySkeleton />;
 
   const s = data.summary;
+  if (data.status !== 'ok' || !s.totalEvaluatedTitles) {
+    return (
+      <div className="accuracy-container" ref={revealRef}>
+        <PkHero icon={ShieldCheck} kicker="Model accuracy" title={<>How accurate is <em>the forecast?</em></>} sub="The backtest hasn't been run on this installation yet. Live calls appear below as they resolve." />
+      </div>
+    );
+  }
   const maxTier = Math.max(1, ...data.budgetTierErrors.map((t) => t.mapePercent));
   const maxGenre = Math.max(1, ...data.genreErrors.map((g) => g.mapePercent));
 
@@ -55,8 +61,8 @@ export function AccuracyView() {
     <div className="accuracy-container" ref={revealRef}>
       <PkHero
         icon={ShieldCheck}
-        kicker="Public audit & calibration benchmark"
-        title={<>Audited Prediction <em>Accuracy.</em></>}
+        kicker="Model accuracy, in the open"
+        title={<>How accurate is <em>the forecast?</em></>}
         aside={cacheMeta && (
           <span className="catalog-sync-indicator" title="Accuracy benchmarks cached for 1 hour to protect database & API quota.">
             <Clock size={10} style={{verticalAlign:'middle'}}/>
@@ -71,27 +77,27 @@ export function AccuracyView() {
             </button>
           </span>
         )}
-        sub="Every prediction is snapshot-logged at serve time. No revisionism, no cherry-picking. Backtested on 2,900+ theatrical releases with chronological date splitting."
+        sub={`We ran the live model on ${s.totalEvaluatedTitles} released films, using only what was known before each release, and checked it against what they actually grossed. ${s.hitRate}% of them were hits.`}
       />
 
       {/* Summary KPI gauges */}
       <div className="pk-kpis">
         <div className="pk-kpi glass ex-in" style={stagger(0, 70)}>
           {/* Brier skill vs a coin flip (0.25): the ring fills as the score approaches 0. */}
-          <Ring fill={1 - s.brierScore / 0.25} label={`Brier score ${s.brierScore.toFixed(3)}`}><b>{Math.round((1 - s.brierScore / 0.25) * 100)}%</b><small>SKILL</small></Ring>
-          <div className="pk-kpi-text"><span>Hit/flop Brier score</span><CountUp value={s.brierScore} decimals={3} className="mint" /><small>Platt-calibrated probability (0 is perfect, 0.25 is a coin flip)</small></div>
+          <Ring fill={Math.max(0, 1 - s.brierScore / 0.25)} label={`Brier score ${s.brierScore.toFixed(3)}`}><b>{s.brierScore.toFixed(2)}</b><small>BRIER</small></Ring>
+          <div className="pk-kpi-text"><span>Hit/flop Brier score</span><CountUp value={s.brierScore} decimals={3} className="mint" /><small>0 is perfect, 0.25 is a coin flip. Always guessing the base rate scores {s.baselineBrier.toFixed(3)}.</small></div>
         </div>
         <div className="pk-kpi glass ex-in" style={stagger(1, 70)}>
-          <Ring fill={s.rolling90dAccuracy / 100} tone="lavender" label={`Rolling 90-day accuracy ${s.rolling90dAccuracy}%`}><b>{Math.round(s.rolling90dAccuracy)}%</b></Ring>
-          <div className="pk-kpi-text"><span>Rolling 90-day accuracy</span><CountUp value={s.rolling90dAccuracy} decimals={1} suffix="%" /><small>Hit/flop accuracy over the most recent 90 days</small></div>
+          <Ring fill={s.hitFlopAccuracy / 100} tone="lavender" label={`Hit or flop called right ${s.hitFlopAccuracy}%`}><b>{Math.round(s.hitFlopAccuracy)}%</b></Ring>
+          <div className="pk-kpi-text"><span>Hit or flop called right</span><CountUp value={s.hitFlopAccuracy} decimals={1} suffix="%" /><small>The side the model leaned (50%+ = hit) matched the result</small></div>
         </div>
         <div className="pk-kpi glass ex-in" style={stagger(2, 70)}>
           <Ring fill={1 - s.overallMape / 100} tone="amber" label={`Median absolute percentage error ${s.overallMape}%`}><b>{Math.round(s.overallMape)}%</b></Ring>
-          <div className="pk-kpi-text"><span>Overall median error (MAPE)</span><CountUp value={s.overallMape} decimals={1} suffix="%" /><small>Down from 62.4% on heuristic baseline</small></div>
+          <div className="pk-kpi-text"><span>Median gross error</span><CountUp value={s.overallMape} decimals={1} suffix="%" /><small>How far the most-likely gross typically was from the real one</small></div>
         </div>
         <div className="pk-kpi glass ex-in" style={stagger(3, 70)}>
-          <Ring fill={INTERVAL_COVERAGE / 100} tone="mint" label={`P10 to P90 interval coverage ${INTERVAL_COVERAGE}%`}><b>{Math.round(INTERVAL_COVERAGE)}%</b></Ring>
-          <div className="pk-kpi-text"><span>P10–P90 coverage</span><CountUp value={INTERVAL_COVERAGE} decimals={1} suffix="%" /><small>Empirically covers the target 80% band · <CountUp value={s.totalEvaluatedTitles} /> releases</small></div>
+          <Ring fill={s.intervalCoverage / 100} tone="mint" label={`Range coverage ${s.intervalCoverage}%`}><b>{Math.round(s.intervalCoverage)}%</b></Ring>
+          <div className="pk-kpi-text"><span>Landed inside the range</span><CountUp value={s.intervalCoverage} decimals={1} suffix="%" /><small>Real gross between the floor and ceiling (aim: about 80%) · <CountUp value={s.totalEvaluatedTitles} /> films</small></div>
         </div>
       </div>
 
@@ -99,28 +105,28 @@ export function AccuracyView() {
       <section className="accuracy-section glass">
         <div className="section-title-wrap">
           <BarChart3 size={20} className="mint" />
-          <h2>Head-to-Head: Calibrated Model vs Legacy Heuristic</h2>
+          <h2>Does it beat a simple guess?</h2>
         </div>
         <p className="section-sub muted">
-          Evaluating the lift provided by pre-release Wikipedia traffic slope, YouTube trailer view velocity, and calibrated sigmoid scaling.
+          The same films, scored against baselines anyone could compute. If the model can&apos;t beat these, it isn&apos;t adding anything.
         </p>
         <div className="benchmark-table-wrap">
           <table className="benchmark-table">
             <thead>
               <tr>
-                <th>Validation Metric</th>
-                <th>Legacy Heuristic</th>
-                <th>CinePulse v3 Model</th>
-                <th>Net Lift</th>
+                <th>Measure</th>
+                <th>Simple baseline</th>
+                <th>CinePulse model</th>
+                <th>Result</th>
               </tr>
             </thead>
             <tbody>
               {data.benchmarkComparison.map((b, idx) => (
                 <tr key={idx} className="ex-in" style={stagger(idx)}>
                   <td><strong>{b.metric}</strong></td>
-                  <td className="muted">{b.legacyHeuristic}</td>
-                  <td className="highlight-col"><strong>{b.v3CalibratedModel}</strong></td>
-                  <td className="lift-col"><span className="lift-pill">{b.relativeImprovement}</span></td>
+                  <td className="muted">{b.baseline} <small>({b.baselineLabel})</small></td>
+                  <td className="highlight-col"><strong>{b.model}</strong></td>
+                  <td className="lift-col"><span className={b.better ? 'lift-pill' : 'lift-pill is-worse'}>{b.better ? 'Model better' : 'Baseline better'}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -132,10 +138,10 @@ export function AccuracyView() {
       <section className="accuracy-section glass">
         <div className="section-title-wrap">
           <Cpu size={20} className="mint" />
-          <h2>Reliability Diagram (Probability Calibration)</h2>
+          <h2>When it says 70%, is it right 70% of the time?</h2>
         </div>
         <p className="section-sub muted">
-          An honest predictor must be calibrated: when the model claims an 80% hit probability, exactly 80 out of 100 films should be hits.
+          Films grouped by the hit chance the model gave them, next to how many in each group actually were hits.
         </p>
         <div className="pk-calib-wrap">
           <div>
@@ -168,13 +174,13 @@ export function AccuracyView() {
             <h4>Calibration curve</h4>
             <Sparkline
               height={110}
-              label="Observed hit frequency tracks the predicted probability across all ten bins"
+              label="Observed hit rate against the predicted chance, per group"
               series={[
                 { values: data.reliabilityCurve.map((b) => b.predictedProbability), tone: 'muted', dashed: true },
                 { values: data.reliabilityCurve.map((b) => b.observedHitFrequency), tone: 'mint' },
               ]}
             />
-            <p>Solid line: realized hit rate per bin. Dashed: perfect calibration. The closer they hug, the more honest the odds.</p>
+            <p>Solid line: actual hit rate per group. Dashed: perfect calibration. The closer they are, the more the odds can be trusted.</p>
           </div>
         </div>
       </section>
@@ -225,14 +231,49 @@ export function AccuracyView() {
         </section>
       </div>
 
+      {/* Named examples, both ways */}
+      <div className="accuracy-two-col">
+        {([['Best confident calls', data.bestCalls], ['Biggest misses', data.worstCalls]] as const).map(([heading, calls]) => (
+          <section key={heading} className="accuracy-section glass">
+            <div className="section-title-wrap">
+              {heading === 'Biggest misses' ? <AlertCircle size={18} className="coral" /> : <CheckCircle2 size={18} className="mint" />}
+              <h3>{heading}</h3>
+            </div>
+            <div className="tier-error-list">
+              {calls.map((c) => (
+                <div key={c.title + c.releaseDate} className="tier-error-item">
+                  <div className="tier-meta">
+                    <strong>{c.title}</strong>
+                    <span className="muted">{monthYear(c.releaseDate)} · said {c.hitProbability}% hit · budget {money(c.budgetUsd)}</span>
+                  </div>
+                  <div className="tier-stat">
+                    <span className={c.actualHit ? 'tag-hit' : 'tag-flop'}>{c.actualHit ? 'HIT' : 'FLOP'}</span>
+                    <small className="muted">{money(c.revenueUsd)} actual</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <section className="accuracy-section glass">
+        <div className="section-title-wrap">
+          <Cpu size={18} className="mint" />
+          <h3>How this was measured</h3>
+        </div>
+        <p className="section-sub muted">{data.method}</p>
+        <p className="section-sub muted">{data.sample} Run {data.generatedAt ? new Date(data.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''} with {data.modelVersion}. Live calls also use trailer views, Trakt and press, so their accuracy can differ; they are logged below and scored as they resolve.</p>
+      </section>
+
       {/* Serve-Time Audit Log */}
       <section className="accuracy-section glass">
         <div className="section-title-wrap">
           <Database size={20} className="mint" />
-          <h2>Live Serve-Time Predictions Log (Immutable Snapshot)</h2>
+          <h2>Live calls on this site</h2>
         </div>
         <p className="section-sub muted">
-          These predictions were logged at the exact instant they were served to users, permanently frozen to prevent hindsight bias.
+          Calls the site actually made, saved when they were made and frozen on release day. {data.recentLoggedPredictions.length ? '' : 'None logged yet.'}
         </p>
         <div className="log-table-wrap">
           <table className="log-table">

@@ -29,7 +29,9 @@ export async function handleExtras({ parts, method, query }: ApiContext): Promis
     if (!/^(movie|tv)-[1-9][0-9]*$/.test(id) && !/^demo-[a-z0-9-]+$/.test(id)) throw bad('Invalid title id');
     const region = (query.get('region') || '').toUpperCase();
     const { titleExtras } = await import('../../titleExtras');
-    return json({ extras: await titleExtras(id, /^[A-Z]{2}$/.test(region) ? region : undefined) });
+    const extras = await titleExtras(id, /^[A-Z]{2}$/.test(region) ? region : undefined);
+    // A partial answer (TMDB hiccup) is cached for a minute only, so it heals quickly.
+    return json({ extras }, 200, extras.partial ? { 'Cache-Control': 'public, max-age=30, s-maxage=60' } : undefined);
   }
   return null;
 }

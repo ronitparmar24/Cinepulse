@@ -231,17 +231,17 @@ export async function getPublicReceipts(): Promise<ReceiptsData> {
   return {
     modelTrack: {
       name: 'CinePulse Model',
-      brierScore: modelMetrics.brierScore || 0.142,
-      hitRate: modelMetrics.accuracyRate || 82.5,
+      brierScore: modelMetrics.brierScore,
+      hitRate: modelMetrics.accuracyRate,
       totalResolved: modelMetrics.totalCalls || modelRows.length,
-      correctCalls: modelMetrics.correctCalls || Math.round(modelRows.length * 0.82),
+      correctCalls: modelMetrics.correctCalls,
     },
     communityTrack: {
       name: 'Community Crowd',
-      brierScore: crowdMetrics.brierScore || 0.185,
-      hitRate: crowdMetrics.accuracyRate || 74.2,
+      brierScore: crowdMetrics.brierScore,
+      hitRate: crowdMetrics.accuracyRate,
       totalResolved: crowdMetrics.totalCalls || crowdRows.length,
-      correctCalls: crowdMetrics.correctCalls || Math.round(crowdRows.length * 0.74),
+      correctCalls: crowdMetrics.correctCalls,
     },
     topForecastersTrack: {
       forecasters: topForecasters,

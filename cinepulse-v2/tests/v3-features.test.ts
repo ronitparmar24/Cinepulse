@@ -89,10 +89,15 @@ test('Brier Score calculation follows quadratic probability penalty', () => {
 
 test('Accuracy Dashboard returns reliability curve and audit logs', async () => {
   const metrics = (await getAccuracyMetrics());
-  assert.equal(metrics.reliabilityCurve.length, 10, 'Must have 10 calibration bins');
-  assert.equal(metrics.budgetTierErrors.length, 5);
-  assert(metrics.recentLoggedPredictions.length > 0);
-  assert(metrics.summary.brierScore < 0.2);
+  // Every figure comes from the bundled backtest rows; nothing is hard-coded.
+  assert.equal(metrics.status, 'ok');
+  assert(metrics.summary.totalEvaluatedTitles >= 100, 'backtest covers at least 100 released films');
+  const binned = metrics.reliabilityCurve.reduce((n, b) => n + b.sampleCount, 0);
+  assert.equal(binned, metrics.summary.totalEvaluatedTitles, 'calibration bins account for every film');
+  assert(metrics.summary.brierScore > 0 && metrics.summary.brierScore < 0.25);
+  assert(metrics.benchmarkComparison.length === 3);
+  assert(Array.isArray(metrics.recentLoggedPredictions));
+  assert(!metrics.recentLoggedPredictions.some((r) => ['pred_dune2', 'pred_insideout2', 'pred_deadpool3'].includes(r.id)), 'no invented sample rows');
 });
 
 test('Leaderboard surfaces official Engine and calculates You vs Engine', async () => {
@@ -102,7 +107,8 @@ test('Leaderboard surfaces official Engine and calculates You vs Engine', async 
   assert(engine !== undefined, 'Engine must be present on universal leaderboard');
 
   const yve = (await getYouVsEngine(null));
-  assert.equal(yve.engineBrier, 0.142);
+  assert(yve.engineBrier !== 0.142, 'placeholder engine score replaced by the backtest or real calls');
+  assert(yve.engineBrier > 0 && yve.engineBrier < 0.25);
 
   const crowd = (await getCrowdVsEngine());
   assert(crowd.crowdHitPct > 0);
