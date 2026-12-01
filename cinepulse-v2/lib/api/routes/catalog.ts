@@ -22,22 +22,34 @@ import { getExchangeRates } from '../../fetchers/currency';
 import type { ApiContext } from '../http';
 import { collection, json, media, optRating, optYear, page, param } from '../http';
 
+let providerHealthMemo: { at: number; value: Promise<unknown> } | null = null;
+/** Provider usage for admins, computed at most once a minute per instance. */
+function providerHealthCached(): Promise<unknown> {
+  if (!providerHealthMemo || Date.now() - providerHealthMemo.at > 60_000) {
+    providerHealthMemo = { at: Date.now(), value: import('../../providers/usage').then((m) => m.getProviderHealth()) };
+    providerHealthMemo.value.catch(() => { providerHealthMemo = null; });
+  }
+  return providerHealthMemo.value;
+}
+
 export async function handleCatalog({ request, parts, method, query }: ApiContext): Promise<Response | null> {
+  // Public health: catalog reachability only. Per-provider usage (about 60 database queries) is
+  // for admins and is cached for a minute; it used to run on every page load via the status line.
   if (parts[0] === 'health' && parts.length === 1 && method === 'GET') {
-    const { getProviderHealth } = await import('../../providers/usage');
-    return json({ ...catalogConfig(), health: await checkCatalogHealth(false), providers: await getProviderHealth() });
+    const admin = await import('../../auth/guards').then((m) => m.requireAdmin(request)).then(() => true, () => false);
+    if (!admin) return json({ ...catalogConfig(), health: await checkCatalogHealth(false) });
+    return json({ ...catalogConfig(), health: await checkCatalogHealth(false), providers: await providerHealthCached() }, 200, { 'Cache-Control': 'private, no-store' });
   }
 
+  // The status line on every page: TMDB reachability, nothing else.
   if (parts[0] === 'config' && parts[1] === 'health' && parts.length === 2 && method === 'GET') {
-    const { getProviderHealth } = await import('../../providers/usage');
-    return json({ ...catalogConfig(), health: await checkCatalogHealth(false), providers: await getProviderHealth() });
+    return json({ ...catalogConfig(), health: await checkCatalogHealth(false) });
   }
 
   if (parts[0] === 'config' && parts[1] === 'health' && parts[2] === 'retry' && parts.length === 3 && method === 'POST') {
     // This endpoint has no body and is Origin-protected by the dispatcher. It
     // performs one bounded provider check; it never returns or logs the token.
-    const { getProviderHealth } = await import('../../providers/usage');
-    return json({ ...catalogConfig(), health: await checkCatalogHealth(true), providers: await getProviderHealth() });
+    return json({ ...catalogConfig(), health: await checkCatalogHealth(true) });
   }
 
   // ── GET /api/calendar/:titleId → an .ics file for the release date (no account needed)
