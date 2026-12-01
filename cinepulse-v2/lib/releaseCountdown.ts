@@ -79,3 +79,38 @@ export function releaseWeekLabel(iso: string | null | undefined): string {
   const sFmt = sunday.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   return `Week of ${mFmt} – ${sFmt}`;
 }
+
+/** The minimum a calendar entry needs: a release date (or none, for "TBA"). */
+export interface Dated { releaseDate: string | null | undefined }
+
+/** Release-date ascending; undated (or malformed) titles last. Stable for equal dates. */
+export function sortByReleaseDate<T extends Dated>(items: readonly T[]): T[] {
+  const key = (t: T) => (dayStamp(t.releaseDate) === null ? '9999-99-99' : t.releaseDate!);
+  return [...items].sort((a, b) => key(a).localeCompare(key(b)));
+}
+
+/**
+ * Month-view buckets: each dated title on its own 'YYYY-MM-DD' release day (insertion order kept).
+ * Titles without a valid date are left out; the Week view lists them under "TBA".
+ */
+export function groupByReleaseDay<T extends Dated>(items: readonly T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const t of items) {
+    const day = t.releaseDate;
+    if (dayStamp(day) === null) continue;
+    const list = map.get(day!);
+    if (list) list.push(t); else map.set(day!, [t]);
+  }
+  return map;
+}
+
+/** Week-view groups in date order: [week label, titles], with 'TBA' last. */
+export function groupByReleaseWeek<T extends Dated>(items: readonly T[]): Array<[string, T[]]> {
+  const groups = new Map<string, T[]>();
+  for (const t of sortByReleaseDate(items)) {
+    const label = releaseWeekLabel(t.releaseDate);
+    const list = groups.get(label);
+    if (list) list.push(t); else groups.set(label, [t]);
+  }
+  return [...groups.entries()];
+}

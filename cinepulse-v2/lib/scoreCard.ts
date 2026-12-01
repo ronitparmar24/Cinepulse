@@ -1,4 +1,5 @@
-import { titleById, watchProviders } from './catalog';
+import { watchProviders } from './catalog';
+import { sharedTitle } from './titleExtras';
 import { getPulse } from './pulse';
 import { getPrediction } from './prediction';
 import { calculateTitleTasteMatch } from './tasteMatch';
@@ -98,13 +99,16 @@ export async function getUnifiedScoreCard(
     // continue to fetch if cache read encounters issue
   }
 
-  const title = await titleById(titleId);
-  const providers = await watchProviders(titleId);
-  const pulse = await getPulse(titleId, viewer || null);
-  const prediction = await getPrediction(titleId, title);
-
-  // 1. Taste Match gate (< 5 ratings -> hidden / not available)
-  const taste = (await calculateTitleTasteMatch(viewer?.id || null, title));
+  // The title is shared with concurrent callers (title view, forecast panel) so one TMDB
+  // request serves all of them; everything after it is independent, so run it in parallel.
+  const title = await sharedTitle(titleId);
+  const [providers, pulse, prediction, taste] = await Promise.all([
+    watchProviders(titleId),
+    getPulse(titleId, viewer || null),
+    getPrediction(titleId, title),
+    // 1. Taste Match gate (< 5 ratings -> hidden / not available)
+    calculateTitleTasteMatch(viewer?.id || null, title),
+  ]);
 
   // 2. Community Pulse gate (< 10 calls -> "Not enough calls yet")
   const totalCalls = pulse.count || 0;

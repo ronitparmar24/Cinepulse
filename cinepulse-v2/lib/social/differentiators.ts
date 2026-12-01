@@ -193,6 +193,7 @@ export async function getWhoToFollowSuggestions(
   avatarUrl: string | null;
   bio: string | null;
   sharedFilmsCount: number;
+  isDemo?: boolean;
 }>> {
   const d = db();
   const safeLimit = Math.min(Math.max(Number(limit) || 5, 1), 20);
@@ -201,7 +202,7 @@ export async function getWhoToFollowSuggestions(
   if (viewerId) {
     rows = (await d.all(`
       SELECT
-        u.id, u.username, u.display_name, u.name, u.avatar_url, u.bio,
+        u.id, u.username, u.display_name, u.name, u.avatar_url, u.bio, COALESCE(u.is_demo, 0) AS is_demo,
         COUNT(DISTINCT l2.title_id) as shared_count
       FROM library l1
       JOIN library l2 ON l1.title_id = l2.title_id AND l2.user_id != ?
@@ -232,7 +233,7 @@ export async function getWhoToFollowSuggestions(
       : '';
 
     const fallbackRows = (await d.all(`
-      SELECT u.id, u.username, u.display_name, u.name, u.avatar_url, u.bio, 0 as shared_count
+      SELECT u.id, u.username, u.display_name, u.name, u.avatar_url, u.bio, COALESCE(u.is_demo, 0) AS is_demo, 0 as shared_count
       FROM users u
       WHERE u.profile_visibility != 'private'
         AND COALESCE(u.is_ai, 0) = 0
@@ -248,6 +249,7 @@ export async function getWhoToFollowSuggestions(
       avatarUrl: r.avatar_url,
       bio: r.bio,
       sharedFilmsCount: 0,
+      isDemo: Boolean(Number(r.is_demo)),
     }));
   }
 
@@ -258,6 +260,7 @@ export async function getWhoToFollowSuggestions(
     avatarUrl: r.avatar_url,
     bio: r.bio,
     sharedFilmsCount: Number(r.shared_count || 0),
+    isDemo: Boolean(Number(r.is_demo)),
   }));
 }
 

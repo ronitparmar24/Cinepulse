@@ -57,7 +57,7 @@ test('trending all excludes people while retaining movie and TV records', async 
   assert.ok(seen.some(x=>x.includes('/trending/all/week')));
 });
 
-test('TV upcoming uses first-air-date constraints and ascending first-air-date sort', async () => {
+test('TV upcoming uses a first-air-date window, popularity sort, and release-date order', async () => {
   let upcoming:URL|undefined;
   const seen=installFetch((url) => {
     const p=url.pathname.replace('/3/','');
@@ -65,12 +65,40 @@ test('TV upcoming uses first-air-date constraints and ascending first-air-date s
     return response(p==='discover/tv'?{page:1,total_pages:1,total_results:0,results:[]}:route(url));
   });
   await catalog({media:'tv',collection:'upcoming',page:1});
-  assert.ok(upcoming); assert.equal(upcoming!.searchParams.get('sort_by'),'first_air_date.asc');
-  assert.ok(upcoming!.searchParams.has('first_air_date.gte')); assert.equal(upcoming!.searchParams.has('primary_release_date.gte'),false);
+  assert.ok(upcoming); assert.equal(upcoming!.searchParams.get('sort_by'),'popularity.desc');
+  assert.ok(upcoming!.searchParams.has('first_air_date.gte')); assert.ok(upcoming!.searchParams.has('first_air_date.lte'));
+  assert.equal(upcoming!.searchParams.has('primary_release_date.gte'),false);
   const result=await catalog({media:'tv',collection:'upcoming',page:1});
-  assert.equal(result.ordering,'provider-release-date-ascending');
+  assert.equal(result.ordering,'popular-in-window-by-date');
   assert.equal(result.completeness,'provider-paginated');
   assert.ok(seen.some(x=>x.includes('/discover/tv')));
+});
+
+// Regression (release calendar, 1 Dec 2026): sorting TMDB discover by release date ascending
+// returned only the many obscure titles dated today, so the month view stacked all 40 releases
+// on one day. The feed now takes the most popular titles in a date window, then orders by date.
+test('upcoming calendar feed spans the window and comes back in release-date order', async () => {
+  const day=(n:number)=>new Date(Date.now()+n*86_400_000).toISOString().slice(0,10);
+  const urls:URL[]=[];
+  installFetch((url) => {
+    const p=url.pathname.replace('/3/','');
+    if (p==='discover/movie') { urls.push(url); return response({page:1,total_pages:3,total_results:60,results:[
+      {id:501,title:'Tentpole',genre_ids:[28],release_date:day(17)},
+      {id:502,title:'Family film',genre_ids:[878],release_date:day(3)},
+      {id:503,title:'Today release',genre_ids:[28],release_date:day(0)},
+      {id:504,title:'Spring sequel',genre_ids:[28],release_date:day(95)},
+    ]}); }
+    if (p==='discover/tv') { urls.push(url); return response({page:1,total_pages:1,total_results:1,results:[{id:601,name:'New series',genre_ids:[878],first_air_date:day(9)}]}); }
+    return response(route(url));
+  });
+  const result=await catalog({media:'all',collection:'upcoming',page:1});
+  const movieUrl=urls.find(u=>u.pathname.endsWith('discover/movie'))!;
+  assert.equal(movieUrl.searchParams.get('sort_by'),'popularity.desc');
+  assert.equal(movieUrl.searchParams.get('primary_release_date.gte'),day(0));
+  assert.ok(movieUrl.searchParams.get('primary_release_date.lte')! > day(90), 'window reaches months ahead');
+  assert.deepEqual(result.items.map(t=>t.releaseDate),[day(0),day(3),day(9),day(17),day(95)]);
+  // Real release dates survive: five titles, five different days.
+  assert.equal(new Set(result.items.map(t=>t.releaseDate)).size,5);
 });
 
 test('demo upcoming filters by current status and top keeps source order', async () => {

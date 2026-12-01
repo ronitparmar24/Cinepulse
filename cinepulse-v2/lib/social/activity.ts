@@ -155,7 +155,7 @@ export async function getFollowedFeed(
     SELECT
       ae.id, ae.user_id, ae.type, ae.target_type, ae.target_id, ae.metadata,
       ae.visibility, ae.created_at,
-      u.username, u.display_name, u.name, u.avatar_url, COALESCE(u.is_ai, 0) as is_ai
+      u.username, u.display_name, u.name, u.avatar_url, COALESCE(u.is_ai, 0) as is_ai, COALESCE(u.is_demo, 0) as is_demo
     FROM activity_events ae
     JOIN users u ON u.id = ae.user_id
     WHERE (
@@ -203,6 +203,7 @@ export async function getFollowedFeed(
         displayName: r.display_name || r.name,
         avatarUrl: r.avatar_url,
         isAi: Boolean(r.is_ai),
+        isDemo: Boolean(Number(r.is_demo)),
       },
       type: r.type,
       targetType: r.target_type,
@@ -270,7 +271,7 @@ export async function getGlobalFeed(
     SELECT
       ae.id, ae.user_id, ae.type, ae.target_type, ae.target_id, ae.metadata,
       ae.visibility, ae.created_at,
-      u.username, u.display_name, u.name, u.avatar_url, COALESCE(u.is_ai, 0) as is_ai
+      u.username, u.display_name, u.name, u.avatar_url, COALESCE(u.is_ai, 0) as is_ai, COALESCE(u.is_demo, 0) as is_demo
     FROM activity_events ae
     JOIN users u ON u.id = ae.user_id
     WHERE ae.visibility = 'public'
@@ -305,6 +306,7 @@ export async function getGlobalFeed(
         displayName: r.display_name || r.name,
         avatarUrl: r.avatar_url,
         isAi: Boolean(r.is_ai),
+        isDemo: Boolean(Number(r.is_demo)),
       },
       type: r.type,
       targetType: r.target_type,

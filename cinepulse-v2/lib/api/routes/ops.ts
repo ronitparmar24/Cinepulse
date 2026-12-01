@@ -1,5 +1,5 @@
 /**
- * /api/cron, /api/admin
+ * /api/cron, /api/admin (announce, reports, ai-community, demo-crowd)
  * Moved verbatim from the former catch-all route; returns null when no branch matches.
  */
 
@@ -77,7 +77,28 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const alerts = runStreamingAlertsJob().catch((e: Error) => ({ error: e.message }));
     const { runAiTick } = await import('../../ai/runner');
     const result = await runAiTick().finally(() => alerts);
-    return json({ ...(result as object), reminders, streamingAlerts: await alerts });
+    // Demo crowd: a few labelled sample-member actions a day (capped; a no-op until an admin seeds it).
+    const demoCrowd = await import('../../demoCrowdEngine').then((m) => m.runDemoTick()).catch((e: Error) => ({ error: e.message }));
+    return json({ ...(result as object), reminders, streamingAlerts: await alerts, demoCrowd });
+  }
+
+  // ─── Demo crowd (admins only): GET status, POST seed / tick / remove ───
+  if (parts[0] === 'admin' && parts[1] === 'demo-crowd') {
+    await requireAdmin(request);
+    const engine = await import('../../demoCrowdEngine');
+    const noStore = { 'Cache-Control': 'private, no-store' };
+    if (parts.length === 2 && method === 'GET') return json(await engine.demoCrowdStatus(), 200, noStore);
+    if (parts.length === 3 && parts[2] === 'seed' && method === 'POST') return json(await engine.seedDemoCrowd(), 200, noStore);
+    if (parts.length === 3 && parts[2] === 'tick' && method === 'POST') {
+      const tick = await engine.runDemoTick({ force: true, maxActions: 4 });
+      return json({ ...tick, status: await engine.demoCrowdStatus() }, 200, noStore);
+    }
+    if (parts.length === 3 && parts[2] === 'remove' && method === 'POST') {
+      const b = await body(request, 512);
+      if (b.confirm !== 'REMOVE') return json({ error: 'Confirmation missing.' }, 400);
+      const removed = await engine.removeDemoCrowd();
+      return json({ ...removed, status: await engine.demoCrowdStatus() }, 200, noStore);
+    }
   }
 
   // ─── Announcement email (admins only): stats, preview, test, send a batch, retry failures ───

@@ -4,23 +4,154 @@
  */
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { cache, Suspense } from 'react';
+import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { titleById } from '@/lib/catalog';
+import { defaultRegion, titleExtras, type TitleExtras } from '@/lib/titleExtras';
 import { idFromSlug, titlePath } from '@/lib/slug';
 import type { Title } from '@/lib/types';
 import { canAddToCalendar, googleCalendarUrl } from '@/lib/calendar';
 import { reminderEligible } from '@/lib/releaseDates';
-import { ArrowUpRight, CalendarDays, CalendarPlus, ChevronRight, Clapperboard, Clock, Film, Play, Sparkles, Star, Tv } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, CalendarPlus, ChevronRight, Clapperboard, Clock, ExternalLink, Film, Play, Sparkles, Star, Tv } from 'lucide-react';
 import './title-page.css';
+
+// generateMetadata and the page both need the title: one TMDB lookup per request, not two.
+const loadTitle = cache((id: string) => titleById(id));
+const loadExtras = cache((id: string, region: string) => titleExtras(id, region));
 
 async function load(kind: 'film' | 'tv', slug: string): Promise<Title> {
   const id = idFromSlug(kind, slug);
   if (!id) notFound();
   try {
-    return await titleById(id);
-  } catch {
-    notFound();
+    return await loadTitle(id);
+  } catch (error) {
+    // Only a real "no such title" is a 404. A brief TMDB hiccup gets one quick retry, then an error
+    // page (a 5xx), so search engines and visitors aren't told a real title doesn't exist.
+    if ((error as { status?: number })?.status === 404) notFound();
+    try {
+      return await titleById(id);
+    } catch (retryError) {
+      if ((retryError as { status?: number })?.status === 404) notFound();
+      throw retryError;
+    }
   }
+}
+
+/** The viewer's country (Vercel geo header), else the catalogue region. */
+async function viewerRegion(): Promise<string> {
+  const country = (await headers()).get('x-vercel-ip-country')?.toUpperCase();
+  return country && /^[A-Z]{2}$/.test(country) ? country : defaultRegion();
+}
+
+const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
+
+/** Clear-logo art (Fanart.tv / TMDB) in place of the text title, keeping the name as alt text. */
+async function HeroTitle({ t, region }: { t: Title; region: string }) {
+  const x = await loadExtras(t.id, region);
+  if (!x.logo) return <h1 className="tp-title">{t.title}</h1>;
+  return <h1 className="tp-title tp-title-logo"><img src={x.logo.url} alt={t.title} /></h1>;
+}
+
+/** Certificate + IMDb / Rotten Tomatoes / Metacritic (OMDb) + Trakt watchers. */
+async function RatingsRow({ t, region }: { t: Title; region: string }) {
+  const x = await loadExtras(t.id, region);
+  const r = x.ratings;
+  const items: Array<{ key: string; label: string; value: string; href?: string; tone: string }> = [];
+  if (x.certification) items.push({ key: 'cert', label: `Rated · ${x.region}`, value: x.certification, tone: 'cert' });
+  if (r?.imdb != null) items.push({ key: 'imdb', label: 'IMDb', value: r.imdb.toFixed(1), href: r.imdbUrl ?? undefined, tone: 'imdb' });
+  if (r?.rottenTomatoes != null) items.push({ key: 'rt', label: 'Rotten Tomatoes', value: `${r.rottenTomatoes}%`, tone: r.rottenTomatoes >= 60 ? 'fresh' : 'rotten' });
+  if (r?.metacritic != null) items.push({ key: 'mc', label: 'Metacritic', value: String(r.metacritic), tone: r.metacritic >= 61 ? 'fresh' : r.metacritic >= 40 ? 'mixed' : 'rotten' });
+  if (x.trakt && x.trakt.watchers > 0) items.push({ key: 'trakt', label: 'Trakt watchers', value: compact(x.trakt.watchers), href: x.trakt.url, tone: 'trakt' });
+  if (!items.length) return null;
+  return (
+    <ul className="tp-ratings" aria-label="Ratings">
+      {items.map((it) => {
+        const body = <><b>{it.value}</b><small>{it.label}</small></>;
+        return <li key={it.key} className={`tp-rating tp-rating-${it.tone}`}>{it.href ? <a href={it.href} target="_blank" rel="noopener noreferrer">{body}</a> : body}</li>;
+      })}
+    </ul>
+  );
+}
+
+/** Trailer button when the title record has none but TMDB videos do. */
+async function ExtrasTrailerButton({ t, region }: { t: Title; region: string }) {
+  const x = await loadExtras(t.id, region);
+  if (!x.trailer) return null;
+  return <a className="tp-btn" href={`https://www.youtube.com/watch?v=${encodeURIComponent(x.trailer.key)}`} target="_blank" rel="noreferrer"><span className="tp-play"><Play size={11} fill="currentColor" /></span>Watch trailer</a>;
+}
+
+function ProviderRow({ label, list }: { label: string; list: NonNullable<TitleExtras['watch']>['flatrate'] }) {
+  if (!list.length) return null;
+  return (
+    <div className="tp-watch-row">
+      <small>{label}</small>
+      <ul>
+        {list.slice(0, 6).map((p) => (
+          <li key={p.providerId} title={p.providerName}>{p.logoPath ? <img src={p.logoPath} alt={p.providerName} width={40} height={40} loading="lazy" /> : <span>{p.providerName.slice(0, 2)}</span>}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Where to watch in the viewer's region: TMDB (JustWatch) providers + Watchmode deep links. */
+async function WhereToWatch({ t, region }: { t: Title; region: string }) {
+  const w = (await loadExtras(t.id, region)).watch;
+  const stream = w ? [...w.flatrate, ...w.free, ...w.ads.filter((a) => !w.free.some((f) => f.providerId === a.providerId))] : [];
+  const has = Boolean(w && (stream.length || w.rent.length || w.buy.length || w.direct.length));
+  return (
+    <section className="tp-panel tp-section tp-watch" aria-labelledby="tp-watch-h">
+      <h2 id="tp-watch-h">Where to watch <span className="tp-region">{region}</span></h2>
+      {!has || !w ? (
+        <p className="tp-watch-empty">Not streaming in {region} yet.</p>
+      ) : (
+        <>
+          {w.direct.length > 0 && (
+            <div className="tp-watch-direct">
+              {w.direct.slice(0, 4).map((d) => (
+                <a key={`${d.name}-${d.type}`} href={d.webUrl} target="_blank" rel="noopener noreferrer" className={d.type === 'sub' || d.type === 'free' ? 'is-stream' : ''}>
+                  <Play size={11} fill="currentColor" />
+                  <span>{d.type === 'sub' || d.type === 'free' ? 'Watch on' : d.type === 'rent' ? 'Rent on' : 'Buy on'} {d.name}</span>
+                  {d.price ? <em>{d.price}</em> : null}
+                  <ExternalLink size={11} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          )}
+          <ProviderRow label="Stream" list={stream} />
+          <ProviderRow label="Rent" list={w.rent} />
+          <ProviderRow label="Buy" list={w.buy} />
+        </>
+      )}
+      <p className="tp-watch-credit">
+        {w?.link ? <a href={w.link} target="_blank" rel="noopener noreferrer">All options on JustWatch <ExternalLink size={11} aria-hidden="true" /></a> : 'Availability by JustWatch'}
+        {w?.direct.length ? ' · links by Watchmode' : ''}
+      </p>
+    </section>
+  );
+}
+
+/** TMDB recommendations, linking to their own server-rendered pages. */
+async function MoreLikeThis({ t, region }: { t: Title; region: string }) {
+  const items = (await loadExtras(t.id, region)).moreLikeThis.filter((m) => m.poster).slice(0, 12);
+  if (items.length < 3) return null;
+  return (
+    <section className="tp-section">
+      <h2>More like this</h2>
+      <ul className="tp-more">
+        {items.map((m, i) => (
+          <li key={m.id} style={{ animationDelay: `${Math.min(i, 11) * 40}ms` }}>
+            <Link href={titlePath(m)} prefetch={false}>
+              <img src={m.poster!} alt="" loading="lazy" width={154} height={231} />
+              <b>{m.title}</b>
+              <small>{m.releaseDate?.slice(0, 4) || 'TBA'}{m.voteAverage ? ` · ★ ${m.voteAverage.toFixed(1)}` : ''}</small>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 const origin = () => process.env.APP_ORIGIN || 'https://cinepulse.app';
@@ -30,7 +161,7 @@ export async function titleMetadata(kind: 'film' | 'tv', slug: string): Promise<
   const id = idFromSlug(kind, slug);
   if (!id) return { title: 'Not found — CinePulse' };
   let t: Title;
-  try { t = await titleById(id); } catch { return { title: 'Not found — CinePulse' }; }
+  try { t = await loadTitle(id); } catch { return { title: 'Not found — CinePulse' }; }
   const name = `${t.title}${year(t) ? ` (${year(t)})` : ''}`;
   const description = (t.overview || t.tagline || `${name} on CinePulse.`).slice(0, 200);
   const image = t.backdrop || t.poster || undefined;
@@ -49,6 +180,10 @@ export async function TitlePage({ kind, slug }: { kind: 'film' | 'tv'; slug: str
   const canonical = titlePath(t);
   // Wrong media type or an outdated title part → the canonical URL.
   if (`/${kind}/${decodeURIComponent(slug)}` !== canonical) permanentRedirect(canonical);
+  const region = await viewerRegion();
+  const live = t.source === 'tmdb';
+  // Start the extras now; the sections below stream in when it resolves.
+  if (live) void loadExtras(t.id, region);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -109,7 +244,7 @@ export async function TitlePage({ kind, slug }: { kind: 'film' | 'tv'; slug: str
               <span className="tp-chip tp-chip-kind">{t.mediaType === 'tv' ? <Tv size={12} /> : <Film size={12} />}{t.mediaType === 'tv' ? 'Series' : 'Film'}</span>
               {t.genres.slice(0, 3).map((g) => <span key={g} className="tp-chip">{g}</span>)}
             </div>
-            <h1 className="tp-title">{t.title}</h1>
+            {live ? <Suspense fallback={<h1 className="tp-title">{t.title}</h1>}><HeroTitle t={t} region={region} /></Suspense> : <h1 className="tp-title">{t.title}</h1>}
             {t.tagline && <p className="tp-tagline">{t.tagline}</p>}
             <div className="tp-facts">
               {dateText && <span><CalendarDays size={14} />{dateText}</span>}
@@ -119,9 +254,10 @@ export async function TitlePage({ kind, slug }: { kind: 'film' | 'tv'; slug: str
               {t.voteAverage ? <span className="tp-score"><Star size={14} fill="currentColor" />{t.voteAverage.toFixed(1)}</span> : null}
               {upcoming && <span className="tp-soon"><i aria-hidden="true" />Coming soon{daysTo > 0 ? ` · in ${daysTo} day${daysTo === 1 ? '' : 's'}` : ''}</span>}
             </div>
+            {live && <Suspense fallback={null}><RatingsRow t={t} region={region} /></Suspense>}
             <div className="tp-actions">
               <Link className="tp-btn tp-btn-primary" href={appUrl}><Sparkles size={16} />{upcoming ? 'Forecast or save it' : 'Log, rate or review'}</Link>
-              {trailer && <a className="tp-btn" href={trailer} target="_blank" rel="noreferrer"><span className="tp-play"><Play size={11} fill="currentColor" /></span>Watch trailer</a>}
+              {trailer ? <a className="tp-btn" href={trailer} target="_blank" rel="noreferrer"><span className="tp-play"><Play size={11} fill="currentColor" /></span>Watch trailer</a> : live ? <Suspense fallback={null}><ExtrasTrailerButton t={t} region={region} /></Suspense> : null}
               {calendar && (
                 <span className="tp-cal" role="group" aria-label="Add the release date to your calendar">
                   <span className="tp-cal-label"><CalendarPlus size={15} />Add to calendar</span>
@@ -155,8 +291,10 @@ export async function TitlePage({ kind, slug }: { kind: 'film' | 'tv'; slug: str
               </ul>
             </section>
           )}
+          {live && <Suspense fallback={null}><MoreLikeThis t={t} region={region} /></Suspense>}
         </div>
         <aside className="tp-side">
+          {live && <Suspense fallback={<section className="tp-panel tp-section tp-watch" aria-busy="true"><h2>Where to watch <span className="tp-region">{region}</span></h2><div className="tp-watch-skel" /></section>}><WhereToWatch t={t} region={region} /></Suspense>}
           <section className="tp-panel tp-section">
             <h2>Details</h2>
             <dl>
@@ -172,7 +310,7 @@ export async function TitlePage({ kind, slug }: { kind: 'film' | 'tv'; slug: str
           </section>
         </aside>
       </div>
-      {t.source === 'tmdb' && <p className="fineprint tp-fine">Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>}
+      {t.source === 'tmdb' && <p className="fineprint tp-fine">Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Ratings via OMDb, artwork via Fanart.tv and watcher counts via Trakt where available.</p>}
     </main>
   );
 }

@@ -28,9 +28,9 @@ test('Track J1: Schema version matches CURRENT_SCHEMA_VERSION and users table ha
 });
 
 test('Track J1: realUsersOnly() helper formats correct SQL predicates with and without table alias', () => {
-  assert.equal(realUsersOnly(), '(COALESCE(is_seed, 0) = 0 AND COALESCE(is_ai, 0) = 0)');
-  assert.equal(realUsersOnly('u'), '(COALESCE(u.is_seed, 0) = 0 AND COALESCE(u.is_ai, 0) = 0)');
-  assert.equal(realUsersOnly('users'), '(COALESCE(users.is_seed, 0) = 0 AND COALESCE(users.is_ai, 0) = 0)');
+  assert.equal(realUsersOnly(), '(COALESCE(is_seed, 0) = 0 AND COALESCE(is_ai, 0) = 0 AND COALESCE(is_demo, 0) = 0)');
+  assert.equal(realUsersOnly('u'), '(COALESCE(u.is_seed, 0) = 0 AND COALESCE(u.is_ai, 0) = 0 AND COALESCE(u.is_demo, 0) = 0)');
+  assert.equal(realUsersOnly('users'), '(COALESCE(users.is_seed, 0) = 0 AND COALESCE(users.is_ai, 0) = 0 AND COALESCE(users.is_demo, 0) = 0)');
 });
 
 test('Track J2: generatePersonas produces required persona structure, archetypes, and safety metadata', () => {

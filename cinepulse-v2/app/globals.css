@@ -3822,6 +3822,42 @@ dialog.modal:has(.profile) {
   font-size: 12px;
   padding: 2px 8px;
 }
+/* Demo-crowd sample members (components/DemoBadge.tsx): subtle, always visible. */
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 1px dashed rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.08);
+  color: #fcd34d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: help;
+  user-select: none;
+}
+.demo-badge:hover, .demo-badge:focus-visible { background: rgba(251, 191, 36, 0.18); border-style: solid; outline: none; }
+.demo-badge-md { font-size: 12px; padding: 2px 9px; }
+.demo-badge-lead { margin: 0 6px 0 0; padding: 0 5px; font-size: 10.5px; }
+.demo-profile-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.06);
+  color: #fde68a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.demo-profile-banner .demo-badge { margin-left: 0; }
 .persona-bio-footer {
   margin-top: 14px;
   padding-top: 10px;
@@ -10923,3 +10959,8 @@ dialog.modal[data-morph-img] .ovx-hero-tagline { animation-delay: .18s !importan
 dialog.modal[data-morph-img] .ovx-meta { animation-delay: .24s !important; animation-duration: .45s !important; }
 dialog.modal[data-morph-img] .ovx-content .aux-tag { animation-delay: .25s !important; }
 dialog.modal[data-morph-img] .mini-pred-badge { animation-delay: .3s !important; }
+/* Buzzing now rail (reuses the Recently-viewed .rv card styles) */
+.buzz { min-height: 1px; }
+.buzz .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
+.buzz .buzz-watchers { display: inline-flex; align-items: center; gap: 4px; color: #f9d5e8; }
+.buzz .buzz-watchers svg { color: #f9a8d4; }

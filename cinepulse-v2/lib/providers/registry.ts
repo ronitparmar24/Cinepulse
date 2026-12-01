@@ -25,6 +25,7 @@ export const PROVIDERS = {
   streaming:  { dailyQuota: 100,    unit: 'requests', costPerCall: 1, ttlHours: 24 },
   fanart:     { dailyQuota: 500,    unit: 'requests', costPerCall: 1, ttlHours: 720 },
   anilist:    { dailyQuota: 5_000,  unit: 'requests', costPerCall: 1, ttlHours: 24 },
+  watchmode:  { dailyQuota: 80,     unit: 'requests', costPerCall: 1, ttlHours: 168 }, // free tier: 2,500/month
 } as const;
 
 export type ProviderName = keyof typeof PROVIDERS;
@@ -42,6 +43,7 @@ export const PROVIDER_ENV: Record<ProviderName, string[]> = {
   streaming: ['STREAMING_AVAIL_KEY'],
   fanart: ['FANART_API_KEY'],
   anilist: [],
+  watchmode: ['WATCHMODE_API_KEY'],
 };
 
 /**
@@ -60,6 +62,7 @@ export const PROVIDER_FALLBACKS: Record<ProviderName, string> = {
   streaming: 'Nightly batch only; over quota → last cached expiry dates → omit countdown',
   fanart: 'Cached artwork forever; fallback to TMDB /images logo → plain text title',
   anilist: 'Keyless GraphQL query; rate limit fallback to Jikan anime cache → null',
+  watchmode: 'One call per title (TMDB id lookup), 7d shared cache incl. empty results; over quota → stale → TMDB watch providers only',
 };
 
 export function isTrackedProvider(name: string): name is ProviderName {
@@ -86,6 +89,7 @@ export function ttlMsFor(name: ProviderName): number {
 }
 
 export function isProviderConfigured(name: ProviderName): boolean {
+  if (name === 'watchmode') return Boolean(process.env.WATCHMODE_API_KEY || process.env.WATCHMODE_KEY);
   if (name === 'streaming') {
     return Boolean(process.env.STREAMING_AVAIL_KEY || process.env.WATCHMODE_API_KEY || process.env.WATCHMODE_KEY);
   }

@@ -27,6 +27,7 @@ import {useReducedMotion} from './hooks/useReducedMotion';
 import { useAmbientColor } from './TitleOverview';
 import { TopTenRail } from './TopTenRail';
 import { RecentlyViewedRail } from './RecentlyViewedRail';
+import { BuzzingRail } from './BuzzingRail';
 import { SurpriseMe } from './SurpriseMe';
 import { WrappedTeaser } from './WrappedTeaser';
 import { useCardRemoval } from './motion/removal';
@@ -1687,10 +1688,18 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
  const [showTastePulse, setShowTastePulse] = useState<boolean>(false);
  const [showTrailers, setShowTrailers] = useState<boolean>(false);
  const [showAnticipated, setShowAnticipated] = useState<boolean>(false);
+ // The trailer / anticipated / streaming strips start collapsed; mounting them hidden fired three
+ // API requests (and ~15 cold provider calls) on every Home load. Mount each on first open, then keep it.
+ const [opened, setOpened] = useState<{ trailers: boolean; anticipated: boolean; leaving: boolean }>({ trailers: false, anticipated: false, leaving: false });
  const [showLeavingSoon, setShowLeavingSoon] = useState<boolean>(false);
  const [trailersCount, setTrailersCount] = useState<number | null>(null);
  const [anticipatedCount, setAnticipatedCount] = useState<number | null>(null);
  const [streamingSummary, setStreamingSummary] = useState<StreamingRadarSummary | null>(null);
+ useEffect(() => {
+  setOpened((o) => (o.trailers === (o.trailers || showTrailers) && o.anticipated === (o.anticipated || showAnticipated) && o.leaving === (o.leaving || showLeavingSoon))
+    ? o
+    : { trailers: o.trailers || showTrailers, anticipated: o.anticipated || showAnticipated, leaving: o.leaving || showLeavingSoon });
+ }, [showTrailers, showAnticipated, showLeavingSoon]);
 
  const handleToggleTastePulse = () => {
   setShowTastePulse(prev => !prev);
@@ -2143,7 +2152,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showTrailers}
     >
       <div className="trailers-section-animated-inner">
-        <TrendingTrailersStrip onOpen={openTitle} onClose={handleCloseTrailers} onCountLoaded={setTrailersCount} />
+        {(showTrailers || opened.trailers) && <TrendingTrailersStrip onOpen={openTitle} onClose={handleCloseTrailers} onCountLoaded={setTrailersCount} />}
       </div>
     </div>
   )}
@@ -2155,7 +2164,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showAnticipated}
     >
       <div className="trailers-section-animated-inner">
-        <MostAnticipatedStrip onOpen={openTitle} onClose={handleCloseAnticipated} onCountLoaded={setAnticipatedCount} />
+        {(showAnticipated || opened.anticipated) && <MostAnticipatedStrip onOpen={openTitle} onClose={handleCloseAnticipated} onCountLoaded={setAnticipatedCount} />}
       </div>
     </div>
   )}
@@ -2167,13 +2176,14 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showLeavingSoon}
     >
       <div className="trailers-section-animated-inner">
-        <LeavingSoonStrip onOpen={openTitle} onClose={handleCloseLeavingSoon} onCountLoaded={setStreamingSummary} />
+        {(showLeavingSoon || opened.leaving) && <LeavingSoonStrip onOpen={openTitle} onClose={handleCloseLeavingSoon} onCountLoaded={setStreamingSummary} />}
       </div>
     </div>
   )}
 
   {/* Top 10 rail (trending order) — only on the default Discover spotlight view */}
   {spotlight && <RecentlyViewedRail />}
+  {spotlight && config?.mode !== 'demo' && <BuzzingRail />}
   {spotlight && items.length >= 10 && <TopTenRail titles={items} />}
 
   {/* Track M2: Regional Cinema Spotlight */}

@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 26;
+export const CURRENT_SCHEMA_VERSION = 27;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -807,6 +807,15 @@ function migrate(d: DatabaseSync): void {
       d.exec('PRAGMA user_version = 26');
       version = 26;
     }
+    if (version < 27) {
+      // v27: demo crowd (lib/demoCrowd.ts). Sample members the admin can seed and remove; always
+      // labelled "Demo" in the UI, never able to sign in, and walled off from real-member stats,
+      // emails, the sitemap and the main leaderboard (see realUsersOnly below).
+      if (!hasColumn(d, 'users', 'is_demo')) d.exec('ALTER TABLE users ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0');
+      d.exec('CREATE INDEX IF NOT EXISTS idx_users_is_demo ON users(is_demo)');
+      d.exec('PRAGMA user_version = 27');
+      version = 27;
+    }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");
     }
@@ -1137,6 +1146,8 @@ async function ensureCommunitySeed(d: Queryable): Promise<void> {
         VALUES ('test_chat_val_user', 'public', 'public', 'public', 'public', 'public', 'public') ON CONFLICT DO NOTHING
       `));
     }
+    // It's a built-in sample account (it can't sign in), so it wears the same "Demo" label as the demo crowd.
+    (await d.run("UPDATE users SET is_demo = 1 WHERE id = 'test_chat_val_user' AND is_demo = 0"));
 
     // Ensure public activity events exist for feed parity
     const eventCount = Number(((await d.get('SELECT COUNT(*) as count FROM activity_events')) as any)?.count || 0);
@@ -1464,10 +1475,17 @@ export function clearMemoryCache(): void {
 }
 
 /**
- * Wall helper: Returns a SQL clause ensuring only real (non-seed) user records are matched.
- * Can be provided an optional table alias, e.g. realUsersOnly('u') -> "COALESCE(u.is_seed, 0) = 0".
+ * Wall helper: Returns a SQL clause ensuring only real member records are matched (no seed
+ * personas, AI critics or demo-crowd members). Takes an optional users-table alias, e.g.
+ * realUsersOnly('u') -> "(COALESCE(u.is_seed, 0) = 0 AND COALESCE(u.is_ai, 0) = 0 AND COALESCE(u.is_demo, 0) = 0)".
  */
 export function realUsersOnly(tableAlias?: string): string {
   const prefix = tableAlias ? `${tableAlias}.` : '';
-  return `(COALESCE(${prefix}is_seed, 0) = 0 AND COALESCE(${prefix}is_ai, 0) = 0)`;
+  return `(COALESCE(${prefix}is_seed, 0) = 0 AND COALESCE(${prefix}is_ai, 0) = 0 AND COALESCE(${prefix}is_demo, 0) = 0)`;
+}
+
+/** SQL predicate: the row is not a demo-crowd member (lib/demoCrowd.ts). */
+export function notDemo(tableAlias?: string): string {
+  const prefix = tableAlias ? `${tableAlias}.` : '';
+  return `COALESCE(${prefix}is_demo, 0) = 0`;
 }

@@ -1,4 +1,4 @@
-import { db, now, realUsersOnly } from '../db';
+import { db, now, realUsersOnly, notDemo } from '../db';
 
 export interface LeaderboardEntry {
   entityId: string;
@@ -12,6 +12,8 @@ export interface LeaderboardEntry {
   rank: number;
   isAi?: boolean;
   isSeed?: boolean;
+  /** Demo-crowd member; only listed on the separate "Demo members" board. */
+  isDemo?: boolean;
 }
 
 export interface YouVsEngineStats {
@@ -73,13 +75,16 @@ export function computeBrierScore(forecasts: Array<{ choice: string; confidence:
 export async function getLeaderboard(
   limit = 50,
   minCalls = 1,
-  options?: { realOnly?: boolean; crewOnly?: boolean }
+  options?: { realOnly?: boolean; crewOnly?: boolean; demoOnly?: boolean }
 ): Promise<LeaderboardEntry[]> {
   const d = db();
 
   let seedFilter = '';
   if (options?.crewOnly) {
     seedFilter = `AND (b.entity_type = 'engine' OR u.is_ai = 1)`;
+  } else if (options?.demoOnly) {
+    // Demo-crowd members get their own clearly labelled board and never rank on the main one.
+    seedFilter = `AND (b.entity_type = 'engine' OR COALESCE(u.is_demo, 0) = 1)`;
   } else {
     // If realOnly is explicitly passed or real users have scored predictions, drop seed personas
     const hasRealScoredUsers = options?.realOnly ?? (
@@ -93,12 +98,12 @@ export async function getLeaderboard(
 
     seedFilter = hasRealScoredUsers
       ? `AND (b.entity_type = 'engine' OR ${realUsersOnly('u')})`
-      : `AND (b.entity_type = 'engine' OR COALESCE(u.is_ai, 0) = 0)`;
+      : `AND (b.entity_type = 'engine' OR (COALESCE(u.is_ai, 0) = 0 AND ${notDemo('u')}))`;
   }
 
   const rows = (await d.all(`
     SELECT b.entity_id, b.entity_type, b.entity_name, b.avatar_url, b.brier_score, b.accuracy_rate, b.total_calls, b.correct_calls, b.rank,
-           COALESCE(u.is_ai, 0) as is_ai, COALESCE(u.is_seed, 0) as is_seed
+           COALESCE(u.is_ai, 0) as is_ai, COALESCE(u.is_seed, 0) as is_seed, COALESCE(u.is_demo, 0) as is_demo
     FROM brier_scores b
     LEFT JOIN users u ON u.id = b.entity_id
     WHERE (b.entity_type = 'engine' OR b.total_calls >= ?)
@@ -119,6 +124,7 @@ export async function getLeaderboard(
     rank: idx + 1,
     isAi: Boolean(r.is_ai),
     isSeed: Boolean(r.is_seed),
+    isDemo: Boolean(Number(r.is_demo)),
   }));
 }
 
@@ -182,8 +188,9 @@ export async function getYouVsEngine(userId: string | null): Promise<YouVsEngine
 export async function getCrowdVsEngine(options?: { realOnly?: boolean }): Promise<CrowdVsEngineStats> {
   const d = db();
   try {
-    const whereClause = options?.realOnly ? `WHERE ${realUsersOnly('u')}` : '';
-    const joinClause = options?.realOnly ? `JOIN users u ON u.id = f.user_id` : '';
+    // Demo-crowd calls never count towards the crowd, even when seed personas do.
+    const whereClause = options?.realOnly ? `WHERE ${realUsersOnly('u')}` : `WHERE ${notDemo('u')}`;
+    const joinClause = options?.realOnly ? `JOIN users u ON u.id = f.user_id` : `LEFT JOIN users u ON u.id = f.user_id`;
     const votesRow = (await d.get(`
       SELECT
         SUM(CASE WHEN f.choice = 'hit' THEN 1 ELSE 0 END) as hit_count,

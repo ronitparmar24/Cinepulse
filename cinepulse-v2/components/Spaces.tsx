@@ -132,7 +132,7 @@ export function Community(){
   }
   return()=>{active=false;};
  },[version]);
- const inFilter=(r:Review,key:CommunityFilter)=>key==='all'||key==='mine'&&r.userId===user?.id||key==='ai-crew'&&!!r.isAi||key==='humans'&&!r.isAi||key===r.kind;
+ const inFilter=(r:Review,key:CommunityFilter)=>key==='all'||key==='mine'&&r.userId===user?.id||key==='ai-crew'&&!!r.isAi||key==='humans'&&!r.isAi&&!r.isDemo||key===r.kind;
  const filterDefs:[CommunityFilter,string][]=[['all','All takes'],['humans','Humans'],['ai-crew','AI Pulse Crew'],['first-impression','First impressions'],['review','Reviews'],...(user?[['mine','My takes']] as [CommunityFilter,string][]:[])];
  const filterTabs=filterDefs.map(([id,label])=>({id,label,icon:id==='ai-crew'?Bot:undefined,count:reviews?reviews.filter(r=>inFilter(r,id)).length:undefined}));
  // Likes / comment counts come with the feed; only offer those sorts when the data carries them.
@@ -141,16 +141,17 @@ export function Community(){
  const activeSort:CommunitySort=canSortByEngagement?sort:'latest';
  const byDate=(a:Review,b:Review)=>b.createdAt.localeCompare(a.createdAt);
  const shown=reviews?.filter(r=>inFilter(r,filter)).sort((a,b)=>activeSort==='liked'?(b.likesCount??0)-(a.likesCount??0)||byDate(a,b):activeSort==='discussed'?(b.commentsCount??0)-(a.commentsCount??0)||byDate(a,b):byDate(a,b));
- const humans=reviews?.filter(r=>!r.isAi).length??0, crew=reviews?.filter(r=>r.isAi).length??0;
+ const humans=reviews?.filter(r=>!r.isAi&&!r.isDemo).length??0, crew=reviews?.filter(r=>r.isAi).length??0, demo=reviews?.filter(r=>r.isDemo).length??0;
  return <section className="section space-page cm-page">
  <PkHero icon={MessageCircle} tone="amber" kicker="Good films. Great conversations." title={<>For the love of <em>talking cinema.</em></>} sub="First impressions, thoughtful reviews, and simulated AI critic commentary side-by-side.">
   <div className="pk-stats">
    <span className="pk-stat"><MessageCircle size={14}/><b>{reviews?<CountUp value={reviews.length}/>:'—'}</b> {reviews?.length===1?'take':'takes'}</span>
    <span className="pk-stat"><Users size={14}/><b>{reviews?<CountUp value={humans}/>:'—'}</b> from humans</span>
    <span className="pk-stat"><Bot size={14}/><b>{reviews?<CountUp value={crew}/>:'—'}</b> from the AI crew</span>
+   {demo>0&&<span className="pk-stat" title="Sample members, labelled Demo, while CinePulse is just getting started"><Users size={14}/><b><CountUp value={demo}/></b> from demo members</span>}
   </div>
  </PkHero>
- <div className="community-guideline glass cm-guideline"><MessageCircle size={22}/><div><b>Keep it thoughtful. Keep the spoilers covered.</b><p>Open a title to write your take. Human cinephiles and simulated AI critic personas share takes openly.</p></div><span className="outline-pill guideline-ai-pill"><AiBadge /> DISCLOSED</span></div>
+ <div className="community-guideline glass cm-guideline"><MessageCircle size={22}/><div><b>Keep it thoughtful. Keep the spoilers covered.</b><p>Open a title to write your take. Human cinephiles and simulated AI critic personas share takes openly.{demo>0&&' Sample members are always marked Demo.'}</p></div><span className="outline-pill guideline-ai-pill"><AiBadge /> DISCLOSED</span></div>
  <div className="cm-toolbar">
   <PkTabs<CommunityFilter> label="Filter takes" tabs={filterTabs} value={filter} onChange={setFilter}/>
   <div className="cm-toolbar-row">
@@ -197,33 +198,91 @@ function MarketSkeleton({count=6}:{count?:number}){
  </div>)}</div>;
 }
 
+// Prediction requests from the cards: at most 4 in flight, each bounded by a timeout,
+// so 40 cards never stampede the API and a slow call can never leave a card loading forever.
+const PRED_CONCURRENCY = 4;
+const PRED_TIMEOUT_MS = 25_000;
+let predActive = 0;
+const predWaiting: Array<() => void> = [];
+async function queuedPrediction(id: string, signal: AbortSignal): Promise<Prediction> {
+ if (predActive >= PRED_CONCURRENCY) await new Promise<void>(resolve => predWaiting.push(resolve));
+ predActive++;
+ const timeout = new AbortController();
+ const timer = setTimeout(() => timeout.abort(), PRED_TIMEOUT_MS);
+ const onAbort = () => timeout.abort();
+ signal.addEventListener('abort', onAbort);
+ try {
+  const d = await api<{prediction:Prediction}>(`/prediction/${id}`,'GET',undefined,timeout.signal);
+  if (!d?.prediction) throw new Error('No prediction in the response.');
+  return d.prediction;
+ } catch (e) {
+  if (signal.aborted) throw e;
+  throw new Error(timeout.signal.aborted ? 'The forecast took too long to load.' : e instanceof Error ? e.message : 'The forecast could not be loaded.');
+ } finally {
+  clearTimeout(timer); signal.removeEventListener('abort', onAbort);
+  predActive--; predWaiting.shift()?.();
+ }
+}
+
+/** Card-sized money: "₹1,240 cr", "₹85 lakh", "$1.2B". */
+function regionMoney(v:number,currency:'INR'|'USD'){
+ if(currency==='INR'){
+  const cr=v/1e7;
+  if(cr>=1)return `₹${cr>=100?Math.round(cr).toLocaleString('en-IN'):cr.toFixed(1)} cr`;
+  return `₹${Math.max(1,Math.round(v/1e5))} lakh`;
+ }
+ return money(v);
+}
+
+const BUZZ_LABEL:Record<'rising'|'steady'|'quiet',{label:string;tone:string}>={rising:{label:'Rising',tone:'is-hit'},steady:{label:'Steady',tone:'is-none'},quiet:{label:'Quiet',tone:'is-flop'}};
+
+function DriverList({drivers}:{drivers:Prediction['drivers']}){
+ if(!drivers?.length)return null;
+ return <ul className="pk-drivers" aria-label="Why">{drivers.slice(0,4).map((d,i)=><li key={i} className={`is-${d.impact}`}>{d.impact==='positive'?<TrendingUp size={11} aria-hidden/>:d.impact==='negative'?<TrendingDown size={11} aria-hidden/>:<span className="pk-driver-dot" aria-hidden/>}<span>{d.label}</span></li>)}</ul>;
+}
+
+/** A cached card result is reusable only if it is from the current model (older ones lack drivers / buzz). */
+function usableCached(title:Title){
+ const entry=getCachedPrediction(title.id);
+ if(!entry)return null;
+ const p=entry.data as Prediction;
+ if(p?.modelVersion!=='cinepulse-heuristic-v2')return null;
+ return entry;
+}
+
 function PredictionRow({title,rank,now,onOpen}:{title:Title;rank:number;now:number;onOpen:()=>void}) {
-  const cachedEntry = getCachedPrediction(title.id);
-  // Series stopped getting box-office numbers; drop any cached series number from before.
-  const cachedPred = cachedEntry && title.mediaType==='tv' && (cachedEntry.data.hitProbability>0||cachedEntry.data.flopProbability>0) ? null : cachedEntry;
-  const [pred,setPred]=useState<Prediction|null>(cachedPred ? cachedPred.data : null);
+  const cachedEntry = usableCached(title);
+  const [pred,setPred]=useState<Prediction|null>(cachedEntry ? cachedEntry.data : null);
+  const [error,setError]=useState('');
+  const [attempt,setAttempt]=useState(0);
 
   useEffect(()=>{
-    if (cachedPred && !cachedPred.isExpired) {
-      return;
-    }
+    if (attempt===0 && cachedEntry && !cachedEntry.isExpired) return;
     const controller=new AbortController();
-    api<{prediction:Prediction}>(`/prediction/${title.id}`,'GET',undefined,controller.signal)
-      .then(d=>{
-        setPred(d.prediction);
-        setCachedPrediction(title.id, d.prediction);
-      }).catch(()=>{});
+    setError('');
+    queuedPrediction(title.id,controller.signal)
+      .then(p=>{ setPred(p); setCachedPrediction(title.id,p); })
+      .catch(e=>{
+        if(controller.signal.aborted)return;
+        // One quiet automatic retry, then show the error with a Retry button.
+        if(attempt===0){ setTimeout(()=>{ if(!controller.signal.aborted) setAttempt(1); },2500); return; }
+        setError(e instanceof Error?e.message:'The forecast could not be loaded.');
+      });
     return()=>controller.abort();
-  },[title.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[title.id,attempt]);
 
-  // 0 / 0 means the model abstained (not enough pre-release signal): say so instead of showing "0% FLOP".
-  const abstained = !!pred && pred.hitProbability===0 && pred.flopProbability===0;
+  const kind = pred?.kind ?? (pred && pred.hitProbability===0 && pred.flopProbability===0 ? 'abstain' : 'box-office');
   const hit = Math.max(0,Math.min(100,pred?.hitProbability ?? 0));
   const flop = Math.max(0,Math.min(100-hit,pred?.flopProbability ?? 0));
-  const isHit = hit >= 55;
+  // 45-54% is a toss-up, not a flop.
+  const verdict = hit >= 55 ? 'hit' : hit <= 45 ? 'flop' : 'toss';
+  const loading = !pred && !error;
+  const range = pred?.range;
 
   return (
-    <button type="button" className="pk-mkt pk-lift pk-rv ex-in" style={stagger((rank-1)%6)} onClick={onOpen} aria-label={`${title.title}: open AI prediction`}>
+    <div className="pk-mkt pk-lift pk-rv ex-in" style={stagger((rank-1)%6)} aria-busy={loading||undefined}>
+      <button type="button" className="pk-mkt-open" onClick={onOpen} aria-label={`${title.title}: open AI prediction`}/>
       <div className="pk-mkt-top">
         <span className="pk-mkt-poster">{title.poster&&<img src={title.poster} alt="" loading="lazy"/>}<span className="pk-mkt-rank">#{rank}</span></span>
         <div className="pk-mkt-info">
@@ -232,15 +291,29 @@ function PredictionRow({title,rank,now,onOpen}:{title:Title;rank:number;now:numb
         </div>
         <ArrowUpRight size={16} className="pk-mkt-arrow" aria-hidden/>
       </div>
-      {!pred ? (
+      {error && !pred ? (
+        <div className="pk-mkt-abstain is-error" role="status">
+          <b>Call unavailable right now</b>{error}
+          <button type="button" className="pk-mkt-retry" onClick={()=>{setError('');setAttempt(a=>a+1);}}><RotateCcw size={12} aria-hidden/> Retry</button>
+        </div>
+      ) : loading ? (
         <div className="pk-mkt-loading" aria-label="Loading prediction"><div className="ex-skel pk-skel-big"/><div className="ex-skel pk-skel-bar"/></div>
-      ) : abstained ? (
-        <div className="pk-mkt-abstain"><b>No call yet</b>Not enough pre-release signal for an honest estimate.</div>
+      ) : kind==='buzz' && pred?.buzz ? (
+        <>
+          <div className="pk-odds">
+            <div className="pk-odds-main"><span className="pk-num pk-buzz-level">{BUZZ_LABEL[pred.buzz.level].label}</span><small>buzz outlook</small></div>
+            <span className={`pk-verdict ${BUZZ_LABEL[pred.buzz.level].tone}`}><Activity size={13}/>HYPE</span>
+          </div>
+          <p className="pk-mkt-note">{pred.reason || 'No box-office call.'}</p>
+          <DriverList drivers={pred.drivers}/>
+        </>
+      ) : kind==='abstain' || !pred ? (
+        <div className="pk-mkt-abstain"><b>No call yet</b>{pred?.reason || pred?.missingInputs?.[0] || 'Not enough pre-release signal for an honest estimate.'}</div>
       ) : (
         <>
-          <div className={`pk-odds ${isHit?'is-hit':'is-flop'}`}>
+          <div className={`pk-odds ${verdict==='flop'?'is-flop':'is-hit'}`}>
             <div className="pk-odds-main"><CountUp value={hit} suffix="%"/><small>chance of a hit</small></div>
-            <span className={`pk-verdict ${isHit?'is-hit':'is-flop'}`}>{isHit?<TrendingUp size={13}/>:<TrendingDown size={13}/>}{isHit?'HIT':'FLOP'}</span>
+            <span className={`pk-verdict ${verdict==='hit'?'is-hit':verdict==='flop'?'is-flop':'is-none'}`}>{verdict==='hit'?<TrendingUp size={13}/>:verdict==='flop'?<TrendingDown size={13}/>:<Activity size={13}/>}{verdict==='hit'?'HIT':verdict==='flop'?'FLOP':'TOSS-UP'}</span>
           </div>
           <div>
             <span className="pk-split" role="img" aria-label={`Hit ${hit}%, flop ${flop}%`}>
@@ -249,14 +322,17 @@ function PredictionRow({title,rank,now,onOpen}:{title:Title;rank:number;now:numb
             </span>
             <span className="pk-split-legend" aria-hidden><span className="is-hit">Hit {hit}%</span>{hit+flop<100&&<span>Uncertain {100-hit-flop}%</span>}<span className="is-flop">Flop {flop}%</span></span>
           </div>
+          {range&&<p className="pk-mkt-range"><Zap size={11} aria-hidden/>Worldwide <b>{regionMoney(range.low,range.currency)} – {regionMoney(range.high,range.currency)}</b><span>mid {regionMoney(range.mid,range.currency)}</span></p>}
+          <DriverList drivers={pred.drivers}/>
         </>
       )}
       <div className="pk-mkt-chips">
-        {pred&&!abstained&&<ConfidenceChip confidence={pred.confidence}/>}
+        {pred&&kind!=='abstain'&&<ConfidenceChip confidence={pred.confidence}/>}
         <ClosesChip releaseDate={title.releaseDate} now={now}/>
-        {pred?.revenueEstimate?<span className="pk-chip is-mint"><Zap size={11} aria-hidden/>{money(pred.revenueEstimate)}</span>:null}
+        {pred?.locked&&<span className="pk-chip"><Lock size={11} aria-hidden/>Locked call</span>}
+        {!range&&pred?.revenueEstimate?<span className="pk-chip is-mint"><Zap size={11} aria-hidden/>{money(pred.revenueEstimate)}</span>:null}
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -390,7 +466,7 @@ export function PredictionHub(){
        <span className="eyebrow mint"><Brain size={13}/> AI REVENUE &amp; HIT PREDICTIONS</span>
        <span className="outline-pill">SOONEST CLOSE FIRST</span>
       </div>
-      <p className="pred-leader-note">Heuristic model predictions using genre, budget, TMDB signals, and release seasonality. Calls still open, listed by when they close (release day, UTC). <strong>Not a financial forecast.</strong></p>
+      <p className="pred-leader-note">Rule-based calls from TMDB metadata (genre, budget, studio, cast, franchise and director track record, release window) and public demand signals (trailer views, Trakt anticipation, press). Ranges are worldwide gross; series get a buzz outlook instead. Calls still open, listed by when they close (release day, UTC). <strong>Not a financial forecast.</strong></p>
       {openTitles&&openTitles.length?
        <div className="pk-markets">
         {openTitles.map((t,i)=><PredictionRow key={t.id} title={t} rank={i+1} now={now} onOpen={()=>openTitle(t.id,'pulse')}/>)}

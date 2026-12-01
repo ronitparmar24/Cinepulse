@@ -12,6 +12,7 @@ import { useApp } from './Context';
 import { ReportButton } from './ReportButton';
 import { getCachedFeed, setCachedFeed } from './catalogCache';
 import { AiBadge } from './AiBadge';
+import { DemoBadge } from './DemoBadge';
 import { timeAgo } from './ReviewThread';
 import { RingAvatar, SlidingTabs, stagger } from './SocialMotion';
 import './feed.css';
@@ -221,7 +222,7 @@ export function ActivityFeed() {
           <div>
             <span className="sxh-kicker"><Activity size={13} /> Activity</span>
             <h1 className="sxh-title">What your circle is <em>watching</em> &amp; predicting.</h1>
-            <p className="sxh-sub">Real activity from real members, strictly in the order it happened. No engagement-bait algorithms, no dwell-time ranking.</p>
+            <p className="sxh-sub">Real activity, strictly in the order it happened; sample members are always marked Demo. No engagement-bait algorithms, no dwell-time ranking.</p>
           </div>
           <div className="fd-promise" title="Every post appears strictly in the order it occurred.">
             <Sparkles size={15} aria-hidden="true" />
@@ -297,6 +298,7 @@ export function ActivityFeed() {
                         <div className="fd-name-row">
                           <a href={`/u/${event.user.username}`} className="fd-name">{name}</a>
                           {event.user.isAi && <AiBadge />}
+                          {event.user.isDemo && <DemoBadge />}
                           <span className="fd-handle">@{event.user.username}</span>
                         </div>
                         <div className="fd-action">{renderEventAction(event)}</div>
@@ -399,7 +401,7 @@ export function ActivityFeed() {
                       <RingAvatar name={s.displayName || s.username} src={s.avatarUrl} size={36} />
                       <span>
                         <b>{s.displayName || s.username}</b>
-                        <small>{s.sharedFilmsCount > 0 ? `${s.sharedFilmsCount} shared film${s.sharedFilmsCount === 1 ? '' : 's'}` : 'Active Cinephile'}</small>
+                        <small>{s.isDemo && <DemoBadge className="demo-badge-lead" />}{s.sharedFilmsCount > 0 ? `${s.sharedFilmsCount} shared film${s.sharedFilmsCount === 1 ? '' : 's'}` : 'Active Cinephile'}</small>
                       </span>
                     </a>
                     <button

@@ -17,6 +17,8 @@ import { handleSocial } from '../../../lib/api/routes/social';
 import { handleGroups } from '../../../lib/api/routes/groups';
 import { handleOps } from '../../../lib/api/routes/ops';
 import { handleEpisodes } from '../../../lib/api/routes/episodes';
+import { handleExtras } from '../../../lib/api/routes/extras';
+import '../../../lib/apiMetrics';
 import { applyCachePolicy } from '../../../lib/api/cachePolicy';
 
 export const dynamic = 'force-dynamic';
@@ -72,6 +74,7 @@ mount(handleSocial, [
 mount(handleGroups, ['movie-night', 'circles']);
 mount(handleOps, ['cron', 'admin', 'email']);
 mount(handleEpisodes, ['episodes']);
+mount(handleExtras, ['extras']);
 
 type Ctx = { params: Promise<{ path: string[] }> };
 

@@ -6,9 +6,10 @@ import { api } from './client';
 import { useApp } from './Context';
 import { getCachedLeaderboard, setCachedLeaderboard, formatCacheAge } from './catalogCache';
 import { AiBadge } from './AiBadge';
+import { DemoBadge } from './DemoBadge';
 import { CountUp, GrowBar, PkHero, PkTabs, stagger, useReveal } from './PredictKit';
 
-type BoardTab = 'humans' | 'crew';
+type BoardTab = 'humans' | 'crew' | 'demo';
 
 function Avatar({ entry }: { entry: LeaderboardEntry }) {
   const isEngine = entry.entityType === 'engine';
@@ -27,6 +28,7 @@ function Podium({ entries, meId }: { entries: LeaderboardEntry[]; meId?: string 
         <div key={place} className={`pk-pod p${place} ${entry.entityId === meId ? 'is-me' : ''}`}>
           <span className="pk-pod-avatar"><Avatar entry={entry} /><span className="pk-pod-medal" aria-hidden="true">{place}</span></span>
           <span className="pk-pod-name" title={entry.entityName}>{entry.entityName}{entry.entityId === meId && <span className="me-tag">YOU</span>}</span>
+          {entry.isDemo && <DemoBadge className="demo-badge-lead" />}
           <div className="pk-pod-block">
             <CountUp value={entry.brierScore} decimals={3} />
             <small>Brier · {entry.accuracyRate}% acc</small>
@@ -74,7 +76,7 @@ export function LeaderboardView() {
       return;
     }
     setLoading(true);
-    const endpoint = boardTab === 'crew' ? '/leaderboard?crew=1' : '/leaderboard';
+    const endpoint = boardTab === 'crew' ? '/leaderboard?crew=1' : boardTab === 'demo' ? '/leaderboard?demo=1' : '/leaderboard';
     api<{
       leaderboard: LeaderboardEntry[];
       youVsEngine: YouVsEngineStats;
@@ -202,7 +204,7 @@ export function LeaderboardView() {
             label="Leaderboard"
             value={boardTab}
             onChange={setBoardTab}
-            tabs={[{ id: 'humans', label: 'Human Forecasters', icon: Users }, { id: 'crew', label: 'AI Pulse Crew', icon: Bot }]}
+            tabs={[{ id: 'humans', label: 'Human Forecasters', icon: Users }, { id: 'crew', label: 'AI Pulse Crew', icon: Bot }, { id: 'demo', label: 'Demo members', icon: Users }]}
           />
           <span className="scoring-pill">Lower Brier = Superior Calibration</span>
         </div>
@@ -210,12 +212,14 @@ export function LeaderboardView() {
         <div className="table-header-wrap">
           <div className="table-title">
             <Award size={20} className="gold" />
-            <h2>{boardTab === 'crew' ? 'AI Pulse Crew Standings' : 'Universal Accuracy Standings'}</h2>
+            <h2>{boardTab === 'crew' ? 'AI Pulse Crew Standings' : boardTab === 'demo' ? 'Demo Member Standings' : 'Universal Accuracy Standings'}</h2>
           </div>
           <p className="muted" style={{ fontSize: '12px', margin: 0 }}>
             {boardTab === 'crew'
               ? 'AI critic personas compete on their own leaderboard. Opinions are simulated; excluded from human totals.'
-              : 'Real human cinephile forecasters ranked by quadratic accuracy.'}
+              : boardTab === 'demo'
+                ? 'Sample members, labelled Demo, while CinePulse is just getting started. Never ranked on the main board.'
+                : 'Real human cinephile forecasters ranked by quadratic accuracy.'}
           </p>
         </div>
 
@@ -256,6 +260,7 @@ export function LeaderboardView() {
                         <div>
                           <strong>{entry.entityName}</strong>
                           {entry.isAi && <AiBadge />}
+                          {entry.isDemo && <DemoBadge />}
                           {isEngine && <span className="engine-tag">OFFICIAL ENGINE</span>}
                           {isMe && <span className="me-tag">YOU</span>}
                         </div>

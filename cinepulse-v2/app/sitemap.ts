@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const publicUsers = (await d.all(`
       SELECT username
       FROM users
-      WHERE username IS NOT NULL AND profile_visibility = 'public'
+      WHERE username IS NOT NULL AND profile_visibility = 'public' AND COALESCE(is_demo, 0) = 0
       LIMIT 100
     `)) as { username: string }[];
 

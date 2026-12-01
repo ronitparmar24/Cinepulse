@@ -290,10 +290,15 @@ export function predict(title: Title): Prediction {
 
 // ─── Cache Helpers ────────────────────────────────────────────────────────────
 
-import { db, now } from './db';
-import { scoreTitleV3 } from './prediction/model';
+import { catalogRegion } from './catalog';
+import { cacheGet, cacheSet, db, now } from './db';
+import { isReleased } from './eligibility';
+import { forecastTitle, HEURISTIC_MODEL_VERSION, type HeuristicForecast } from './prediction/heuristic';
+import { fxRateFor, gatherSignals, regionCurrency } from './prediction/signals';
 
 const PREDICTION_TTL_MS = 60 * 60 * 1000; // 1 hour
+const LOCK_TTL_MS = 400 * 24 * 60 * 60 * 1000;
+const LOG_EVERY_MS = 20 * 60 * 60 * 1000;
 
 export async function getCachedPrediction(titleId: string): Promise<Prediction | null> {
   try {
@@ -317,52 +322,115 @@ export async function setCachedPrediction(titleId: string, prediction: Predictio
   } catch { /* non-fatal: caching is best-effort */ }
 }
 
-export async function getPrediction(titleId: string, title: Title): Promise<Prediction> {
-  const cached = (await getCachedPrediction(titleId));
-  // Ignore series numbers cached before series started abstaining.
-  const staleSeriesCall = cached && title.mediaType === 'tv' && (cached.hitProbability > 0 || cached.flopProbability > 0);
-  if (cached && !staleSeriesCall) return cached;
+const BOX_OFFICE_DISCLAIMER = 'Rule-based estimate from TMDB metadata and public demand signals (trailer views, Trakt, press). Not a financial forecast or trained ML output. No outcome has been adjudicated.';
+const BUZZ_DISCLAIMER = 'Buzz outlook from public interest signals. No box-office call. Not a financial forecast.';
 
-  try {
-    const v3 = await scoreTitleV3(title);
-    const baseline = predict(title);
-
-    // Map factors from explanation waterfall + baseline
-    const factors: PredictionFactor[] = v3.explanation.waterfall
-      .filter(w => w.name !== 'Historical Baseline')
-      .map(w => ({
-        label: `${w.name}: ${w.deltaUsd >= 0 ? '+' : ''}$${(w.deltaUsd / 1e6).toFixed(0)}M`,
-        impact: w.impact,
-        detail: w.explanation,
-      }));
-
-    const enriched: Prediction = {
-      revenueEstimate: v3.p50RevenueUsd,
-      revenueRange: v3.p10RevenueUsd && v3.p90RevenueUsd ? [v3.p10RevenueUsd, v3.p90RevenueUsd] : baseline.revenueRange,
-      p10RevenueUsd: v3.p10RevenueUsd,
-      p50RevenueUsd: v3.p50RevenueUsd,
-      p90RevenueUsd: v3.p90RevenueUsd,
-      hitProbability: v3.hitProbability,
-      flopProbability: v3.flopProbability,
-      brierScoreExpected: v3.brierScoreExpected,
-      confidence: v3.confidence,
-      factors: factors.length > 0 ? factors : baseline.factors,
-      explanation: v3.explanation,
-      features: v3.features as any,
-      status: v3.status,
-      missingInputs: v3.missingInputs,
-      modelVersion: 'cinepulse-ml-v3',
-      disclaimer: v3.disclaimer,
-      computedAt: v3.computedAt,
-    };
-
-    (await setCachedPrediction(titleId, enriched));
-    return enriched;
-  } catch (err) {
-    console.warn('[PREDICTION] ML v3 scoring fallback to heuristic:', err);
-    const result = predict(title);
-    (await setCachedPrediction(titleId, result));
-    return result;
+/** Maps the heuristic forecaster's output onto the public Prediction shape. */
+export function toPrediction(f: HeuristicForecast, computedAt: string, sources: string[] = []): Prediction {
+  const rev = f.kind === 'box-office' ? f.revenueUsd : null;
+  let explanation: Prediction['explanation'];
+  if (rev && f.model) {
+    const baseUsd = Math.round(Math.pow(10, f.model.baseLog10));
+    let running = baseUsd;
+    let runningLog = f.model.baseLog10;
+    const waterfall: NonNullable<Prediction['explanation']>['waterfall'] = [{
+      name: 'Historical Baseline', deltaUsd: baseUsd, cumulativeUsd: baseUsd, impact: 'neutral',
+      explanation: `Blend of ${f.model.anchors.map((a) => `${a.name} (${Math.round(a.weight * 100)}%)`).join(', ')}.`,
+    }];
+    for (const c of f.model.contributions) {
+      runningLog += c.log10;
+      const next = Math.round(Math.pow(10, runningLog));
+      waterfall.push({
+        name: c.name, deltaUsd: next - running, cumulativeUsd: next,
+        impact: c.log10 > 0 ? 'positive' : c.log10 < 0 ? 'negative' : 'neutral',
+        explanation: `${c.name} shifts the estimate by ${c.log10 >= 0 ? '+' : ''}${c.log10.toFixed(2)} log10.`,
+      });
+      running = next;
+    }
+    explanation = { baseUsd, finalP50Usd: rev.mid, waterfall, topDrivers: f.drivers.map((d) => d.label) };
   }
+  return {
+    kind: f.kind,
+    revenueEstimate: rev ? rev.mid : null,
+    revenueRange: rev ? [rev.low, rev.high] : null,
+    p10RevenueUsd: rev ? rev.low : null,
+    p50RevenueUsd: rev ? rev.mid : null,
+    p90RevenueUsd: rev ? rev.high : null,
+    hitProbability: f.hitProbability,
+    flopProbability: f.flopProbability,
+    brierScoreExpected: rev ? Number(((f.hitProbability / 100) * (1 - f.hitProbability / 100)).toFixed(3)) : undefined,
+    confidence: f.kind === 'abstain' ? 'very-low' : f.confidence,
+    factors: f.factors.length ? f.factors : f.drivers,
+    drivers: f.drivers,
+    range: f.range,
+    buzz: f.buzz,
+    reason: f.abstainReason,
+    explanation,
+    status: rev ? 'ok' : 'insufficient-evidence',
+    missingInputs: f.kind === 'box-office' ? f.signalsMissing : [f.abstainReason || 'insufficient evidence'],
+    signalsUsed: f.signalsUsed,
+    sources,
+    modelVersion: HEURISTIC_MODEL_VERSION,
+    disclaimer: f.kind === 'box-office' ? BOX_OFFICE_DISCLAIMER : f.kind === 'buzz' ? BUZZ_DISCLAIMER : 'Prediction withheld: no popularity or genre data yet. Not a financial forecast.',
+    computedAt,
+  };
 }
 
+const lockKey = (titleId: string) => `prediction:locked:${titleId}`;
+
+/**
+ * Records a pre-release box-office call in predictions_log (what receipts are resolved
+ * against), at most once every 20h per title.
+ */
+async function logCall(title: Title, p: Prediction): Promise<void> {
+  try {
+    const d = db();
+    const last = (await d.get('SELECT created_at FROM predictions_log WHERE title_id = ? ORDER BY created_at DESC LIMIT 1', title.id)) as { created_at: string } | undefined;
+    if (last && Date.now() - Date.parse(last.created_at) < LOG_EVERY_MS) return;
+    (await d.run(`INSERT INTO predictions_log (
+        id, title_id, title_name, model_version,
+        predicted_revenue_p10, predicted_revenue_p50, predicted_revenue_p90,
+        hit_probability, confidence, features_json, explanation_json, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+      `pred_${title.id}_${Date.now()}`, title.id, title.title, p.modelVersion,
+      p.p10RevenueUsd ?? null, p.p50RevenueUsd ?? null, p.p90RevenueUsd ?? null,
+      p.hitProbability, p.confidence,
+      JSON.stringify({ signalsUsed: p.signalsUsed, sources: p.sources, drivers: p.drivers }),
+      JSON.stringify(p.explanation ?? null), now()));
+  } catch { /* log write skipped if table not yet migrated */ }
+}
+
+/**
+ * The model's call for a title.
+ *
+ * - Computed lazily per title from cached signals (lib/prediction/signals.ts), cached 1h.
+ * - Locks on release day: before release every fresh call is saved as the title's
+ *   locked call; from release day on, that frozen call is served (marked `locked`).
+ * - Pre-release box-office calls are logged to predictions_log for receipts.
+ * - Never throws: if signal gathering fails, falls back to the v1 rule-based estimate.
+ */
+export async function getPrediction(titleId: string, title: Title): Promise<Prediction> {
+  const released = isReleased(title.releaseDate);
+  if (released) {
+    const locked = await cacheGet<Prediction>(lockKey(titleId)).catch(() => null);
+    if (locked) return { ...locked, locked: true };
+  }
+  const cached = await getCachedPrediction(titleId);
+  if (cached && cached.modelVersion === HEURISTIC_MODEL_VERSION) return cached;
+
+  try {
+    const nowMs = Date.now();
+    const currency = regionCurrency(catalogRegion());
+    const [{ signals, sources }, fxRate] = await Promise.all([gatherSignals(title, nowMs), fxRateFor(currency)]);
+    const prediction = toPrediction(forecastTitle(signals, { nowMs, currency, fxRate }), new Date(nowMs).toISOString(), sources);
+    await setCachedPrediction(titleId, prediction);
+    if (!released && title.releaseDate) {
+      await cacheSet(lockKey(titleId), prediction, LOCK_TTL_MS).catch(() => {});
+      if (prediction.kind === 'box-office') await logCall(title, prediction);
+    }
+    return prediction;
+  } catch (err) {
+    console.warn('[PREDICTION] heuristic v2 failed, using v1 fallback:', err instanceof Error ? err.message : err);
+    return predict(title);
+  }
+}

@@ -9,6 +9,7 @@ import { useApp } from './Context';
 import type { TrendingFilm, TrendingReview, TrendingList, RisingUser, Title, CatalogResponse } from '@/lib/types';
 import { FeedbackControls } from './FeedbackControls';
 import { ReviewSocial } from './ReviewThread';
+import { DemoBadge } from './DemoBadge';
 import { starText } from '@/lib/rating';
 import { useCardRemoval } from './motion/removal';
 import './explore.css';
@@ -138,7 +139,7 @@ function ReviewCard({ review, onOpen, index = 0 }: { review: TrendingReview; onO
             <AvatarPhoto src={review.author.avatarUrl} name={author} />
           </a>
           <div className="explore-review-who">
-            <p className="explore-author-name">{author}</p>
+            <p className="explore-author-name">{author}{review.author.isDemo && <DemoBadge />}</p>
             <button type="button" className="explore-review-title-name" onClick={() => onOpen?.(review.titleId)}>{review.titleName}</button>
           </div>
           {review.rating !== null && <span className="explore-review-score" aria-label={`Rated ${review.rating} out of 5`}>{starText(review.rating)}</span>}
@@ -286,7 +287,7 @@ function PeopleCard({ person: p, onProfile, index = 0 }: { person: RisingUser; o
       </div>
       <div className="explore-people-info">
         <p className="explore-people-name">{displayName}</p>
-        <p className="explore-people-username muted">@{p.username}</p>
+        <p className="explore-people-username muted">{p.isDemo && <DemoBadge className="demo-badge-lead" />}@{p.username}</p>
         {p.bio && <p className="explore-people-bio muted">{p.bio.slice(0, 60)}{p.bio.length > 60 ? '…' : ''}</p>}
         <div className="explore-people-stats">
           <span><strong>{p.followerCount}</strong> {p.followerCount === 1 ? 'follower' : 'followers'}</span>

@@ -81,8 +81,27 @@ export async function tryReserve(provider: string, cost = 1): Promise<boolean> {
   return true;
 }
 
+/**
+ * Cache hits are the hot path (every cached provider read), so they are counted in memory and
+ * written in one upsert per provider every 25 hits / 15 s, or before health is read — instead
+ * of one database write per hit. Losing a few buffered hits on shutdown only skews a statistic.
+ */
+const pendingHits = new Map<string, number>();
+let pendingTotal = 0;
+let lastFlush = Date.now();
+export async function flushCacheHits(): Promise<void> {
+  if (pendingTotal === 0) return;
+  const entries = [...pendingHits.entries()];
+  pendingHits.clear();
+  pendingTotal = 0;
+  lastFlush = Date.now();
+  await Promise.all(entries.map(([provider, n]) => bump(provider, { cache_hits: n })));
+}
+
 export async function recordCacheHit(provider: string): Promise<void> {
-  (await bump(provider, { cache_hits: 1 }));
+  pendingHits.set(provider, (pendingHits.get(provider) ?? 0) + 1);
+  pendingTotal += 1;
+  if (pendingTotal >= 25 || Date.now() - lastFlush > 15_000) await flushCacheHits();
 }
 
 export async function recordError(provider: string, message: string): Promise<void> {
@@ -121,6 +140,7 @@ function last24hWindow(): { date: string; hour: number } {
 }
 
 async function healthFor(provider: string): Promise<ProviderHealth> {
+  await flushCacheHits();
   const tracked = provider in PROVIDERS;
   const quota = dailyQuotaFor(provider);
   const used = (await getUsageToday(provider));
@@ -172,6 +192,7 @@ async function healthFor(provider: string): Promise<ProviderHealth> {
  * has recorded traffic in the last 24h (wikipedia, reddit, tmdb, …).
  */
 export async function getProviderHealth(): Promise<{ generatedAt: string; providers: ProviderHealth[]; otherProviders: ProviderHealth[] }> {
+  await flushCacheHits();
   const registry = Object.keys(PROVIDERS);
   let others: string[] = [];
   try {

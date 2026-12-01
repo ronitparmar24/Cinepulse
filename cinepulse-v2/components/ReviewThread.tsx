@@ -9,6 +9,7 @@ import { CornerDownRight, Heart, LoaderCircle, MessageCircle, Send, Trash2, X } 
 import { api } from './client';
 import { useApp } from './Context';
 import { AiBadge } from './AiBadge';
+import { DemoBadge } from './DemoBadge';
 import { ReportButton } from './ReportButton';
 import type { CommentRecord } from '@/lib/types';
 import './review-thread.css';
@@ -204,6 +205,7 @@ export function ReviewThread({ reviewId, authorName, onCountChange }: { reviewId
               <div className="rt-who">
                 {username ? <a href={`/u/${encodeURIComponent(username)}`}>{name}</a> : <b>{name}</b>}
                 {c.user?.isAi && <AiBadge />}
+                {c.user?.isDemo && <DemoBadge />}
                 <time dateTime={c.createdAt} title={new Date(c.createdAt).toLocaleString('en-IN')}>{timeAgo(c.createdAt)}</time>
               </div>
             )}

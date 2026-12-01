@@ -165,7 +165,7 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
       if (num) {
         try {
           const { getWatchmodeDirectSources } = await import('../../fetchers/watchmode');
-          directSources = await getWatchmodeDirectSources(num, mediaType === 'tv' ? 'tv' : 'movie');
+          directSources = await getWatchmodeDirectSources(num, mediaType === 'tv' ? 'tv' : 'movie', providers.region);
         } catch {
           directSources = [];
         }

@@ -227,7 +227,9 @@ export default function Cinepulse({
     const update = () => {
       frame = 0;
       const y = window.scrollY;
-      setScrolled((was) => (was ? y > 8 : y > 24));
+      // The bar is transparent at the very top, so the glass must arrive before content can slide
+      // under it: switch almost immediately, with a little hysteresis against flicker.
+      setScrolled((was) => (was ? y > 2 : y > 6));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);

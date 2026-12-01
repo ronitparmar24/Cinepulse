@@ -31,8 +31,8 @@ test('Track S: isAi() and SQL wall helpers enforce hard disclosure boundaries', 
 
   assert.equal(aiCrewOnly(), 'COALESCE(is_ai, 0) = 1');
   assert.equal(aiCrewOnly('u'), 'COALESCE(u.is_ai, 0) = 1');
-  assert.equal(realUsersOnly(), '(COALESCE(is_seed, 0) = 0 AND COALESCE(is_ai, 0) = 0)');
-  assert.equal(realUsersOnly('u'), '(COALESCE(u.is_seed, 0) = 0 AND COALESCE(u.is_ai, 0) = 0)');
+  assert.equal(realUsersOnly(), '(COALESCE(is_seed, 0) = 0 AND COALESCE(is_ai, 0) = 0 AND COALESCE(is_demo, 0) = 0)');
+  assert.equal(realUsersOnly('u'), '(COALESCE(u.is_seed, 0) = 0 AND COALESCE(u.is_ai, 0) = 0 AND COALESCE(u.is_demo, 0) = 0)');
 });
 
 test('Track S: Public stats queries preserve realUsersOnly or explicit is_ai wall', () => {

@@ -98,7 +98,7 @@ export async function getTrendingReviews(limit = 20, viewerId: string | null = n
   const rows = (await d.all(`
     SELECT
       r.id AS review_id, r.user_id, r.title_id, r.title_name, r.body, r.rating, r.spoiler, r.created_at,
-      u.username, u.display_name, u.name, u.avatar_url,
+      u.username, u.display_name, u.name, u.avatar_url, COALESCE(u.is_demo, 0) AS is_demo,
       (SELECT COUNT(*) FROM likes lk WHERE lk.target_type = 'review' AND lk.target_id = r.id) AS likes_count,
       (SELECT COUNT(*) FROM comments c WHERE c.target_type = 'review' AND c.target_id = r.id AND c.deleted_at IS NULL AND c.hidden_at IS NULL) AS comments_count,
       (SELECT title_json FROM library lb WHERE lb.title_id = r.title_id AND lb.title_json IS NOT NULL LIMIT 1) AS title_json
@@ -138,6 +138,7 @@ export async function getTrendingReviews(limit = 20, viewerId: string | null = n
         username: r.username,
         displayName: r.display_name || r.name,
         avatarUrl: r.avatar_url,
+        isDemo: Boolean(Number(r.is_demo)),
       },
       likesCount: likes,
       commentsCount: comments,
@@ -223,7 +224,7 @@ export async function getRisingUsers(limit = 50, viewerId: string | null = null)
   const rows = (await d.all(`
     SELECT
       u.id,
-      u.username, u.email, u.is_ai,
+      u.username, u.email, u.is_ai, COALESCE(u.is_demo, 0) AS is_demo,
       COALESCE(NULLIF(u.display_name, ''), u.name, 'Cinephile') AS display_name,
       u.name, u.avatar_url, u.bio,
       COUNT(f.follower_id) AS follower_growth,
@@ -238,7 +239,7 @@ export async function getRisingUsers(limit = 50, viewerId: string | null = null)
     LIMIT ?
   `, cutoff, viewerId ?? '', 2000)) as any[]; // test accounts are filtered out below, so look past them
 
-  const people = rows.filter((r) => r.is_ai || !isDummyOrTestEmail(String(r.email || ''))).slice(0, Math.max(1, Math.min(Number(limit) || 50, 100)));
+  const people = rows.filter((r) => r.is_ai || Number(r.is_demo) === 1 || !isDummyOrTestEmail(String(r.email || ''))).slice(0, Math.max(1, Math.min(Number(limit) || 50, 100)));
   return (await Promise.all(people.map(async (r) => {
     let isFollowing = false;
     if (viewerId) {
@@ -259,6 +260,7 @@ export async function getRisingUsers(limit = 50, viewerId: string | null = null)
       followerGrowth: Number(r.follower_growth || 0),
       tasteMatch: null,
       isFollowing,
+      isDemo: Boolean(Number(r.is_demo)),
     };
   })));
 }
@@ -358,7 +360,7 @@ export async function searchSocial(
 
   if (type === 'users' || type === 'all') {
     const rows = (await d.all(`
-      SELECT u.id, u.username, u.display_name, u.name, u.avatar_url, u.bio, u.profile_visibility,
+      SELECT u.id, u.username, u.display_name, u.name, u.avatar_url, u.bio, u.profile_visibility, COALESCE(u.is_demo, 0) AS is_demo,
              COUNT(DISTINCT f.follower_id) as follower_count
       FROM users u
       LEFT JOIN follows f ON f.followee_id = u.id AND f.status = 'accepted'
@@ -383,6 +385,7 @@ export async function searchSocial(
         bio: r.bio,
         followerCount: Number(r.follower_count || 0),
         isFollowing,
+        isDemo: Boolean(Number(r.is_demo)),
       });
     }
   }

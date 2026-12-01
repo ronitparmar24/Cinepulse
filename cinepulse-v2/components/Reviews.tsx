@@ -11,6 +11,7 @@ import {api} from './client';
 import {useApp} from './Context';
 import {Empty,ErrorBox,Loading} from './UI';
 import {AiBadge} from './AiBadge';
+import {DemoBadge} from './DemoBadge';
 import {ReviewSocial,timeAgo} from './ReviewThread';
 import {RingAvatar} from './SocialMotion';
 import './review-card.css';
@@ -29,7 +30,7 @@ export function ReviewCard({review,onDelete,showTitle=true,autoShare=false,onSha
   <div className="review-head rc-head">
    {review.username?<a href={`/u/${review.username}`} className="rc-avatar-link" aria-label={`${review.name}’s profile`}>{avatar}</a>:avatar}
    <div className="rc-who">
-    <b>{review.username?<a href={`/u/${review.username}`} className="rc-name">{review.name}</a>:review.name}{review.isAi && <AiBadge />}</b>
+    <b>{review.username?<a href={`/u/${review.username}`} className="rc-name">{review.name}</a>:review.name}{review.isAi && <AiBadge />}{review.isDemo && <DemoBadge />}</b>
     <small>{review.kind==='first-impression'?'First impression':'Review'} · <time dateTime={review.createdAt} title={when.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}>{timeAgo(review.createdAt)}</time></small>
    </div>
    {rating!==null&&rating>0&&<span className="review-stars rc-stars" aria-label={`Rated ${ratingLabel(rating)} out of 5`}><span className="rc-stars-on" aria-hidden="true">{starText(rating)}</span><span className="rc-stars-off" aria-hidden="true">{'★'.repeat(Math.max(0,5-Math.ceil(rating)))}</span></span>}

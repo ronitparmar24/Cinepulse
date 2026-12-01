@@ -168,7 +168,8 @@ export async function getUserByUsername(username: string): Promise<any | null> {
   const trimmed = username.trim();
   const select = `
     SELECT id, name, email, username, display_name, bio, avatar_url, banner_url,
-           profile_visibility, is_verified, favorite_title_ids, region, show_prediction_summary, created_at
+           profile_visibility, is_verified, favorite_title_ids, region, show_prediction_summary, created_at,
+           is_seed, is_ai, is_demo, ai_persona_id
     FROM users`;
   const direct = (await d.get(`${select} WHERE (LOWER(username) = LOWER(?)) OR (id = ?)`, trimmed, trimmed));
   if (direct) return direct;
@@ -185,7 +186,7 @@ export async function getUserById(id: string): Promise<any | null> {
   const trimmed = id.trim();
   return (await d.get(`
     SELECT id, name, email, username, display_name, bio, avatar_url, banner_url,
-           profile_visibility, is_verified, favorite_title_ids, region, is_seed, is_ai, ai_persona_id,
+           profile_visibility, is_verified, favorite_title_ids, region, is_seed, is_ai, is_demo, ai_persona_id,
            show_prediction_summary, created_at
     FROM users
     WHERE (id = ?) OR (LOWER(username) = LOWER(?))
@@ -598,7 +599,8 @@ export async function computeUserPredictionMetrics(userId: string): Promise<{
     // In our catalog system, release_date in past means film has concluded initial run
     // Let's inspect library rating or review rating as community signal
     const avgScoreRow = (await d.get(`
-      SELECT AVG(rating) as avg_rating FROM library WHERE title_id = ? AND rating IS NOT NULL
+      SELECT AVG(rating) as avg_rating FROM library
+      WHERE title_id = ? AND rating IS NOT NULL AND user_id NOT IN (SELECT id FROM users WHERE is_demo = 1)
     `, f.title_id)) as { avg_rating?: number | null };
 
     // Default heuristic for outcome resolution if community has ratings
@@ -882,6 +884,7 @@ export async function getPublicProfile(
     isVerified: Boolean(user.is_verified),
     isSeed: Boolean(user.is_seed),
     isAi: Boolean(user.is_ai),
+    isDemo: Boolean(Number(user.is_demo)),
     aiPersonaId: user.ai_persona_id || undefined,
     createdAt: user.created_at,
     followerCount,

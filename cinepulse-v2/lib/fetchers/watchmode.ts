@@ -1,4 +1,4 @@
-import { cacheGet, cacheSet } from '../db';
+import { cached, fetchJson } from '../apiCache';
 import { logMissingKeyOnce } from './base';
 
 export interface WatchmodeDirectSource {
@@ -11,69 +11,76 @@ export interface WatchmodeDirectSource {
   price?: number | null;
 }
 
+interface RawSource {
+  source_id?: number;
+  name?: string;
+  type?: string;
+  region?: string;
+  web_url?: string;
+  format?: string | null;
+  price?: number | null;
+}
+
+/** Keeps verified web links, one per service + offer type (+ region). Exported for tests. */
+export function mapWatchmodeSources(raw: unknown): WatchmodeDirectSource[] {
+  if (!Array.isArray(raw)) return [];
+  const out: WatchmodeDirectSource[] = [];
+  const seen = new Set<string>();
+  for (const s of raw as RawSource[]) {
+    if (!s?.web_url || typeof s.web_url !== 'string' || !/^https:\/\//.test(s.web_url)) continue;
+    if (!s.name || !['sub', 'rent', 'buy', 'free'].includes(String(s.type))) continue;
+    const region = typeof s.region === 'string' && s.region ? s.region.toUpperCase() : 'US';
+    const key = `${s.name}-${s.type}-${region}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      sourceId: Number(s.source_id) || 0,
+      name: s.name,
+      type: s.type as WatchmodeDirectSource['type'],
+      region,
+      webUrl: s.web_url,
+      format: s.format || null,
+      price: typeof s.price === 'number' ? s.price : null,
+    });
+  }
+  return out;
+}
+
 /**
- * Fetch direct watch links for a title using Watchmode API.
- * Caches 7 days in SQLite to stay well below the 2,500 req/month quota.
+ * Direct watch links for a TMDB title from Watchmode.
+ *
+ * One request per title: Watchmode accepts TMDB ids as `movie-123` / `tv-123`, so the old
+ * search → sources pair (2 calls) is gone. The all-region list is cached 7 days in the shared
+ * cache (Upstash / DB), empty answers too, behind the `watchmode` daily quota (free tier is
+ * 2,500/month) and a 3.5 s timeout. Pass `region` to keep only that country's links.
  */
 export async function getWatchmodeDirectSources(
   numericTmdbId: number | string,
-  mediaType: 'movie' | 'tv' = 'movie'
+  mediaType: 'movie' | 'tv' = 'movie',
+  region?: string,
 ): Promise<WatchmodeDirectSource[]> {
   const apiKey = process.env.WATCHMODE_API_KEY || process.env.WATCHMODE_KEY;
   if (!apiKey) {
     logMissingKeyOnce('watchmode', 'WATCHMODE_API_KEY');
     return [];
   }
+  const id = Number(numericTmdbId);
+  if (!Number.isInteger(id) || id <= 0) return [];
 
-  const cacheKey = `watchmode:sources:${mediaType}:${numericTmdbId}`;
-  const cached = (await cacheGet<WatchmodeDirectSource[]>(cacheKey));
-  if (cached) return cached;
-
-  try {
-    const searchField = mediaType === 'tv' ? 'tmdb_tv_id' : 'tmdb_movie_id';
-    const searchUrl = `https://api.watchmode.com/v1/search/?apiKey=${apiKey}&search_field=${searchField}&search_value=${numericTmdbId}`;
-
-    const searchRes = await fetch(searchUrl, { signal: AbortSignal.timeout(6000) });
-    if (!searchRes.ok) return [];
-    const searchData = await searchRes.json();
-
-    const titleResult = searchData?.title_results?.[0];
-    if (!titleResult?.id) return [];
-
-    const watchmodeId = titleResult.id;
-    const sourcesUrl = `https://api.watchmode.com/v1/title/${watchmodeId}/sources/?apiKey=${apiKey}`;
-
-    const sourcesRes = await fetch(sourcesUrl, { signal: AbortSignal.timeout(6000) });
-    if (!sourcesRes.ok) return [];
-    const rawSources = await sourcesRes.json();
-
-    if (!Array.isArray(rawSources)) return [];
-
-    // Deduplicate and filter down to verified web URLs
-    const directSources: WatchmodeDirectSource[] = [];
-    const seen = new Set<string>();
-
-    for (const s of rawSources) {
-      if (!s.web_url || typeof s.web_url !== 'string' || !s.web_url.startsWith('http')) continue;
-      const key = `${s.name}-${s.type}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      directSources.push({
-        sourceId: s.source_id,
-        name: s.name,
-        type: s.type,
-        region: s.region || 'IN',
-        webUrl: s.web_url,
-        format: s.format || null,
-        price: typeof s.price === 'number' ? s.price : null,
-      });
-    }
-
-    // Cache 7 days (604,800,000 ms)
-    (await cacheSet(cacheKey, directSources, 7 * 24 * 60 * 60 * 1000));
-    return directSources;
-  } catch {
-    return [];
-  }
+  const all = await cached<WatchmodeDirectSource[]>(
+    {
+      key: `watchmode:sources:v2:${mediaType}-${id}`,
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      negativeTtlMs: 24 * 60 * 60 * 1000,
+      timeoutMs: 3500,
+      fallback: [],
+      provider: 'watchmode',
+    },
+    async (signal) => mapWatchmodeSources(
+      await fetchJson(`https://api.watchmode.com/v1/title/${mediaType}-${id}/sources/?apiKey=${encodeURIComponent(apiKey)}`, { signal }, { nullOn404: true }),
+    ),
+  );
+  if (!region) return all;
+  const wanted = region.toUpperCase();
+  return all.filter((s) => s.region === wanted);
 }

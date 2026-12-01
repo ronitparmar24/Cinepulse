@@ -1,6 +1,7 @@
 import { cacheGet, cacheGetStale, cacheSet } from '../db';
 import { costPerCallFor } from '../providers/registry';
 import { tryReserve, recordCacheHit, recordError, recordSuccess } from '../providers/usage';
+import { isUpstashConfigured, upstashGetJson, upstashSetJson } from '../providers/upstash';
 
 export interface FetcherOptions {
   provider: string;
@@ -83,11 +84,22 @@ async function acquireToken(provider: string): Promise<void> {
   }
 }
 
+/** Credentials never become part of a cache key (keys live in the DB and in Redis). */
+const SECRET_PARAM = /^(api_?key|apikey|key|token|access_token|client_id|client_secret|secret)$/i;
+
 function hashParams(params?: Record<string, unknown>): string {
   if (!params) return 'none';
-  const keys = Object.keys(params).sort();
+  const keys = Object.keys(params).filter((k) => !SECRET_PARAM.test(k)).sort();
+  if (keys.length === 0) return 'none';
   return keys.map(k => `${k}=${String(params[k])}`).join('&');
 }
+
+/** Upstash copy of a fetch-cache entry: `f` is fresh-until; the key is kept 2× longer for stale fallbacks. */
+interface SharedEntry<T> { data: T; f: number }
+const SHARED_PREFIX = 'cp:fx:';
+
+/** Concurrent identical GETs share one live request (and one quota unit). */
+const inflight = new Map<string, Promise<FetcherResponse<unknown>>>();
 
 /** Cache key used by unifiedFetch for GET requests (exported for cache-only readers). */
 export function fetchCacheKey(provider: string, endpoint: string, params?: Record<string, unknown>): string {
@@ -95,6 +107,18 @@ export function fetchCacheKey(provider: string, endpoint: string, params?: Recor
 }
 
 export async function unifiedFetch<T>(options: FetcherOptions): Promise<FetcherResponse<T>> {
+  if ((options.method ?? 'GET') !== 'GET' || options.skipCache) return unifiedFetchOnce<T>(options);
+  const key = fetchCacheKey(options.provider, options.endpoint, options.params);
+  const existing = inflight.get(key) as Promise<FetcherResponse<T>> | undefined;
+  if (existing) return existing;
+  const p = unifiedFetchOnce<T>(options);
+  inflight.set(key, p as Promise<FetcherResponse<unknown>>);
+  const clear = () => { if (inflight.get(key) === p) inflight.delete(key); };
+  p.then(clear, clear);
+  return p;
+}
+
+async function unifiedFetchOnce<T>(options: FetcherOptions): Promise<FetcherResponse<T>> {
   const {
     provider,
     endpoint,
@@ -102,8 +126,10 @@ export async function unifiedFetch<T>(options: FetcherOptions): Promise<FetcherR
     headers = {},
     method = 'GET',
     body,
-    timeoutMs = 8000,
-    maxRetries = 3,
+    // Page requests wait on GETs: keep each attempt short and retry once at most. POSTs are
+    // LLM / embedding calls that legitimately take longer, so they keep the old budget.
+    timeoutMs = (options.method ?? 'GET') === 'GET' ? 4000 : 8000,
+    maxRetries = (options.method ?? 'GET') === 'GET' ? 1 : 3,
     ttlMs = 12 * 60 * 60 * 1000, // default 12h
     skipCache = false,
     cost = costPerCallFor(provider),
@@ -113,10 +139,21 @@ export async function unifiedFetch<T>(options: FetcherOptions): Promise<FetcherR
   const cacheable = method === 'GET';
 
   if (!skipCache && cacheable) {
-    const cached = (await cacheGet<{ data: T; etag?: string }>(cacheKey));
+    const cached = (await cacheGet<{ data: T; etag?: string; miss?: boolean }>(cacheKey));
+    // Remembered 404 ("this provider has nothing for this title"): don't ask again yet.
+    if (cached?.miss) return { data: null, fromCache: true, status: 404 };
     if (cached && cached.data) {
       (await recordCacheHit(provider));
       return { data: cached.data, fromCache: true, status: 200 };
+    }
+    // Shared tier: another serverless instance may already have fetched this.
+    if (isUpstashConfigured()) {
+      const shared = await upstashGetJson<SharedEntry<T>>(SHARED_PREFIX + cacheKey);
+      if (shared?.data && shared.f > Date.now()) {
+        try { await cacheSet(cacheKey, { data: shared.data }, shared.f - Date.now()); } catch { /* local copy is optional */ }
+        (await recordCacheHit(provider));
+        return { data: shared.data, fromCache: true, status: 200 };
+      }
     }
   }
 
@@ -127,6 +164,10 @@ export async function unifiedFetch<T>(options: FetcherOptions): Promise<FetcherR
         const stale = (await cacheGetStale<{ data: T }>(cacheKey));
         if (stale?.value?.data) {
           return { data: stale.value.data, fromCache: true, status: 200, stale: true, error: fallback.error, quotaExceeded: fallback.quotaExceeded };
+        }
+        const shared = await upstashGetJson<SharedEntry<T>>(SHARED_PREFIX + cacheKey);
+        if (shared?.data) {
+          return { data: shared.data, fromCache: true, status: 200, stale: true, error: fallback.error, quotaExceeded: fallback.quotaExceeded };
         }
       } catch { /* ignore */ }
     }
@@ -187,6 +228,10 @@ export async function unifiedFetch<T>(options: FetcherOptions): Promise<FetcherR
           delay *= 2;
           continue;
         }
+        if (res.status === 404 && cacheable) {
+          await cacheSet(cacheKey, { data: null, miss: true }, Math.min(ttlMs, 24 * 60 * 60 * 1000)).catch(() => {});
+          return { data: null, fromCache: false, status: 404, error: 'HTTP 404' };
+        }
         (await recordError(provider, `HTTP ${res.status}`));
         return staleOr({ data: null, fromCache: false, status: res.status, error: `HTTP ${res.status}` });
       }
@@ -196,6 +241,9 @@ export async function unifiedFetch<T>(options: FetcherOptions): Promise<FetcherR
 
       if (cacheable) {
         (await cacheSet(cacheKey, { data: json, etag }, ttlMs));
+        if (isUpstashConfigured()) {
+          void upstashSetJson(SHARED_PREFIX + cacheKey, { data: json, f: Date.now() + ttlMs } satisfies SharedEntry<T>, ttlMs * 2);
+        }
       }
       (await recordSuccess(provider));
 

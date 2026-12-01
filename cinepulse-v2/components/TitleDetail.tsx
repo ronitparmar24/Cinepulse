@@ -76,21 +76,35 @@ function MiniPredictionBadge({titleId}:{titleId:string}) {
 }
 
 // ─── Feature 1: Where to Watch ────────────────────────────────────────────────
-function WhereToWatch({titleId}:{titleId:string}) {
+// One /api/extras request per title view feeds where-to-watch, the hero logo and "More like
+// this" (it replaced separate /providers, /artwork and /recommended requests).
+type TitleExtrasLite = {
+  region: string;
+  watch: { region: string; link: string | null; flatrate: WatchProviderInfo['flatrate']; free: WatchProviderInfo['flatrate']; ads: WatchProviderInfo['flatrate']; rent: WatchProviderInfo['rent']; buy: WatchProviderInfo['buy']; direct: Array<{ name: string; type: string; webUrl: string; format: string | null; price: number | null }> } | null;
+  logo: { url: string; source: string } | null;
+  moreLikeThis: Array<{ id: string; title: string; mediaType: 'movie' | 'tv'; poster: string | null; releaseDate: string | null }>;
+};
+function useTitleExtras(titleId: string, enabled: boolean): TitleExtrasLite | null | undefined {
   const { region } = useApp();
-  const [info,setInfo]=useState<WatchProviderInfo|null>(null);
-  const [directSources, setDirectSources] = useState<Array<{ name: string; type: string; webUrl: string; format?: string | null; price?: number | null }>>([]);
-
-  useEffect(()=>{
-    const controller=new AbortController();
+  const [extras, setExtras] = useState<TitleExtrasLite | null | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled) { setExtras(null); return; }
+    const controller = new AbortController();
+    setExtras(undefined);
     const query = region ? `?region=${encodeURIComponent(region)}` : '';
-    api<{providers:WatchProviderInfo; directSources?: any[]}>(`/providers/${titleId}${query}`,'GET',undefined,controller.signal)
-      .then(d=>{
-        setInfo(d.providers);
-        if (Array.isArray(d.directSources)) setDirectSources(d.directSources);
-      }).catch(()=>{});
-    return()=>controller.abort();
-  },[titleId, region]);
+    api<{ extras: TitleExtrasLite }>(`/extras/${titleId}${query}`, 'GET', undefined, controller.signal)
+      .then((d) => setExtras(d.extras))
+      .catch((e) => { if (e?.name !== 'AbortError') setExtras(null); });
+    return () => controller.abort();
+  }, [titleId, region, enabled]);
+  return extras;
+}
+
+function WhereToWatch({extras}:{extras:TitleExtrasLite|null|undefined}) {
+  const { region } = useApp();
+  const w = extras?.watch;
+  const info: WatchProviderInfo | null = extras ? (w ? { flatrate: [...w.flatrate, ...w.free], rent: w.rent, buy: w.buy, link: w.link, region: w.region } : { flatrate: [], rent: [], buy: [], link: null, region: extras.region }) : null;
+  const directSources = w?.direct ?? [];
 
   if (!info && directSources.length === 0) return null;
   const hasData = (info?.flatrate.length || info?.rent.length || info?.buy.length || directSources.length > 0);
@@ -440,16 +454,9 @@ function SoundtrackHub({ titleName }: { titleName: string }) {
 }
 
 // ─── Feature 2: Similar & Recommended Strip ────────────────────────────────────
-function SimilarStrip({titleId,label}:{titleId:string;label:string}) {
+function SimilarStrip({items,label}:{items:Array<Pick<Title,'id'|'title'|'poster'|'releaseDate'>>|undefined;label:string}) {
   const {openTitle}=useApp();
-  const [items,setItems]=useState<Title[]|null>(null);
-  useEffect(()=>{
-    const controller=new AbortController();
-    api<{items:Title[]}>(`/${label==='Similar'?'similar':'recommended'}/${titleId}`,'GET',undefined,controller.signal)
-      .then(d=>setItems(d.items)).catch(()=>setItems([]));
-    return()=>controller.abort();
-  },[titleId,label]);
-  if (!items||items.length===0) return null;
+  if (!items||items.length<3) return null;
   return (
     <section className="similar-section">
       <span className="eyebrow">{label.toUpperCase()}</span>
@@ -560,24 +567,16 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
    return()=>controller.abort();
  },[id,retry]);
 
- const [heroArtwork, setHeroArtwork] = useState<{ logoUrl: string | null; backgroundUrl: string | null } | null>(null);
+ const extras = useTitleExtras(id, title?.source === 'tmdb');
+ const heroArtwork = { logoUrl: extras?.logo?.url ?? null, backgroundUrl: null as string | null };
 
  useEffect(() => {
-   if (!id || !title) return;
-   const controller = new AbortController();
-   api<{ logoUrl: string | null; backgroundUrl: string | null }>(`/artwork/${id}?title=${encodeURIComponent(title.title)}`, 'GET', undefined, controller.signal)
-     .then(setHeroArtwork)
-     .catch(() => {});
-   return () => controller.abort();
- }, [id, title?.title]);
-
- useEffect(() => {
-   const bg = heroArtwork?.backgroundUrl || title?.backdrop;
+   const bg = heroArtwork.backgroundUrl || title?.backdrop;
    if (!bg) return;
    const img = new Image();
    img.src = bg;
    img.onload = () => setBackdropLoaded(true);
- }, [heroArtwork?.backgroundUrl, title?.backdrop]);
+ }, [heroArtwork.backgroundUrl, title?.backdrop]);
 
  const ambient = useAmbientColor(title?.poster || title?.backdrop);
 
@@ -661,7 +660,7 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
   <Modal label={title?.title||'Title details'} wide onClose={onClose}>{error?<div className="modal-pad"><ErrorBox message={error} retry={()=>{setError('');setRetry(n=>n+1);}}/></div>:!title?<Loading/>:<>
   <OverviewHero
     title={title}
-    logoUrl={heroArtwork?.logoUrl}
+    logoUrl={heroArtwork.logoUrl}
     backdropLoaded={backdropLoaded}
     reducedMotion={prefersReduced}
     ambient={ambient}
@@ -735,7 +734,7 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
     <div data-reveal><TheatricalBreakevenMeter budget={title.budget} revenue={title.revenue} currencyInfo={currencyInfo} /></div>
 
     {/* Feature 1: Where to Watch */}
-    {title.source==='tmdb'&&<div data-reveal><WhereToWatch titleId={id}/></div>}
+    {title.source==='tmdb'&&<div data-reveal><WhereToWatch extras={extras}/></div>}
 
     {/* Official Motion Picture Soundtrack Hub */}
     <div data-reveal><SoundtrackHub titleName={title.title} /></div>
@@ -777,6 +776,9 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
   </section>:<p className="availability"><Users size={16}/> {title.source==='demo'?'Cast and trailers are not supplied for fictional concept titles.':'Cast information is not available.'}</p>}
 
   {title.mediaType==='tv'&&<Episodes title={title}/>}
+
+  {/* "Fans also watched": TMDB recommendations from the same /api/extras response */}
+  <div data-reveal><SimilarStrip items={extras?.moreLikeThis} label="Fans also watched"/></div>
 
   {/* Phase 4 & 5: Why This Movie? Recommendation Reasoning Engine */}
   <div style={{ marginTop: 24, marginBottom: 24 }} data-reveal>

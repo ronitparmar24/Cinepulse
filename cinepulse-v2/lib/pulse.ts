@@ -36,7 +36,7 @@ export async function getPulse(titleId:string, user?:User|null, options?: { crew
     SELECT f.choice, COALESCE(u.is_seed, 0) as is_seed, COALESCE(u.is_ai, 0) as is_ai, COUNT(*) as count
     FROM forecasts f
     LEFT JOIN users u ON u.id = f.user_id
-    WHERE f.title_id = ?
+    WHERE f.title_id = ? AND COALESCE(u.is_demo, 0) = 0
     GROUP BY f.choice, COALESCE(u.is_seed, 0), COALESCE(u.is_ai, 0)
   `, title.id)) as any[];
 
@@ -103,7 +103,7 @@ export async function getPulse(titleId:string, user?:User|null, options?: { crew
     SELECT fe.user_id, fe.created_at, fe.choice, COALESCE(u.is_seed, 0) as is_seed, COALESCE(u.is_ai, 0) as is_ai
     FROM forecast_events fe
     LEFT JOIN users u ON u.id = fe.user_id
-    WHERE fe.title_id = ? AND fe.first_submission = 1
+    WHERE fe.title_id = ? AND fe.first_submission = 1 AND COALESCE(u.is_demo, 0) = 0
     ORDER BY fe.created_at ASC
   `, title.id)) as any[];
 

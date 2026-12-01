@@ -134,7 +134,7 @@ export async function runStreamingAlerts(options: StreamingAlertOptions = {}): P
      JOIN user_services us ON us.user_id = l.user_id
      JOIN users u ON u.id = l.user_id
      LEFT JOIN streaming_alerts s ON s.user_id = l.user_id AND s.title_id = l.title_id AND s.provider_id = ?
-     WHERE l.status = 'watchlist' AND us.services IS NOT NULL AND us.services <> '[]'
+     WHERE l.status = 'watchlist' AND us.services IS NOT NULL AND us.services <> '[]' AND COALESCE(u.is_demo, 0) = 0
      ORDER BY CASE WHEN s.notified_at IS NULL THEN 0 ELSE 1 END, s.notified_at ASC, l.updated_at DESC
      LIMIT ?`,
     SENTINEL, MAX_ROWS,

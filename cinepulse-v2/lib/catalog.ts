@@ -73,13 +73,27 @@ function retryDelay(attempt: number, retryAfterMs: number | null): number {
   return Math.min(MAX_RETRY_DELAY_MS, retryAfterMs ?? Math.min(1_000, 100 * (2 ** attempt)));
 }
 function sanitizeTmdbError(error: unknown): never {
-  if (error instanceof TmdbResponseError) throw upstream('TMDB request failed');
+  // TMDB's own 404 means the title really doesn't exist; anything else is an upstream failure.
+  if (error instanceof TmdbResponseError) throw error.code === 404 ? notFound('Title not found') : upstream('TMDB request failed');
   throw error;
 }
 function validPath(path: string): boolean {
   return /^[a-z]+(?:\/[0-9]+)?(?:\/[a-z0-9_-]+)*(?:\/[a-z0-9_-]+)?$/.test(path);
 }
-async function tmdb(path: string, params: Record<string,string|number> = {}): Promise<any> {
+// Concurrent identical TMDB reads (a title view, its score card and its forecast all asking
+// for one title at once) share one request instead of racing N copies into TMDB's rate limit.
+const tmdbInflight = new Map<string, Promise<any>>();
+function tmdb(path: string, params: Record<string,string|number> = {}): Promise<any> {
+  const key = `${path}?${JSON.stringify(params)}`;
+  const running = tmdbInflight.get(key);
+  if (running) return running;
+  const p = tmdbOnce(path, params);
+  tmdbInflight.set(key, p);
+  const clear = () => { if (tmdbInflight.get(key) === p) tmdbInflight.delete(key); };
+  p.then(clear, clear);
+  return p;
+}
+async function tmdbOnce(path: string, params: Record<string,string|number> = {}): Promise<any> {
   const {token, region} = config();
   if (!token) throw upstream('TMDB mode requires TMDB_READ_TOKEN');
   // Paths are assembled only from the allowlisted route fragments below.
@@ -301,10 +315,16 @@ function daysAgoIso(days: number): string {
 }
 /** How far ahead the Open calls desk looks for titles still taking forecasts. */
 export const OPEN_CALL_WINDOW_DAYS = 120;
+/** How far ahead the release calendar / Upcoming collection looks. */
+export const UPCOMING_WINDOW_DAYS = 180;
 /** A call is open until release day (UTC); undated titles have no window. */
 export function callIsOpen(releaseDate: string | null | undefined, nowMs = Date.now()): boolean {
   if (!releaseDate || !isValidDate(releaseDate)) return false;
   return Date.parse(`${releaseDate}T00:00:00Z`) > nowMs;
+}
+/** Upcoming feed: drop titles TMDB matched on a later season or regional date but whose own date has passed; order by date. */
+export function upcomingInWindow(items: Title[], todayIso = today()): Title[] {
+  return sortBySoonestClose(items.filter(x=>!x.releaseDate || x.releaseDate>=todayIso));
 }
 /** Open calls first, soonest close first. */
 export function sortBySoonestClose(items: Title[]): Title[] {
@@ -355,8 +375,14 @@ async function fetchSource(kind: MediaType, query: {collection:'trending'|'upcom
     params[`${prefix}.gte`]=daysAheadIso(1); params[`${prefix}.lte`]=daysAheadIso(OPEN_CALL_WINDOW_DAYS);
     params.sort_by='popularity.desc';
   } else if (!query.search && query.collection==='upcoming') {
-    const dateKey=kind==='tv' ? 'first_air_date.gte' : 'primary_release_date.gte';
-    params[dateKey]=today(); params.sort_by=kind==='tv' ? 'first_air_date.asc' : 'primary_release_date.asc';
+    // Release calendar / "Upcoming": the most-followed titles from today to
+    // UPCOMING_WINDOW_DAYS out; catalog() orders each page by release date.
+    // (An ascending-date sort returned only the hundreds of obscure titles dated
+    // today, e.g. every 1 Dec advent-calendar series, so the calendar showed one
+    // day with 40 releases and nothing after it.)
+    const prefix=kind==='tv' ? 'first_air_date' : 'primary_release_date';
+    params[`${prefix}.gte`]=today(); params[`${prefix}.lte`]=daysAheadIso(UPCOMING_WINDOW_DAYS);
+    if (!query.sortBy) params.sort_by='popularity.desc';
   }
   if (!query.search && query.collection==='now-playing' && kind==='movie' && path==='discover/movie' && !query.year) {
     params['with_release_type'] = '2|3';
@@ -387,6 +413,8 @@ export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trend
   const page=pageNumber(query.page); const search=query.search?.trim() || undefined;
   if (search && query.genre) throw bad('Search and genre cannot be combined; clear search to browse by genre');
   const openWindow=query.collection==='upcoming' && query.window==='open' && !search;
+  // Upcoming pages come back by popularity within a date window; list them by release date.
+  const upcomingFeed=query.collection==='upcoming' && !search;
   const normalizedQuery={...query,search,window:openWindow?'open' as const:undefined};
   const catalogMode=mode();
   if (catalogMode === 'demo') {
@@ -402,7 +430,8 @@ export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trend
   if (query.genre) {
     const available=await genres(query.media); if (!available.genres.some(x=>normalName(x)===normalName(query.genre!))) throw bad('Unknown genre');
   }
-  const key=cacheKey(`catalog:${JSON.stringify({...normalizedQuery,page})}`);
+  // `feed` versions the upcoming query so pages cached under the old date-ascending feed are not reused.
+  const key=cacheKey(`catalog:${JSON.stringify({...normalizedQuery,page,...(upcomingFeed?{feed:'popular-window-v2'}:{})})}`);
   const cached=(await cacheGet<CatalogResponse>(key));
   if (cached) {
     if (page === 1 && !search && cached.items && cached.items.length < 24 && cached.totalPages > 1) {
@@ -469,8 +498,9 @@ export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trend
     // A combined search lists films and series together by relevance (not all films, then all series).
     if (search) items=rankSearchResults(items, search);
     if (openWindow) items=sortBySoonestClose(items.filter(x=>callIsOpen(x.releaseDate)));
+    else if (upcomingFeed) items=upcomingInWindow(items);
     totalPages=Math.max(1,...sources.map(s=>Math.max(1,Number(s.total_pages||1)))); totalResults=sources.reduce((n,s)=>n+Math.max(0,Number(s.total_results||0)),0);
-    meta={totalResultsScope:'mixed-provider-totals',totalResultsComplete:true,ordering:'mixed-source-page-order',completeness:'mixed-provider-pages'};
+    meta={totalResultsScope:'mixed-provider-totals',totalResultsComplete:true,ordering:upcomingFeed&&!openWindow?'popular-in-window-by-date':'mixed-source-page-order',completeness:'mixed-provider-pages'};
   } else {
     const kind=query.media;
     const [source, nextSource] = await Promise.all([
@@ -481,7 +511,8 @@ export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trend
     ]);
     items=sourceItems(source,kind,await genreMap(kind)); totalPages=Math.max(1,Number(source.total_pages||1)); totalResults=Math.max(0,Number(source.total_results||items.length));
     if (openWindow) items=sortBySoonestClose(items.filter(x=>callIsOpen(x.releaseDate)));
-    meta={totalResultsScope:'provider-total',totalResultsComplete:true,ordering:query.collection==='upcoming'&&!search?'provider-release-date-ascending':'provider-page-order',completeness:'provider-paginated'};
+    else if (upcomingFeed) items=upcomingInWindow(items);
+    meta={totalResultsScope:'provider-total',totalResultsComplete:true,ordering:upcomingFeed?'popular-in-window-by-date':'provider-page-order',completeness:'provider-paginated'};
     if (items.length < 24 && nextSource && totalPages > page && !search) {
       const nextItems = sourceItems(nextSource, kind, await genreMap(kind));
       for (const item of nextItems) {
@@ -512,8 +543,13 @@ export async function watchProviders(id: string, customRegion?: string): Promise
   if (mode()!=='tmdb') return {flatrate:[],rent:[],buy:[],link:null,region:targetRegion};
   const key=cacheKey(`providers:${id}:${targetRegion}`); const cached=(await cacheGet<WatchProviderInfo>(key)); if (cached) return cached;
   const [kind,numeric]=id.split('-');
-  let data:any;
-  try { data=await tmdb(`${kind}/${numeric}/watch/providers`); } catch { return {flatrate:[],rent:[],buy:[],link:null,region:targetRegion}; }
+  // TMDB returns every region in one response: keep it, so another region costs no new call.
+  const rawKey=cacheKey(`providers-raw:${id}`);
+  let data:any=(await cacheGet<any>(rawKey));
+  if (!data) {
+    try { data=await tmdb(`${kind}/${numeric}/watch/providers`); } catch { return {flatrate:[],rent:[],buy:[],link:null,region:targetRegion}; }
+    if (data?.results) (await cacheSet(rawKey,{results:data.results},3_600_000));
+  }
   const regionData=data?.results?.[targetRegion];
   function mapProviders(arr:any[]|undefined): WatchProvider[] {
     if (!Array.isArray(arr)) return [];
@@ -615,3 +651,161 @@ export async function allTitles(): Promise<Title[]> {
   return res.items;
 }
 
+
+// ─── Prediction signals (lazy, per title, cached) ─────────────────────────────
+
+export interface TmdbComp { id: number; title: string; releaseDate: string | null; revenueUsd: number | null; budgetUsd: number | null; imdbId: string | null }
+export interface TmdbPredictionSignals {
+  id: string;
+  mediaType: MediaType;
+  title: string;
+  popularity: number | null;
+  voteCount: number;
+  voteAverage: number | null;
+  originalLanguage: string | null;
+  productionCountries: string[];
+  companies: string[];
+  networks: string[];
+  budgetUsd: number | null;
+  runtime: number | null;
+  genres: string[];
+  releaseDate: string | null;
+  imdbId: string | null;
+  collection: { id: number; name: string; partsReleased: number; comps: TmdbComp[] } | null;
+  cast: { name: string; popularity: number }[];
+  director: { id: number; name: string; popularity: number } | null;
+  directorComps: TmdbComp[];
+  certification: string | null;
+  /** TMDB release types by region (1 premiere, 2 limited, 3 theatrical, 4 digital, 5 physical, 6 TV). */
+  releaseTypes: { region: string; types: number[] }[];
+  keywords: string[];
+  trailer: { key: string; publishedAt: string | null } | null;
+  seasons: number | null;
+  fetchedAt: string;
+}
+
+const SIGNAL_TTL_MS = 6 * 3_600_000;
+const COMP_TTL_MS = 7 * 86_400_000;
+
+async function compFilm(movieId: number): Promise<TmdbComp | null> {
+  const key = cacheKey(`predsig:film:${movieId}`);
+  const cached = await cacheGet<TmdbComp>(key); if (cached) return cached;
+  const raw = await tmdb(`movie/${movieId}`).catch(() => null);
+  if (!raw || Number(raw.id) !== movieId) return null;
+  const comp: TmdbComp = {
+    id: movieId, title: String(raw.title || ''), releaseDate: normalizedDate(raw.release_date),
+    revenueUsd: typeof raw.revenue === 'number' && raw.revenue > 0 ? raw.revenue : null,
+    budgetUsd: typeof raw.budget === 'number' && raw.budget > 0 ? raw.budget : null,
+    imdbId: typeof raw.imdb_id === 'string' ? raw.imdb_id : null,
+  };
+  await cacheSet(key, comp, COMP_TTL_MS); return comp;
+}
+
+/** Earlier released films in the same collection, most recent first (max 3). */
+async function collectionComps(collectionId: number, selfId: number, before: string): Promise<{ name: string; partsReleased: number; comps: TmdbComp[] } | null> {
+  const key = cacheKey(`predsig:collection:${collectionId}`);
+  let parts = await cacheGet<{ name: string; parts: { id: number; date: string | null }[] }>(key);
+  if (!parts) {
+    const raw = await tmdb(`collection/${collectionId}`).catch(() => null);
+    if (!raw || !Array.isArray(raw.parts)) return null;
+    parts = { name: String(raw.name || ''), parts: raw.parts.map((p: any) => ({ id: Number(p.id), date: normalizedDate(p.release_date) })) };
+    await cacheSet(key, parts, COMP_TTL_MS);
+  }
+  const prior = parts.parts.filter((p) => p.id !== selfId && p.date && p.date < before).sort((a, b) => b.date!.localeCompare(a.date!));
+  const comps = (await Promise.all(prior.slice(0, 3).map((p) => compFilm(p.id)))).filter((c): c is TmdbComp => !!c);
+  return { name: parts.name, partsReleased: prior.length, comps };
+}
+
+/** The director's most recent notable released films (max 3). */
+async function directorComps(personId: number, selfId: number, before: string): Promise<TmdbComp[]> {
+  const key = cacheKey(`predsig:director:${personId}`);
+  let films = await cacheGet<{ id: number; date: string | null; votes: number }[]>(key);
+  if (!films) {
+    const raw = await tmdb(`person/${personId}/movie_credits`).catch(() => null);
+    if (!raw || !Array.isArray(raw.crew)) return [];
+    films = raw.crew.filter((c: any) => c.job === 'Director').map((c: any) => ({ id: Number(c.id), date: normalizedDate(c.release_date), votes: Number(c.vote_count) || 0 }));
+    await cacheSet(key, films, COMP_TTL_MS);
+  }
+  const picks = films!.filter((f) => f.id !== selfId && f.date && f.date < before && f.votes >= 50).sort((a, b) => b.date!.localeCompare(a.date!)).slice(0, 3);
+  return (await Promise.all(picks.map((p) => compFilm(p.id)))).filter((c): c is TmdbComp => !!c);
+}
+
+const signalsInflight = new Map<string, Promise<TmdbPredictionSignals | null>>();
+
+/**
+ * Everything the forecaster can learn about one title from TMDB: details with credits,
+ * release types, certification, keywords and trailer, plus comparable grosses from the
+ * same collection and director. 0 calls when cached; at most ~9 on a cold cache.
+ * Details are cached 6h, comparables 7 days; concurrent calls share one fetch.
+ */
+export async function predictionSignals(id: string): Promise<TmdbPredictionSignals | null> {
+  if (!validId(id) || id.startsWith('demo-') || mode() !== 'tmdb') return null;
+  const key = cacheKey(`predsig:v1:${id}`);
+  const cached = await cacheGet<TmdbPredictionSignals>(key); if (cached) return cached;
+  const running = signalsInflight.get(id); if (running) return running;
+  const job = (async (): Promise<TmdbPredictionSignals | null> => {
+    const [kind, numeric] = id.split('-') as [MediaType, string];
+    const append = kind === 'movie' ? 'credits,release_dates,keywords,videos' : 'credits,content_ratings,keywords,videos,external_ids';
+    let raw: any; try { raw = await tmdb(`${kind}/${numeric}`, { append_to_response: append }); } catch (error) { return sanitizeTmdbError(error); }
+    if (!raw || Number(raw.id) !== Number(numeric)) throw upstream('TMDB returned invalid title data');
+    const region = config().region;
+    const releaseDate = normalizedDate(kind === 'movie' ? raw.release_date : raw.first_air_date);
+    const releaseTypes: { region: string; types: number[] }[] = [];
+    let certification: string | null = null;
+    if (kind === 'movie') {
+      for (const r of Array.isArray(raw.release_dates?.results) ? raw.release_dates.results : []) {
+        const types = (Array.isArray(r.release_dates) ? r.release_dates : []).map((x: any) => Number(x.type)).filter((n: number) => n >= 1 && n <= 6);
+        releaseTypes.push({ region: String(r.iso_3166_1), types });
+      }
+      const certOf = (code: string) => (raw.release_dates?.results || []).find((r: any) => r.iso_3166_1 === code)?.release_dates?.find((x: any) => x.certification)?.certification || null;
+      certification = certOf(region) || certOf('US') || null;
+    } else {
+      const ratings = Array.isArray(raw.content_ratings?.results) ? raw.content_ratings.results : [];
+      certification = ratings.find((r: any) => r.iso_3166_1 === region)?.rating || ratings.find((r: any) => r.iso_3166_1 === 'US')?.rating || null;
+    }
+    const crew = Array.isArray(raw.credits?.crew) ? raw.credits.crew : [];
+    const dir = crew.find((c: any) => c.job === 'Director');
+    const videos = Array.isArray(raw.videos?.results) ? raw.videos.results : [];
+    const trailer = videos
+      .filter((v: any) => v.site === 'YouTube' && v.type === 'Trailer')
+      .sort((a: any, b: any) => Number(!!b.official) - Number(!!a.official) || String(a.published_at || '').localeCompare(String(b.published_at || '')))[0];
+    const before = releaseDate || today();
+    const selfId = Number(numeric);
+    const [collection, dComps] = await Promise.all([
+      kind === 'movie' && raw.belongs_to_collection?.id ? collectionComps(Number(raw.belongs_to_collection.id), selfId, before).catch(() => null) : Promise.resolve(null),
+      kind === 'movie' && dir?.id ? directorComps(Number(dir.id), selfId, before).catch(() => [] as TmdbComp[]) : Promise.resolve([] as TmdbComp[]),
+    ]);
+    const signals: TmdbPredictionSignals = {
+      id, mediaType: kind, title: String(raw.title || raw.name || ''),
+      popularity: typeof raw.popularity === 'number' ? raw.popularity : null,
+      voteCount: Number(raw.vote_count) || 0,
+      voteAverage: typeof raw.vote_average === 'number' && raw.vote_average > 0 ? raw.vote_average : null,
+      originalLanguage: typeof raw.original_language === 'string' ? raw.original_language : null,
+      productionCountries: (raw.production_countries || []).map((c: any) => String(c.iso_3166_1)).filter(Boolean),
+      companies: (raw.production_companies || []).map((c: any) => String(c.name)).filter(Boolean).slice(0, 6),
+      networks: (raw.networks || []).map((c: any) => String(c.name)).filter(Boolean).slice(0, 4),
+      budgetUsd: typeof raw.budget === 'number' && raw.budget > 0 ? raw.budget : null,
+      runtime: typeof raw.runtime === 'number' && raw.runtime > 0 ? raw.runtime : null,
+      genres: Array.isArray(raw.genres) ? raw.genres.map((g: any) => String(g.name)).filter(Boolean) : [],
+      releaseDate,
+      imdbId: raw.imdb_id || raw.external_ids?.imdb_id || null,
+      collection: collection ? { id: Number(raw.belongs_to_collection.id), ...collection } : null,
+      cast: (Array.isArray(raw.credits?.cast) ? raw.credits.cast : []).slice(0, 6).map((c: any) => ({ name: String(c.name), popularity: Number(c.popularity) || 0 })),
+      director: dir ? { id: Number(dir.id), name: String(dir.name), popularity: Number(dir.popularity) || 0 } : null,
+      directorComps: dComps,
+      certification: certification ? String(certification) : null,
+      releaseTypes,
+      keywords: (raw.keywords?.keywords || raw.keywords?.results || []).map((k: any) => String(k.name)).slice(0, 20),
+      trailer: trailer?.key ? { key: String(trailer.key), publishedAt: trailer.published_at || null } : null,
+      seasons: typeof raw.number_of_seasons === 'number' ? raw.number_of_seasons : null,
+      fetchedAt: new Date().toISOString(),
+    };
+    await cacheSet(key, signals, SIGNAL_TTL_MS);
+    return signals;
+  })().finally(() => signalsInflight.delete(id));
+  signalsInflight.set(id, job);
+  return job;
+}
+
+/** The catalog's TMDB region (e.g. 'IN'). */
+export function catalogRegion(): string { return config().region; }

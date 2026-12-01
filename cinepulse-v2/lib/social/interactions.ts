@@ -166,7 +166,10 @@ export async function addComment(
     likesCount: 0,
     viewerLiked: false,
   };
-  if (comment.user) comment.user.isAi = Boolean(user.is_ai);
+  if (comment.user) {
+    comment.user.isAi = Boolean(user.is_ai);
+    comment.user.isDemo = Boolean(user.is_demo);
+  }
 
   return { success: true, comment };
 }
@@ -241,7 +244,7 @@ export async function getComments(
   const rows = (await d.all(`
     SELECT
       c.id, c.user_id, c.target_type, c.target_id, c.body, c.created_at, c.deleted_at, c.parent_id,
-      u.username, u.display_name, u.name, u.avatar_url, u.is_ai,
+      u.username, u.display_name, u.name, u.avatar_url, u.is_ai, COALESCE(u.is_demo, 0) AS is_demo,
       (SELECT COUNT(*) FROM likes lk WHERE lk.target_type = 'comment' AND lk.target_id = CAST(c.id AS TEXT)) AS likes_count,
       (SELECT COUNT(*) FROM likes mine WHERE mine.target_type = 'comment' AND mine.target_id = CAST(c.id AS TEXT) AND mine.user_id = ?) AS viewer_liked
     FROM comments c
@@ -270,6 +273,7 @@ export async function getComments(
         displayName: isDeleted ? 'Deleted User' : (r.display_name || r.name),
         avatarUrl: isDeleted ? null : r.avatar_url,
         isAi: !isDeleted && Boolean(r.is_ai),
+        isDemo: !isDeleted && Boolean(Number(r.is_demo)),
       },
       targetType: r.target_type,
       targetId: r.target_id,

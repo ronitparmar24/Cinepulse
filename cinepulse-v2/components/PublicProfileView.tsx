@@ -12,6 +12,8 @@ import { api } from './client';
 import { Empty, Modal } from './UI';
 import { TasteDnaView } from './TasteDnaView';
 import { AiBadge } from './AiBadge';
+import { DemoBadge } from './DemoBadge';
+import { DEMO_PROFILE_BANNER } from '@/lib/demoLabel';
 import { ReviewSocial } from './ReviewThread';
 import { FavouriteFour, FavouritesEditor, ProfileBanner } from './ProfileFavourites';
 import { CountUp, ProgressRing, RingAvatar, SlidingTabs, nameHue, stagger, useInView, type SlidingTab } from './SocialMotion';
@@ -329,6 +331,7 @@ export function PublicProfileView({
             <div className="pp2-name-row">
               <h1>{name}</h1>
               {profile.isAi && <AiBadge size="md" />}
+              {profile.isDemo && <DemoBadge size="md" />}
               {profile.isVerified && (
                 <span title="Verified member" className="pp-verified"><ShieldCheck size={20} /><span className="sr-only">Verified member</span></span>
               )}
@@ -343,6 +346,9 @@ export function PublicProfileView({
               {region && <span><MapPin size={13} aria-hidden="true" /> {region}</span>}
             </div>
             {profile.bio && <p className="pp2-bio">{profile.bio}</p>}
+            {profile.isDemo && (
+              <p className="demo-profile-banner" role="note"><DemoBadge /> {DEMO_PROFILE_BANNER}</p>
+            )}
             {profile.isAi && (
               <div className="persona-bio-footer">
                 <AiBadge />

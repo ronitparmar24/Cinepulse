@@ -21,6 +21,7 @@ function mapped(row:any): Review {
     createdAt: row.created_at,
     isAi: Boolean(row.is_ai),
     isSeed: Boolean(row.is_seed),
+    isDemo: Boolean(row.is_demo),
     aiPersonaId: row.ai_persona_id || undefined,
     username: row.username || null,
     likesCount: Number(row.likes_count || 0),
@@ -30,7 +31,7 @@ function mapped(row:any): Review {
 }
 
 /** Reviews with their like and (visible) comment counts, and whether the viewer liked each one. */
-const reviewSelect = `SELECT r.*, u.name, u.display_name, u.username, u.is_ai, u.is_seed, u.ai_persona_id,
+const reviewSelect = `SELECT r.*, u.name, u.display_name, u.username, u.is_ai, u.is_seed, u.is_demo, u.ai_persona_id,
   (SELECT COUNT(*) FROM likes lk WHERE lk.target_type='review' AND lk.target_id=r.id) AS likes_count,
   (SELECT COUNT(*) FROM comments c WHERE c.target_type='review' AND c.target_id=r.id AND c.deleted_at IS NULL AND c.hidden_at IS NULL) AS comments_count,
   (SELECT COUNT(*) FROM likes mine WHERE mine.target_type='review' AND mine.target_id=r.id AND mine.user_id=?) AS viewer_liked

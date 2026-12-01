@@ -167,7 +167,7 @@ export async function runReleaseReminders(options: ReminderRunOptions = {}): Pro
      FROM release_reminders r
      JOIN users u ON u.id = r.user_id
      LEFT JOIN notification_prefs p ON p.user_id = r.user_id
-     WHERE r.notified_at IS NULL AND r.release_date <= ?
+     WHERE r.notified_at IS NULL AND r.release_date <= ? AND COALESCE(u.is_demo, 0) = 0
      ORDER BY r.release_date ASC
      LIMIT ?`,
     cutoff, Math.max(1, Math.min(options.limit ?? 300, 1000)),

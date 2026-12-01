@@ -446,7 +446,7 @@ export async function executeGetCommunityPulse(
   // If remote pulse timed out (count === 0), also check local SQLite forecasts as fast backup
   if (pulse.count === 0) {
     try {
-      const row = (await db().get("SELECT COUNT(*) as total, SUM(CASE WHEN choice = 'hit' THEN 1 ELSE 0 END) as hits FROM forecasts WHERE title_id = ?", title.id)) as { total?: number; hits?: number } | undefined;
+      const row = (await db().get("SELECT COUNT(*) as total, SUM(CASE WHEN choice = 'hit' THEN 1 ELSE 0 END) as hits FROM forecasts WHERE title_id = ? AND user_id NOT IN (SELECT id FROM users WHERE is_demo = 1)", title.id)) as { total?: number; hits?: number } | undefined;
       const total = Number(row?.total || 0);
       const hits = Number(row?.hits || 0);
       if (total > 0) {

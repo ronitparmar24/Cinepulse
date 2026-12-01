@@ -47,6 +47,7 @@ function userRow(row: any): User {
     region: row.region || 'IN',
     isSeed: Boolean(row.is_seed),
     isAi: Boolean(row.is_ai),
+    isDemo: Boolean(row.is_demo),
     aiPersonaId: row.ai_persona_id || undefined,
   };
 }
@@ -129,7 +130,8 @@ export async function currentUser(request: Request): Promise<User | null> {
   try {
     const row = (await db().get('SELECT u.*, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?', hashToken(token))) as any;
     if (row) {
-      if (row.expires_at <= now()) {
+      // Demo-crowd members can never be signed in, even if a session row somehow exists.
+      if (row.expires_at <= now() || Number(row.is_demo) === 1) {
         (await db().run('DELETE FROM sessions WHERE token_hash=?', hashToken(token)));
         return null;
       }
@@ -499,7 +501,7 @@ export async function login(input: any, _request: Request): Promise<{user:User;t
   }
 
   const row = (await db().get('SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)', rawId, rawId)) as any;
-  if (!row || !(await checkPassword(p, row.password_hash))) throw unauthorized();
+  if (!row || Number(row.is_demo) === 1 || !(await checkPassword(p, row.password_hash))) throw unauthorized();
   try {
     await sendLoginNotificationEmail({ to: row.email, name: row.name, time: loginTimestamp() });
   } catch (e) {
@@ -516,6 +518,10 @@ export async function syncSupabaseUserToLocal(user: User): Promise<void> {
   }
 }
 export async function createSession(userId: string): Promise<string> {
+  // Every sign-in path (password, email code, Google) ends here: demo-crowd members have no
+  // password or deliverable email, and this makes sure no route can ever sign one in.
+  const target = await db().get<{ is_demo: number | null }>('SELECT is_demo FROM users WHERE id = ?', userId);
+  if (Number(target?.is_demo) === 1) throw forbidden('Demo members cannot sign in');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
   // Opaque random token; only its SHA-256 hash is stored.
   const token = randomBytes(32).toString('base64url');

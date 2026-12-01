@@ -164,6 +164,38 @@ function PredictionCard({ title }: { title: Title }) {
   if (error) return <div className="ai-card glass ai-card-error"><Brain size={20} /><p>Prediction unavailable: {error}</p></div>;
   if (!pred) return <div className="ai-card glass ai-card-loading"><div className="spin"><Sparkles size={18} /></div><span>Computing calibrated multi-signal prediction…</span></div>;
 
+  // Series, streaming premieres and no-data titles: no box-office meter, just the outlook and why.
+  if (pred.kind === 'buzz' || pred.kind === 'abstain' || (pred.hitProbability === 0 && pred.flopProbability === 0)) {
+    const buzz = pred.buzz;
+    const level = buzz ? { rising: 'Rising', steady: 'Steady', quiet: 'Quiet' }[buzz.level] : null;
+    return (
+      <div className="ai-card glass">
+        <div className="ai-card-header">
+          <div className="ai-badge-wrap">
+            <span className="ai-badge"><Brain size={14} /> CINEPULSE FORECAST ENGINE</span>
+            <span className="outline-pill" style={{ fontSize: 12 }}>{pred.modelVersion}</span>
+          </div>
+          {pred.kind !== 'abstain' && <ConfidenceLabel confidence={pred.confidence} />}
+        </div>
+        <div className="ai-verdict" style={{ marginTop: 12 }}>
+          <span className={buzz?.level === 'quiet' ? 'verdict-flop' : 'verdict-hit'}>
+            {level ? <><Activity size={16} /> Hype: {level}</> : <><Minus size={16} /> No call yet</>}
+          </span>
+          <small>{pred.reason || pred.missingInputs?.[0] || 'Not enough pre-release signal for an honest estimate.'}</small>
+        </div>
+        {(pred.drivers?.length ?? 0) > 0 && (
+          <div className="ai-factors">
+            <div className="ai-factors-label">Why</div>
+            {pred.drivers!.map((f, i) => (
+              <div className="ai-factor" key={i}><ImpactIcon impact={f.impact} /><span>{f.label}</span></div>
+            ))}
+          </div>
+        )}
+        <p className="ai-disclaimer"><Info size={11} /> {pred.disclaimer}</p>
+      </div>
+    );
+  }
+
   const isTv = title.mediaType === 'tv';
   const hitW = pred.hitProbability;
   const flopW = pred.flopProbability;
@@ -207,8 +239,16 @@ function PredictionCard({ title }: { title: Title }) {
           <span className={isHit ? 'verdict-hit' : 'verdict-flop'}>
             {isHit ? <><TrendingUp size={16} /> Projected {isTv ? 'Audience Hit' : 'Theatrical Hit'}</> : <><TrendingDown size={16} /> Projected Underperformer</>}
           </span>
-          <small>{pred.hitProbability}% calibrated hit probability (Brier expected {pred.brierScoreExpected ?? 0.14})</small>
+          <small>{pred.hitProbability}% hit probability (hit = worldwide gross at least 2.5x budget){pred.locked ? ' · locked on release day' : ''}</small>
         </div>
+        {(pred.drivers?.length ?? 0) > 0 && (
+          <div className="ai-factors" style={{ marginTop: 12 }}>
+            <div className="ai-factors-label">Why this call</div>
+            {pred.drivers!.map((f, i) => (
+              <div className="ai-factor" key={i}><ImpactIcon impact={f.impact} /><span>{f.label}</span></div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Revenue estimate — movies only */}
@@ -423,10 +463,10 @@ export function ForecastPanel({ title }: { title: Title }) {
             <span className="eyebrow mint"><Brain size={13} /> AI PREDICTION ENGINE</span>
             <h3>What the model sees.</h3>
             <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-              Three-layer architecture: metadata features + hype velocity (Wikipedia, YouTube, Reddit) + Platt-calibrated scoring.
+              Rule-based calls from TMDB metadata, franchise and director track records, and demand signals (trailer views, Trakt, press). Series get a buzz outlook.
             </p>
           </div>
-          <span className="outline-pill">CINEPULSE ML V3</span>
+          <span className="outline-pill">CINEPULSE HEURISTIC V2</span>
         </div>
         <PredictionCard title={title} />
       </div>

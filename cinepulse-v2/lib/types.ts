@@ -30,6 +30,8 @@ export interface User {
   region?: string;
   isSeed?: boolean;
   isAi?: boolean;
+  /** Demo-crowd sample member (lib/demoCrowd.ts); always shown with a "Demo" label. */
+  isDemo?: boolean;
   aiPersonaId?: string | null;
 }
 export interface LibraryEntry { title: Title; status: 'watchlist' | 'watching' | 'watched'; rating: number | null; updatedAt: string }
@@ -45,6 +47,8 @@ export interface Review {
   kind: 'first-impression' | 'review';
   createdAt: string;
   isAi?: boolean;
+  /** Demo-crowd sample member (lib/demoCrowd.ts); always shown with a "Demo" label. */
+  isDemo?: boolean;
   isSeed?: boolean;
   aiPersonaId?: string | null;
   username?: string | null;
@@ -82,7 +86,7 @@ export interface CatalogHealth {
 }
 export interface Config { mode: 'demo' | 'tmdb'; region: string; message: string; health: CatalogHealth }
 export type CatalogResultScope = 'complete-local' | 'provider-total' | 'loaded-page-titles' | 'mixed-provider-totals';
-export type CatalogOrdering = 'demo-source-order' | 'demo-filter-order' | 'provider-page-order' | 'mixed-source-page-order' | 'provider-release-date-ascending';
+export type CatalogOrdering = 'demo-source-order' | 'demo-filter-order' | 'provider-page-order' | 'mixed-source-page-order' | 'provider-release-date-ascending' | 'popular-in-window-by-date';
 export interface CatalogResponse {
   items: Title[]; page: number; totalPages: number; totalResults: number; mode: 'demo' | 'tmdb';
   /** Qualifies what totalResults counts; old clients may ignore these additive fields. */
@@ -147,7 +151,22 @@ export interface Prediction {
   features?: Record<string, { value: any; source: string; confidence: number }>;
   status?: 'ok' | 'insufficient-evidence';
   missingInputs?: string[];
-  modelVersion: 'heuristic-v1' | 'cinepulse-ml-v3';
+  /** What kind of call this is: a box-office call, a buzz outlook (series / streaming), or none. */
+  kind?: 'box-office' | 'buzz' | 'abstain';
+  /** 2-4 short "why" lines, strongest first. */
+  drivers?: PredictionFactor[];
+  /** Worldwide gross range in the region's currency (P10 / P50 / P90). */
+  range?: { currency: 'INR' | 'USD'; low: number; mid: number; high: number; fxRate: number; scope: 'worldwide' } | null;
+  /** Non-monetary hype outlook for series and streaming premieres. */
+  buzz?: { level: 'rising' | 'steady' | 'quiet'; score: number; drivers: PredictionFactor[] } | null;
+  /** Why no call was made (kind 'abstain' or 'buzz'). */
+  reason?: string | null;
+  signalsUsed?: string[];
+  /** Data providers that fed this call (tmdb, youtube, trakt, gnews, omdb, catalog). */
+  sources?: string[];
+  /** True when served from the call frozen on release day. */
+  locked?: boolean;
+  modelVersion: 'heuristic-v1' | 'cinepulse-ml-v3' | 'cinepulse-heuristic-v2';
   disclaimer: string;
   /** ISO timestamp when this prediction was computed. */
   computedAt: string;
@@ -241,6 +260,8 @@ export interface ActivityEvent {
     displayName: string;
     avatarUrl?: string | null;
     isAi?: boolean;
+    /** Demo-crowd sample member (lib/demoCrowd.ts); always shown with a "Demo" label. */
+    isDemo?: boolean;
     isSeed?: boolean;
     aiPersonaId?: string | null;
   };
@@ -269,6 +290,8 @@ export interface CommentRecord {
     displayName: string;
     avatarUrl?: string | null;
     isAi?: boolean;
+    /** Demo-crowd sample member (lib/demoCrowd.ts); always shown with a "Demo" label. */
+    isDemo?: boolean;
     isSeed?: boolean;
     aiPersonaId?: string | null;
   };
@@ -332,6 +355,8 @@ export interface NotificationRecord {
     displayName: string;
     avatarUrl?: string | null;
     isAi?: boolean;
+    /** Demo-crowd sample member (lib/demoCrowd.ts); always shown with a "Demo" label. */
+    isDemo?: boolean;
     isSeed?: boolean;
     aiPersonaId?: string | null;
   };
@@ -372,6 +397,8 @@ export interface PublicProfile {
   profileVisibility: VisibilityLevel;
   isVerified: boolean;
   isAi?: boolean;
+  /** Demo-crowd sample member (lib/demoCrowd.ts); always shown with a "Demo" label. */
+  isDemo?: boolean;
   isSeed?: boolean;
   aiPersonaId?: string | null;
   createdAt: string;
@@ -486,7 +513,7 @@ export interface TrendingReview {
   rating: number | null;
   body: string;
   spoiler: boolean;
-  author: { id: string; username: string; displayName: string; avatarUrl: string | null };
+  author: { id: string; username: string; displayName: string; avatarUrl: string | null; isDemo?: boolean };
   likesCount: number;
   commentsCount: number;
   createdAt: string;
@@ -518,6 +545,7 @@ export interface RisingUser {
   followerGrowth: number;
   tasteMatch?: number | null;
   isFollowing?: boolean;
+  isDemo?: boolean;
 }
 
 export interface FollowSuggestion {

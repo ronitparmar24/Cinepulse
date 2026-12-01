@@ -76,6 +76,43 @@ export async function getFanartMovieArtwork(tmdbId: string | number): Promise<Fa
 }
 
 /**
+ * Fanart.tv artwork for a series. Fanart keys TV by TheTVDB id (TMDB external_ids.tvdb_id),
+ * not by TMDB id.
+ */
+export async function getFanartTvArtwork(tvdbId: string | number): Promise<FanartArtwork | null> {
+  const apiKey = process.env.FANART_API_KEY;
+  if (!apiKey) {
+    logMissingKeyOnce('fanart', 'FANART_API_KEY');
+    return null;
+  }
+  if (!/^[1-9][0-9]*$/.test(String(tvdbId))) return null;
+  const res = await unifiedFetch<{
+    hdtvlogo?: Array<{ url: string; lang?: string }>;
+    clearlogo?: Array<{ url: string; lang?: string }>;
+    showbackground?: Array<{ url: string }>;
+  }>({
+    provider: 'fanart',
+    endpoint: `https://webservice.fanart.tv/v3/tv/${tvdbId}`,
+    params: { api_key: apiKey },
+    ttlMs: 30 * 24 * 60 * 60 * 1000,
+  });
+  if (!res.data) return null;
+  const logos = res.data.hdtvlogo || res.data.clearlogo || [];
+  const enLogo = logos.find((l) => l.lang === 'en') || logos[0];
+  const backgrounds = res.data.showbackground || [];
+  return { titleLogoUrl: enLogo ? enLogo.url : null, backgroundUrl: backgrounds[0]?.url ?? null };
+}
+
+/**
+ * Accepts a numeric TMDB movie id or a catalogue id (`movie-123`). Series ids return null:
+ * Fanart's TV endpoint needs a TVDB id (see getFanartTvArtwork). Exported for tests.
+ */
+export function fanartMovieId(id: string | number): string | null {
+  const m = /^(?:movie-)?([1-9][0-9]*)$/.exec(String(id).trim());
+  return m ? m[1] : null;
+}
+
+/**
  * Fallback chain:
  * 1. Fanart HD logo
  * 2. TMDB /images logo (if provided)
@@ -88,7 +125,10 @@ export async function resolveHeroArtwork(
   tmdbBackdropUrl?: string | null
 ): Promise<HeroArtworkResolution> {
   try {
-    const fanart = await getFanartMovieArtwork(tmdbId);
+    // Catalogue ids arrive as `movie-123`; asking Fanart for `/movies/movie-123` was a
+    // guaranteed 404 that still spent quota, and series ids cannot be looked up by TMDB id.
+    const movieId = fanartMovieId(tmdbId);
+    const fanart = movieId ? await getFanartMovieArtwork(movieId) : null;
     if (fanart && fanart.titleLogoUrl) {
       return {
         logoUrl: fanart.titleLogoUrl,

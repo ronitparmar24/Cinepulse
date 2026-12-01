@@ -22,6 +22,7 @@ export async function resolveWikipediaTitle(imdbId: string, titleHint?: string):
   }>({
     provider: 'wikidata',
     endpoint: 'https://query.wikidata.org/sparql',
+    timeoutMs: 8000, // SPARQL is slow; the result is stored in title_links, so this runs once per title
     params: {
       query: sparql,
       format: 'json',

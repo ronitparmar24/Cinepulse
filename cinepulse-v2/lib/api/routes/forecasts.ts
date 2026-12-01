@@ -61,8 +61,9 @@ export async function handleForecasts({ request, parts, method, query }: ApiCont
     const viewer = await currentUser(request);
     const url = new URL(request.url);
     const crewOnly = url.searchParams.get('crew') === '1' || url.searchParams.get('crew') === 'true';
+    const demoOnly = !crewOnly && (url.searchParams.get('demo') === '1' || url.searchParams.get('demo') === 'true');
     return json({
-      leaderboard: await getLeaderboard(50, 1, { crewOnly }),
+      leaderboard: await getLeaderboard(50, 1, { crewOnly, demoOnly }),
       youVsEngine: await getYouVsEngine(viewer?.id || null),
       crowdVsEngine: await getCrowdVsEngine(),
     });

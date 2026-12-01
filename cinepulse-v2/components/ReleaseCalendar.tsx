@@ -10,13 +10,12 @@ import type { Title } from '@/lib/types';
 import { useApp } from './Context';
 import { kindLabel } from './client';
 import { Empty } from './UI';
-import { countdownLabel, daysUntil, localTodayIso, monthGrid, monthKeyOf, releaseWeekLabel, shiftMonth } from '@/lib/releaseCountdown';
+import { countdownLabel, daysUntil, groupByReleaseDay, groupByReleaseWeek, localTodayIso, monthGrid, monthKeyOf, shiftMonth, sortByReleaseDate } from '@/lib/releaseCountdown';
 
 type CalendarView = 'week' | 'month';
 
 const stagger = (i: number): CSSProperties => ({ animationDelay: `${Math.min(i, 12) * 40}ms` });
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const isDated = (t: Title) => !!t.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(t.releaseDate);
 
 function CalendarRow({ t, index, today, saved, onOpen }: { t: Title; index: number; today: string; saved: boolean; onOpen: (id: string) => void }) {
   const cd = countdownLabel(t.releaseDate, today);
@@ -77,14 +76,10 @@ export function ReleaseCalendar({ items, onOpen }: { items: Title[]; onOpen: (id
     return out;
   }, [items, library, watchIds, watchlistOnly, today]);
 
-  const sorted = useMemo(() => [...titles].sort((a, b) => (a.releaseDate || '9999-99-99').localeCompare(b.releaseDate || '9999-99-99')), [titles]);
-  const weeks = useMemo(() => Object.entries(Object.groupBy(sorted, (t) => releaseWeekLabel(t.releaseDate))) as Array<[string, Title[]]>, [sorted]);
-
-  const byDay = useMemo(() => {
-    const map = new Map<string, Title[]>();
-    for (const t of sorted) if (isDated(t)) map.set(t.releaseDate!, [...(map.get(t.releaseDate!) ?? []), t]);
-    return map;
-  }, [sorted]);
+  // Grouping lives in lib/releaseCountdown (unit-tested): each title sits on its own release day.
+  const sorted = useMemo(() => sortByReleaseDate(titles), [titles]);
+  const weeks = useMemo(() => groupByReleaseWeek(sorted), [sorted]);
+  const byDay = useMemo(() => groupByReleaseDay(sorted), [sorted]);
   const months = useMemo(() => [...new Set([...byDay.keys()].map(monthKeyOf))].sort(), [byDay]);
   const undated = sorted.length - [...byDay.values()].reduce((n, list) => n + list.length, 0);
 
