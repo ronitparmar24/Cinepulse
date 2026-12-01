@@ -18,6 +18,28 @@ export interface CrewTake {
   confidence: number;
   tasteMatchPercent?: number | null;
   take: string;
+  /** Word shown on the verdict chip ("Hit", "Big screen", "Binge it", "Closest to"…). */
+  verdictLabel?: string;
+  /** For the comparison question: the real title (from TMDB recommendations) being compared to. */
+  compare?: { id: string; title: string; year: string | null; poster: string | null } | null;
+}
+
+export interface CrewQuestionPanel {
+  key: string;
+  label: string;
+  takes: CrewTake[];
+  /** Panel summary; null when there is nothing to summarise. */
+  verdict: {
+    label: string;
+    text: string;
+    tone: 'hit' | 'flop' | 'neutral';
+    yes: number;
+    total: number;
+    /** 0-100: how far the panel leans to "yes", weighted by confidence. */
+    lean: number;
+    yesLabel?: string;
+    noLabel?: string;
+  } | null;
 }
 
 export interface AskTheCrewResponse {
@@ -26,4 +48,11 @@ export interface AskTheCrewResponse {
   questionText: string;
   takes: CrewTake[];
   cached: boolean;
+  /** Every question at once, so the client can switch without another request. */
+  questions?: CrewQuestionPanel[];
+  /** What the verdicts are based on, e.g. "Based on the CinePulse Forecast · trailer views, Trakt". */
+  basis?: string;
+  computedAt?: string;
+  writtenBy?: 'ai' | 'template';
+  mediaType?: 'movie' | 'tv';
 }

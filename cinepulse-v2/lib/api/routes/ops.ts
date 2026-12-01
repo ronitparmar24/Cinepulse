@@ -31,7 +31,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const reminders = await runReminders().catch((e: Error) => ({ error: e.message }));
     const streamingAlerts = await runStreamingAlertsJob().catch((e: Error) => ({ error: e.message }));
     // Pre-compute upcoming calls so Predict and the calendar open instantly.
-    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 180_000 })).catch((e: Error) => ({ error: e.message }));
+    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 180_000, crew: true })).catch((e: Error) => ({ error: e.message }));
     return json({ ok: true, ...summary, reminders, streamingAlerts, predictions });
   }
 
@@ -81,7 +81,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const result = await runAiTick().finally(() => alerts);
     // Demo crowd: a few labelled sample-member actions a day (capped; a no-op until an admin seeds it).
     const demoCrowd = await import('../../demoCrowdEngine').then((m) => m.runDemoTick()).catch((e: Error) => ({ error: e.message }));
-    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 150_000 })).catch((e: Error) => ({ error: e.message }));
+    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 150_000, crew: true })).catch((e: Error) => ({ error: e.message }));
     return json({ ...(result as object), reminders, streamingAlerts: await alerts, demoCrowd, predictions });
   }
 

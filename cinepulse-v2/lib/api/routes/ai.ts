@@ -122,7 +122,7 @@ export async function handleAi({ request, parts, method, query }: ApiContext): P
     if (!titleId) throw bad('titleId query parameter is required');
     const question = url.searchParams.get('question') || 'hit_or_flop';
     const data = await getAskTheCrewTakes(titleId, question, null);
-    return json(data);
+    return json(data, 200, { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' });
   }
 
   if (parts[0] === 'ai' && parts[1] === 'reply' && parts.length === 2 && method === 'POST') {

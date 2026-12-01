@@ -1,14 +1,10 @@
 /**
  * CinePulse v9 — Track W: "Ask the Crew" & Human Conversation Engine
- * On-demand archetypal panel takes with viewer taste match,
+ * Archetypal panel takes generated from real signals (./crew),
  * plus strict rate limits and mandatory "No — I'm an AI persona on CinePulse" disclosure.
  */
 
-import { loadAllAiPersonas, getAiPersonaById } from './personas';
-import { titleById } from '../catalog';
-import { getItemFactor, predictPersonaRating, dotProduct } from './factors';
-import { computePersonaForecast } from './forecasting';
-import { cacheGet, cacheSet, db } from '../db';
+import { db } from '../db';
 
 import { CREW_QUESTIONS, type CrewTake, type AskTheCrewResponse } from './types';
 export { CREW_QUESTIONS, type CrewTake, type AskTheCrewResponse };
@@ -73,83 +69,14 @@ export async function canReplyToHuman(humanUserId: string, personaId: string, no
 }
 
 /**
- * Generates or retrieves cached "Ask the Crew" takes on a title.
+ * "Ask the Crew" takes on a title, generated from its forecast, reception and TMDB
+ * recommendations (see ./crew). Returns the requested question plus all three.
  */
 export async function getAskTheCrewTakes(
   titleId: string,
   questionKey = 'hit_or_flop',
-  viewerLatentVector?: number[] | null
+  _viewerLatentVector?: number[] | null
 ): Promise<AskTheCrewResponse> {
-  const qObj = CREW_QUESTIONS.find(q => q.key === questionKey) || CREW_QUESTIONS[0];
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const cacheKey = `ask_crew_${titleId}_${qObj.key}_${todayStr}`;
-
-  const cached = (await cacheGet<AskTheCrewResponse>(cacheKey));
-  if (cached && Array.isArray(cached.takes) && cached.takes.length > 0) {
-    return { ...cached, cached: true };
-  }
-
-  const title = await titleById(titleId);
-  const factor = getItemFactor(title.id, title.genres || [], title.director || '');
-  const allPersonas = loadAllAiPersonas();
-
-  // Pick 3 diverse personas: craft purist, mass spectacle, box office tracker
-  const selectedHandles = ['arjun_lens', 'ananya_mass', 'priya_boxoffice'];
-  const candidates = selectedHandles
-    .map(h => allPersonas.find(p => p.identity.handle === h))
-    .filter(Boolean);
-
-  const fallbackPersonas = candidates.length === 3 ? candidates : allPersonas.slice(0, 3);
-  const takes: CrewTake[] = [];
-
-  for (const p of fallbackPersonas) {
-    const forecast = computePersonaForecast(p, 0.65, 0.55);
-    const pred = predictPersonaRating(p, factor);
-
-    let tasteMatchPercent: number | null = null;
-    if (viewerLatentVector && viewerLatentVector.length === 16) {
-      const sim = dotProduct(p.taste.latentVector, viewerLatentVector);
-      tasteMatchPercent = Math.round(Math.max(10, Math.min(99, ((sim + 1) / 2) * 100)));
-    }
-
-    let takeText = '';
-    if (qObj.key === 'hit_or_flop') {
-      takeText = forecast.choice === 'hit'
-        ? `Tracking signals lean positive. Expect solid momentum in opening frame.`
-        : `Second-weekend drop-off risk is high given release competition.`;
-    } else if (qObj.key === 'theatre_worth') {
-      takeText = pred.rating >= 4
-        ? `Big screen essential. The visual scale and sound mix demand IMAX or Dolby.`
-        : `Atmospheric, but can comfortably be enjoyed on home setup.`;
-    } else {
-      takeText = `Carries strong echoes of ${title.genres?.[0] || 'auteur'} classics, with modern pacing tweaks.`;
-    }
-
-    takes.push({
-      personaId: p.id,
-      handle: p.identity.handle,
-      displayName: p.identity.displayName,
-      avatarUrl: p.identity.avatarUrl,
-      archetype: p.identity.handle.split('_')[1] || 'critic',
-      choice: forecast.choice,
-      confidence: forecast.confidence,
-      tasteMatchPercent,
-      take: `${takeText} ${p.voice?.signaturePhrases?.[0] || ''}`.trim()
-    });
-  }
-
-  const response: AskTheCrewResponse = {
-    titleId,
-    questionKey: qObj.key,
-    questionText: qObj.label,
-    takes,
-    cached: false
-  };
-
-  // Cache for 12 hours only if we actually generated takes
-  if (takes.length > 0) {
-    (await cacheSet(cacheKey, response, 12 * 3600 * 1000));
-  }
-
-  return response;
+  const { getCrewPanel, toResponse } = await import('./crew');
+  return toResponse(await getCrewPanel(titleId), questionKey);
 }
