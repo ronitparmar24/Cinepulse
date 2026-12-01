@@ -289,13 +289,19 @@ function FaceRow({ who, icon, pct, note, tone, mine }: { who: React.ReactNode; i
   );
 }
 
-function FaceOff({ title, pred, pulse, myPct }: { title: Title; pred: Prediction | null; pulse: Pulse; myPct: number | null }) {
+/** The Ask the Crew panel's hit-or-flop answer, used when no AI crew forecasts are stored for a title. */
+export interface CrewLean { lean: number; yes: number; total: number }
+
+function FaceOff({ title, pred, pulse, myPct, crew }: { title: Title; pred: Prediction | null; pulse: Pulse; myPct: number | null; crew: CrewLean | null }) {
   const isTv = title.mediaType === 'tv';
   const model = pred && pred.kind !== 'abstain' ? (pred.kind === 'buzz' && pred.buzz ? pred.buzz.score : pred.hitProbability) : null;
   const humanCount = pulse.humanCount ?? pulse.count;
   const human = pulse.humanHitShare !== undefined && pulse.humanHitShare !== null ? Math.round(pulse.humanHitShare * 100) : null;
-  const ai = pulse.aiHitShare !== undefined && pulse.aiHitShare !== null ? Math.round(pulse.aiHitShare * 100) : null;
-  const spread = [model, human, ai].filter((v): v is number => v !== null);
+  const stored = pulse.aiHitShare !== undefined && pulse.aiHitShare !== null ? Math.round(pulse.aiHitShare * 100) : null;
+  const ai = stored ?? crew?.lean ?? null;
+  const aiNote = pulse.aiCount ? `${pulse.aiCount} simulated critics` : crew ? `${crew.yes} of ${crew.total} critics in Ask the Crew` : 'No crew calls yet';
+  // A handful of people calls is noise, not a split.
+  const spread = [model, humanCount >= 5 ? human : null, ai].filter((v): v is number => v !== null);
   const split = spread.length >= 2 ? Math.max(...spread) - Math.min(...spread) : 0;
 
   return (
@@ -307,7 +313,7 @@ function FaceOff({ title, pred, pulse, myPct }: { title: Title; pred: Prediction
       <div className="pdk-face-rows">
         <FaceRow who="CinePulse model" icon={<Sparkles size={13} />} pct={model} tone={model === null ? 'even' : toneOf(model)} note={model === null ? 'No call yet' : isTv ? 'hype score' : 'hit chance'} />
         <FaceRow who="People" icon={<Users size={13} />} pct={human} tone={human === null ? 'even' : toneOf(human)} note={humanCount ? `${humanCount} call${humanCount === 1 ? '' : 's'}` : 'No calls yet. Be the first.'} />
-        <FaceRow who={<>AI crew <AiBadge size="sm" /></>} icon={null} pct={ai} tone={ai === null ? 'even' : toneOf(ai)} note={pulse.aiCount ? `${pulse.aiCount} simulated critics` : 'No crew calls yet'} />
+        <FaceRow who={<>AI crew <AiBadge size="sm" /></>} icon={null} pct={ai} tone={ai === null ? 'even' : toneOf(ai)} note={aiNote} />
         {myPct !== null && <FaceRow who="You" icon={<Check size={13} />} pct={myPct} tone={toneOf(myPct)} note="your call" mine />}
       </div>
       <p className="pdk-face-foot">Each bar is the share leaning {isTv ? 'positive' : 'hit'}. The line marks 50/50.</p>
@@ -510,6 +516,7 @@ export function ForecastPanel({ title }: { title: Title }) {
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [pulseError, setPulseError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [crew, setCrew] = useState<CrewLean | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -529,13 +536,27 @@ export function ForecastPanel({ title }: { title: Title }) {
     return () => controller.abort();
   }, [title.id, user?.id, revision]);
 
+  // Ask the Crew answers hit-or-flop for every title; its lean fills the AI crew row when no crew
+  // forecasts are stored. Same request (and CDN cache) as the panel on the Overview tab.
+  useEffect(() => {
+    const controller = new AbortController();
+    setCrew(null);
+    api<{ questions?: Array<{ key: string; verdict: { lean: number; yes: number; total: number; tone: string } | null }> }>(`/ai/ask-the-crew?titleId=${encodeURIComponent(title.id)}`, 'GET', undefined, controller.signal)
+      .then((d) => {
+        const v = d.questions?.find((q) => q.key === 'hit_or_flop')?.verdict;
+        if (v && v.tone !== 'neutral') setCrew({ lean: v.lean, yes: v.yes, total: v.total });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [title.id]);
+
   const model = pred && pred.kind !== 'abstain' ? (pred.kind === 'buzz' && pred.buzz ? pred.buzz.score : pred.hitProbability) : null;
   const myPct = useMemo(() => {
     const f = pulse?.myForecast;
     return f ? (f.choice === 'hit' ? f.confidence : 100 - f.confidence) : null;
   }, [pulse?.myForecast]);
 
-  const faceOff = pulse ? <FaceOff title={title} pred={pred} pulse={pulse} myPct={myPct} /> : null;
+  const faceOff = pulse ? <FaceOff title={title} pred={pred} pulse={pulse} myPct={myPct} crew={crew} /> : null;
 
   return (
     <div className="pdk" aria-live="polite">
