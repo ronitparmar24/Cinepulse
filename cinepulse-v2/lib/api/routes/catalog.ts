@@ -120,9 +120,16 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
     return json(await findNearbyTheaters(lat, lon, city, region));
   }
 
+  // Clear-logo art for heroes (Home spotlight): Fanart for films and series, else TMDB's logo,
+  // the same chain as the title page. Previously only Fanart films, so series and films without
+  // Fanart art fell back to plain text.
   if (parts[0] === 'artwork' && parts.length === 2 && method === 'GET') {
-    const { resolveHeroArtwork } = await import('../../fetchers/fanart');
-    return json(await resolveHeroArtwork(param(parts, 1, 'id'), query.get('title') || ''));
+    const id = param(parts, 1, 'id');
+    const { titleLogo } = await import('../../titleExtras');
+    const logo = await titleLogo(id);
+    // A missing logo is cached briefly so newly added art shows up the same day.
+    return json({ logoUrl: logo?.url ?? null, backgroundUrl: null, source: logo?.source ?? 'text', fallbackText: query.get('title') || '' }, 200,
+      logo ? undefined : { 'Cache-Control': 'public, max-age=300, s-maxage=3600' });
   }
 
   if (parts[0] === 'anime' && parts.length === 2 && method === 'GET') {

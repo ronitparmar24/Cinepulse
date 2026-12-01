@@ -10978,3 +10978,18 @@ dialog.modal[data-morph-img] .mini-pred-badge { animation-delay: .3s !important;
 .buzz .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
 .buzz .buzz-watchers { display: inline-flex; align-items: center; gap: 4px; color: #f9d5e8; }
 .buzz .buzz-watchers svg { color: #f9a8d4; }
+
+/* Home spotlight: clear-logo art in place of the text title (Discovery.tsx Hero). */
+.hero .hero-logo-box { margin: 6px 0 16px; line-height: 0; }
+.hero .hero-logo-box img {
+  width: auto;
+  height: auto;
+  max-height: clamp(84px, 12vw, 150px);
+  max-width: min(520px, 88%);
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
+  animation: hero-logo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes hero-logo-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .hero .hero-logo-box img { animation: none; } }

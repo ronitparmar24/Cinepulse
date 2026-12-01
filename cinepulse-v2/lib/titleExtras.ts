@@ -258,7 +258,6 @@ async function assemble(id: string, region: string): Promise<TitleExtras> {
     soon(import('./fetchers/watchmode').then((w) => w.getWatchmodeDirectSources(numeric, kind, region)), 3500, []),
   ]);
   const regional = tmdb?.providers[region];
-  const tmdbLogo = tmdb?.logos.slice().sort((a, b) => (b.lang === 'en' ? 1 : 0) - (a.lang === 'en' ? 1 : 0) || b.votes - a.votes)[0];
   const watch: ExtrasWatch | null = regional || direct.length
     ? {
         region,
@@ -275,11 +274,50 @@ async function assemble(id: string, region: string): Promise<TitleExtras> {
     ratings,
     watch,
     trailer: tmdb ? pickTrailer(tmdb.videos) : null,
-    logo: fanart ? { url: fanart, source: 'fanart' } : tmdbLogo ? { url: `https://image.tmdb.org/t/p/w500${tmdbLogo.path}`, source: 'tmdb' } : null,
+    logo: pickLogo(fanart, tmdb),
     trakt,
     moreLikeThis: tmdb?.recommendations ?? [],
     partial: !tmdb,
   };
+}
+
+/**
+ * TMDB's best logo (English, then most voted) first, else Fanart's. TMDB logos follow the current
+ * title; Fanart's can be stale (Avengers: Doomsday still had its "The Kang Dynasty" logo there).
+ */
+function pickLogo(fanart: string | null, tmdb: CompactTmdb | null): ExtrasLogo | null {
+  const best = tmdb?.logos.slice().sort((a, b) => (b.lang === 'en' ? 1 : 0) - (a.lang === 'en' ? 1 : 0) || b.votes - a.votes)[0];
+  if (best) return { url: `https://image.tmdb.org/t/p/w500${best.path}`, source: 'tmdb' };
+  return fanart ? { url: fanart, source: 'fanart' } : null;
+}
+
+/**
+ * Just the clear-logo art for a title, for heroes that show many titles (the Home spotlight).
+ * Reuses the shared TMDB details cache plus Fanart (films by TMDB id, series by TVDB id), without
+ * the ratings / Trakt / Watchmode calls the full extras make. Cached for a week.
+ */
+export async function titleLogo(id: string): Promise<ExtrasLogo | null> {
+  const m = /^(movie|tv)-([1-9][0-9]*)$/.exec(id);
+  if (!m) return null;
+  const kind = m[1] as 'movie' | 'tv';
+  const numeric = m[2]!;
+  return cached<ExtrasLogo | null>(
+    {
+      key: `logo:v2:${id}`,
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      staleMs: 30 * 24 * 60 * 60 * 1000,
+      timeoutMs: 5000,
+      fallback: null,
+      // No logo yet (common for new releases): look again in 12 hours, not a week.
+      isEmpty: (x) => x === null,
+      negativeTtlMs: 12 * 60 * 60 * 1000,
+    },
+    async () => {
+      const tmdb = await tmdbExtras(kind, numeric);
+      const fanart = await soon(fanartLogo(kind, numeric, tmdb?.tvdbId ?? null), 3500, null);
+      return pickLogo(fanart, tmdb);
+    },
+  );
 }
 
 export async function titleExtras(id: string, region?: string): Promise<TitleExtras> {
@@ -287,7 +325,7 @@ export async function titleExtras(id: string, region?: string): Promise<TitleExt
   if (!/^(movie|tv)-[1-9][0-9]*$/.test(id)) return emptyExtras(id, r);
   return cached<TitleExtras>(
     {
-      key: `extras:v2:${id}:${r}`,
+      key: `extras:v3:${id}:${r}`,
       ttlMs: 60 * 60 * 1000,
       staleMs: 23 * 60 * 60 * 1000,
       // Each source has its own bounded wait; this is the overall ceiling.

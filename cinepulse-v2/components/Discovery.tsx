@@ -2455,14 +2455,14 @@ function Hero({titles}:{titles:Title[]}){
      {t.voteAverage && t.voteCount > 0 ? <><i /><span className="hero-rating"><Star size={12} fill="currentColor" /> {t.voteAverage.toFixed(1)}</span></> : null}
     </div>
     {heroLogo ? (
-     <div className="hero-logo-box" style={{ margin: '8px 0 14px', display: 'flex', alignItems: 'center' }}>
+     // Clear-logo art in place of the text title, sized like the headline it replaces.
+     <h1 aria-level={2} className="hero-logo-box">
       <img
        src={heroLogo}
        alt={t.title}
-       style={{ maxHeight: 70, maxWidth: 380, objectFit: 'contain', filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.85))' }}
        onError={() => setHeroLogo(null)}
       />
-     </div>
+     </h1>
     ) : (
      // Styled as the hero's h1, but announced as a level-2 heading: the page heading is the one h1.
      <h1 aria-level={2}>{t.title}</h1>
