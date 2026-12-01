@@ -10133,10 +10133,11 @@ footer.site-footer {
   .auth2-switch i { transition: none !important; }
 }
 
-/* Cards */
-.is-saved { background: #60a5fa; }
-.is-watching { background: #fbbf24; }
-.is-watched { background: #34d399; }
+/* Library mix bar + legend on the profile. Scoped: bare .is-watched / .is-saved also match
+   episode rows and save buttons elsewhere, which turned them solid mint / blue. */
+:is(.pf-mix-bar, .pf-mix-legend) .is-saved { background: #60a5fa; }
+:is(.pf-mix-bar, .pf-mix-legend) .is-watching { background: #fbbf24; }
+:is(.pf-mix-bar, .pf-mix-legend) .is-watched { background: #34d399; }
 
 /* Forms (Profile + Privacy tabs) */
 .pf-form { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; }
