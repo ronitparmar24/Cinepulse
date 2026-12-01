@@ -1377,7 +1377,10 @@ export function db(): Database {
     database = postgresDatabase({
       url: normalizeDatabaseUrl(process.env.DATABASE_URL),
       schema: process.env.DATABASE_SCHEMA || 'cinepulse',
-      max: Number(process.env.DATABASE_POOL_MAX || 5),
+      // On Vercel every instance has its own pool and a burst can start dozens of instances, so
+      // 5 connections each ran the Supabase pooler out of client slots (EMAXCONN, limit 200).
+      // Two per instance keeps parallel queries working while leaving room to scale.
+      max: Number(process.env.DATABASE_POOL_MAX || (process.env.VERCEL ? 2 : 5)),
       migrationsDir: resolve(process.cwd(), 'migrations', 'pg'),
       bootstrap,
     });

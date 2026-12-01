@@ -120,7 +120,7 @@ export function postgresDatabase(options: PostgresOptions): Database {
   const sql = postgres(options.url, {
     max: options.max ?? 5,
     prepare: false, // required by transaction-mode poolers (Supabase port 6543)
-    idle_timeout: 20,
+    idle_timeout: process.env.VERCEL ? 5 : 20, // serverless: hand idle connections back to the pooler quickly
     connect_timeout: 10,
     onnotice: () => {},
     connection: { search_path: schema },
