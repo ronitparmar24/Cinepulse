@@ -1,6 +1,7 @@
 {
  "modelVersion": "cinepulse-heuristic-v2",
- "generatedAt": "2026-12-01T15:08:09.139Z",
+ "calibration": "fit-2026-12-01",
+ "generatedAt": "2026-12-01T16:05:43.961Z",
  "years": [
   2021,
   2025
@@ -19,11 +20,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 29942746,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 12462705,
    "p50Usd": 38249019,
    "p90Usd": 117389242,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.763,
+   "confidence": "medium"
   },
   {
    "id": "movie-581734",
@@ -34,11 +37,13 @@
    ],
    "budgetUsd": 5000000,
    "revenueUsd": 39458207,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 2106755,
    "p50Usd": 7275887,
    "p90Usd": 25128001,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5557,
+   "confidence": "medium"
   },
   {
    "id": "movie-587807",
@@ -51,11 +56,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 136536687,
-   "hitProbability": 25,
+   "hitProbability": 28,
    "p10Usd": 18991239,
    "p50Usd": 58285603,
    "p90Usd": 178883091,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.8645,
+   "confidence": "medium"
   },
   {
    "id": "movie-527774",
@@ -68,11 +75,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 130423032,
-   "hitProbability": 47,
+   "hitProbability": 48,
    "p10Usd": 66740035,
    "p50Usd": 230493367,
    "p90Usd": 796031826,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0834,
+   "confidence": "medium"
   },
   {
    "id": "movie-283566",
@@ -85,11 +94,13 @@
    ],
    "budgetUsd": 29700000,
    "revenueUsd": 93882453,
-   "hitProbability": 30,
+   "hitProbability": 32,
    "p10Usd": 17454533,
    "p50Usd": 44876630,
    "p90Usd": 115380452,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6752,
+   "confidence": "medium"
   },
   {
    "id": "movie-615457",
@@ -101,11 +112,13 @@
    ],
    "budgetUsd": 16000000,
    "revenueUsd": 57512470,
-   "hitProbability": 38,
+   "hitProbability": 40,
    "p10Usd": 9390899,
    "p50Usd": 28821407,
    "p90Usd": 88455162,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3714,
+   "confidence": "medium"
   },
   {
    "id": "movie-399566",
@@ -118,11 +131,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 470116094,
-   "hitProbability": 23,
+   "hitProbability": 26,
    "p10Usd": 94192319,
    "p50Usd": 242173986,
    "p90Usd": 622643544,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9721000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-522478",
@@ -135,11 +150,13 @@
    ],
    "budgetUsd": 45000000,
    "revenueUsd": 153000000,
-   "hitProbability": 68,
+   "hitProbability": 66,
    "p10Usd": 68194441,
    "p50Usd": 175331915,
    "p90Usd": 450788654,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.595,
+   "confidence": "medium"
   },
   {
    "id": "movie-460465",
@@ -152,11 +169,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 84426031,
-   "hitProbability": 45,
+   "hitProbability": 46,
    "p10Usd": 12521574,
    "p50Usd": 43244505,
    "p90Usd": 149349209,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.149,
+   "confidence": "medium"
   },
   {
    "id": "movie-637649",
@@ -169,11 +188,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 103966489,
-   "hitProbability": 38,
+   "hitProbability": 39,
    "p10Usd": 23193148,
    "p50Usd": 71181592,
    "p90Usd": 218461895,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.38520000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-578701",
@@ -189,7 +210,9 @@
    "p10Usd": 15218641,
    "p50Usd": 46707204,
    "p90Usd": 143348077,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0772,
+   "confidence": "medium"
   },
   {
    "id": "movie-602734",
@@ -205,7 +228,9 @@
    "p10Usd": 20611326,
    "p50Usd": 52992931,
    "p90Usd": 136247938,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.078,
+   "confidence": "medium"
   },
   {
    "id": "movie-503736",
@@ -218,11 +243,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 190700000,
-   "hitProbability": 16,
+   "hitProbability": 18,
    "p10Usd": 20784879,
    "p50Usd": 63790426,
    "p90Usd": 195777825,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.4283000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-385128",
@@ -239,7 +266,9 @@
    "p10Usd": 208700089,
    "p50Usd": 536580188,
    "p90Usd": 1379579186,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.0947,
+   "confidence": "medium"
   },
   {
    "id": "movie-520763",
@@ -252,11 +281,13 @@
    ],
    "budgetUsd": 55000000,
    "revenueUsd": 297372261,
-   "hitProbability": 60,
+   "hitProbability": 59,
    "p10Usd": 68528185,
    "p50Usd": 176189989,
    "p90Usd": 452994812,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.3325,
+   "confidence": "medium"
   },
   {
    "id": "movie-423108",
@@ -269,11 +300,13 @@
    ],
    "budgetUsd": 39000000,
    "revenueUsd": 206444123,
-   "hitProbability": 74,
+   "hitProbability": 71,
    "p10Usd": 70346685,
    "p50Usd": 180865459,
    "p90Usd": 465015721,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.8285,
+   "confidence": "medium"
   },
   {
    "id": "movie-337404",
@@ -285,11 +318,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 233503234,
-   "hitProbability": 19,
+   "hitProbability": 21,
    "p10Usd": 54436392,
    "p50Usd": 167069561,
    "p90Usd": 512749601,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.2421,
+   "confidence": "medium"
   },
   {
    "id": "movie-522931",
@@ -302,11 +337,13 @@
    ],
    "budgetUsd": 70000000,
    "revenueUsd": 70060492,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 55984236,
    "p50Usd": 143938761,
    "p90Usd": 370075010,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.262,
+   "confidence": "medium"
   },
   {
    "id": "movie-508943",
@@ -319,11 +356,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 51074773,
-   "hitProbability": 46,
+   "hitProbability": 47,
    "p10Usd": 128872107,
    "p50Usd": 445072671,
    "p90Usd": 1537102851,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.11950000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-602223",
@@ -336,11 +375,13 @@
    ],
    "budgetUsd": 18000000,
    "revenueUsd": 76994245,
-   "hitProbability": 72,
+   "hitProbability": 70,
    "p10Usd": 30524792,
    "p50Usd": 78481034,
    "p90Usd": 201779348,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.7458,
+   "confidence": "medium"
   },
   {
    "id": "movie-459151",
@@ -353,11 +394,13 @@
    ],
    "budgetUsd": 82000000,
    "revenueUsd": 146745280,
-   "hitProbability": 76,
+   "hitProbability": 74,
    "p10Usd": 161621790,
    "p50Usd": 415539116,
    "p90Usd": 1068375478,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.9474,
+   "confidence": "medium"
   },
   {
    "id": "movie-497698",
@@ -370,11 +413,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 379751131,
-   "hitProbability": 13,
+   "hitProbability": 14,
    "p10Usd": 35968713,
    "p50Usd": 110390805,
    "p90Usd": 338798050,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.7117,
+   "confidence": "medium"
   },
   {
    "id": "movie-379686",
@@ -387,11 +432,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 163692228,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 85196125,
    "p50Usd": 219044243,
    "p90Usd": 563175617,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7209,
+   "confidence": "medium"
   },
   {
    "id": "movie-454527",
@@ -404,11 +451,13 @@
    ],
    "budgetUsd": 24350000,
    "revenueUsd": 2652725,
-   "hitProbability": 21,
+   "hitProbability": 23,
    "p10Usd": 7600953,
    "p50Usd": 23327920,
    "p90Usd": 71595219,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.0869,
+   "confidence": "medium"
   },
   {
    "id": "movie-631843",
@@ -421,11 +470,13 @@
    ],
    "budgetUsd": 18000000,
    "revenueUsd": 90146510,
-   "hitProbability": 75,
+   "hitProbability": 73,
    "p10Usd": 31986419,
    "p50Usd": 98168833,
    "p90Usd": 301287857,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.8839,
+   "confidence": "medium"
   },
   {
    "id": "movie-568620",
@@ -437,11 +488,13 @@
    ],
    "budgetUsd": 88000000,
    "revenueUsd": 36964325,
-   "hitProbability": 43,
+   "hitProbability": 44,
    "p10Usd": 59298118,
    "p50Usd": 181990581,
    "p90Usd": 558543382,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.2149,
+   "confidence": "medium"
   },
   {
    "id": "movie-436969",
@@ -458,7 +511,9 @@
    "p10Usd": 177247630,
    "p50Usd": 455714069,
    "p90Usd": 1171667643,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0198,
+   "confidence": "medium"
   },
   {
    "id": "movie-451048",
@@ -471,11 +526,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 220889446,
-   "hitProbability": 25,
+   "hitProbability": 27,
    "p10Usd": 73100014,
    "p50Usd": 224349683,
    "p90Usd": 688546794,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9081,
+   "confidence": "medium"
   },
   {
    "id": "movie-559907",
@@ -488,11 +545,13 @@
    ],
    "budgetUsd": 15000000,
    "revenueUsd": 18887953,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 6509425,
    "p50Usd": 19977938,
    "p90Usd": 61313859,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7135,
+   "confidence": "medium"
   },
   {
    "id": "movie-675445",
@@ -505,11 +564,13 @@
    ],
    "budgetUsd": 26000000,
    "revenueUsd": 144327371,
-   "hitProbability": 55,
+   "hitProbability": 54,
    "p10Usd": 24112583,
    "p50Usd": 74003411,
    "p90Usd": 227122279,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.14700000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-550988",
@@ -522,11 +583,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 331526598,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 43557656,
    "p50Usd": 133681866,
    "p90Usd": 410280145,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.8173,
+   "confidence": "medium"
   },
   {
    "id": "movie-776503",
@@ -539,11 +602,13 @@
    ],
    "budgetUsd": 10000000,
    "revenueUsd": 1905058,
-   "hitProbability": 14,
+   "hitProbability": 15,
    "p10Usd": 1402447,
    "p50Usd": 4843490,
    "p90Usd": 16727477,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.6852,
+   "confidence": "medium"
   },
   {
    "id": "movie-579047",
@@ -556,11 +621,13 @@
    ],
    "budgetUsd": 68000000,
    "revenueUsd": 18717947,
-   "hitProbability": 37,
+   "hitProbability": 38,
    "p10Usd": 32267708,
    "p50Usd": 111439747,
    "p90Usd": 384868277,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.43360000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-565028",
@@ -572,11 +639,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 77411570,
-   "hitProbability": 22,
+   "hitProbability": 24,
    "p10Usd": 11026822,
    "p50Usd": 28350607,
    "p90Usd": 72891076,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.06,
+   "confidence": "medium"
   },
   {
    "id": "movie-566525",
@@ -589,11 +658,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 432243292,
-   "hitProbability": 14,
+   "hitProbability": 15,
    "p10Usd": 29232472,
    "p50Usd": 89716752,
    "p90Usd": 275347756,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.6207,
+   "confidence": "medium"
   },
   {
    "id": "movie-619778",
@@ -606,11 +677,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 34891791,
-   "hitProbability": 70,
+   "hitProbability": 68,
    "p10Usd": 58606890,
    "p50Usd": 179869148,
    "p90Usd": 552032539,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.6652,
+   "confidence": "medium"
   },
   {
    "id": "movie-744275",
@@ -622,11 +695,13 @@
    ],
    "budgetUsd": 14000000,
    "revenueUsd": 21753705,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 11322302,
    "p50Usd": 29110305,
    "p90Usd": 74844304,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.24710000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-438631",
@@ -638,11 +713,13 @@
    ],
    "budgetUsd": 165000000,
    "revenueUsd": 410668500,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 69387542,
    "p50Usd": 212955814,
    "p90Usd": 653578114,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7492000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-749274",
@@ -654,11 +731,13 @@
    ],
    "budgetUsd": 33000000,
    "revenueUsd": 16510734,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 15234908,
    "p50Usd": 46757128,
    "p90Usd": 143501297,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6434000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-370172",
@@ -671,11 +750,13 @@
    ],
    "budgetUsd": 250000000,
    "revenueUsd": 774153024,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 102018843,
    "p50Usd": 262296439,
    "p90Usd": 674379553,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.1643000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-580489",
@@ -688,11 +769,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 506863592,
-   "hitProbability": 47,
+   "hitProbability": 48,
    "p10Usd": 100758552,
    "p50Usd": 259056157,
    "p90Usd": 666048599,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0801,
+   "confidence": "medium"
   },
   {
    "id": "movie-576845",
@@ -705,11 +788,13 @@
    ],
    "budgetUsd": 43000000,
    "revenueUsd": 22957625,
-   "hitProbability": 40,
+   "hitProbability": 41,
    "p10Usd": 26695341,
    "p50Usd": 81930097,
    "p90Usd": 251449900,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.3078,
+   "confidence": "medium"
   },
   {
    "id": "movie-617653",
@@ -721,11 +806,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 30552111,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 42368030,
    "p50Usd": 130030811,
    "p90Usd": 399074769,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7407,
+   "confidence": "medium"
   },
   {
    "id": "movie-660120",
@@ -738,11 +825,13 @@
    ],
    "budgetUsd": 5000000,
    "revenueUsd": 12687507,
-   "hitProbability": 21,
+   "hitProbability": 23,
    "p10Usd": 1098845,
    "p50Usd": 4025693,
    "p90Usd": 14748391,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.1112,
+   "confidence": "medium"
   },
   {
    "id": "movie-482321",
@@ -755,11 +844,13 @@
    ],
    "budgetUsd": 57000000,
    "revenueUsd": 60692022,
-   "hitProbability": 41,
+   "hitProbability": 42,
    "p10Usd": 36191905,
    "p50Usd": 111075799,
    "p90Usd": 340900348,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.2823,
+   "confidence": "medium"
   },
   {
    "id": "movie-610253",
@@ -770,11 +861,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 133423964,
-   "hitProbability": 47,
+   "hitProbability": 48,
    "p10Usd": 18271420,
    "p50Usd": 46976893,
    "p90Usd": 120780351,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.08360000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-542178",
@@ -786,11 +879,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 46333545,
-   "hitProbability": 38,
+   "hitProbability": 39,
    "p10Usd": 14497300,
    "p50Usd": 44493351,
    "p90Usd": 136553587,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.3851,
+   "confidence": "medium"
   },
   {
    "id": "movie-796499",
@@ -803,11 +898,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 46900000,
-   "hitProbability": 14,
+   "hitProbability": 15,
    "p10Usd": 8191649,
    "p50Usd": 21061210,
    "p90Usd": 54149608,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.703,
+   "confidence": "medium"
   },
   {
    "id": "movie-524434",
@@ -820,11 +917,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 402064899,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 57671894,
    "p50Usd": 176999570,
    "p90Usd": 543225579,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1767,
+   "confidence": "medium"
   },
   {
    "id": "movie-585245",
@@ -841,7 +940,9 @@
    "p10Usd": 47399627,
    "p50Usd": 145473176,
    "p90Usd": 446468600,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.10790000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-425909",
@@ -854,11 +955,13 @@
    ],
    "budgetUsd": 75000000,
    "revenueUsd": 204445747,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 42780101,
    "p50Usd": 109990154,
    "p90Usd": 282791148,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7152000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-614917",
@@ -870,11 +973,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 39400000,
-   "hitProbability": 17,
+   "hitProbability": 19,
    "p10Usd": 12094573,
    "p50Usd": 37119194,
    "p90Usd": 113921720,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.3758000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-568124",
@@ -887,11 +992,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 261292688,
-   "hitProbability": 64,
+   "hitProbability": 62,
    "p10Usd": 182002537,
    "p50Usd": 558580078,
    "p90Usd": 1714326122,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.4515,
+   "confidence": "medium"
   },
   {
    "id": "movie-460458",
@@ -908,7 +1015,9 @@
    "p10Usd": 19181544,
    "p50Usd": 58869666,
    "p90Usd": 180675626,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0678,
+   "confidence": "medium"
   },
   {
    "id": "movie-718032",
@@ -921,11 +1030,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 33277069,
-   "hitProbability": 30,
+   "hitProbability": 32,
    "p10Usd": 18120134,
    "p50Usd": 55612114,
    "p90Usd": 170677944,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6649,
+   "confidence": "medium"
   },
   {
    "id": "movie-438695",
@@ -938,11 +1049,13 @@
    ],
    "budgetUsd": 85000000,
    "revenueUsd": 408402685,
-   "hitProbability": 73,
+   "hitProbability": 71,
    "p10Usd": 150343938,
    "p50Usd": 386543096,
    "p90Usd": 993825008,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.8023,
+   "confidence": "medium"
   },
   {
    "id": "movie-597208",
@@ -955,11 +1068,13 @@
    ],
    "budgetUsd": 60000000,
    "revenueUsd": 39629195,
-   "hitProbability": 38,
+   "hitProbability": 39,
    "p10Usd": 34335285,
    "p50Usd": 105377687,
    "p90Usd": 323412395,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.4001,
+   "confidence": "medium"
   },
   {
    "id": "movie-511809",
@@ -972,11 +1087,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 76016171,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 50306382,
    "p50Usd": 154394236,
    "p90Usd": 473848034,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5461,
+   "confidence": "medium"
   },
   {
    "id": "movie-634649",
@@ -989,11 +1106,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 1921426073,
-   "hitProbability": 63,
+   "hitProbability": 62,
    "p10Usd": 268809734,
    "p50Usd": 691125619,
    "p90Usd": 1776924567,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.43410000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-624860",
@@ -1006,11 +1125,13 @@
    ],
    "budgetUsd": 190000000,
    "revenueUsd": 156497322,
-   "hitProbability": 28,
+   "hitProbability": 31,
    "p10Usd": 106400810,
    "p50Usd": 273562734,
    "p90Usd": 703345861,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7399,
+   "confidence": "medium"
   },
   {
    "id": "movie-476669",
@@ -1027,7 +1148,9 @@
    "p10Usd": 110387716,
    "p50Usd": 283813302,
    "p90Usd": 729700674,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.1701,
+   "confidence": "medium"
   },
   {
    "id": "movie-646385",
@@ -1043,7 +1166,9 @@
    "p10Usd": 20537665,
    "p50Usd": 52803543,
    "p90Usd": 135761010,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.1713,
+   "confidence": "medium"
   },
   {
    "id": "movie-585083",
@@ -1056,11 +1181,13 @@
    ],
    "budgetUsd": 75000000,
    "revenueUsd": 18500000,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 30742485,
    "p50Usd": 79040734,
    "p90Usd": 203218370,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1583,
+   "confidence": "medium"
   },
   {
    "id": "movie-406759",
@@ -1072,11 +1199,13 @@
    ],
    "budgetUsd": 146000000,
    "revenueUsd": 67319703,
-   "hitProbability": 24,
+   "hitProbability": 26,
    "p10Usd": 52430902,
    "p50Usd": 160914556,
    "p90Usd": 493859409,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.928,
+   "confidence": "medium"
   },
   {
    "id": "movie-505026",
@@ -1089,11 +1218,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 137307235,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 51440732,
    "p50Usd": 132257143,
    "p90Usd": 340040885,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7125,
+   "confidence": "medium"
   },
   {
    "id": "movie-335787",
@@ -1106,11 +1237,13 @@
    ],
    "budgetUsd": 120000000,
    "revenueUsd": 407141258,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 49632554,
    "p50Usd": 152326206,
    "p90Usd": 467501087,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.768,
+   "confidence": "medium"
   },
   {
    "id": "movie-414906",
@@ -1123,11 +1256,13 @@
    ],
    "budgetUsd": 185000000,
    "revenueUsd": 772775278,
-   "hitProbability": 36,
+   "hitProbability": 37,
    "p10Usd": 100838877,
    "p50Usd": 309482432,
    "p90Usd": 949825886,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.45520000000000005,
+   "confidence": "medium"
   },
   {
    "id": "movie-508947",
@@ -1140,11 +1275,13 @@
    ],
    "budgetUsd": 175000000,
    "revenueUsd": 21813358,
-   "hitProbability": 43,
+   "hitProbability": 44,
    "p10Usd": 101546502,
    "p50Usd": 350700971,
    "p90Usd": 1211180773,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.22710000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-629542",
@@ -1157,11 +1294,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 250162278,
-   "hitProbability": 54,
+   "hitProbability": 53,
    "p10Usd": 65193444,
    "p50Usd": 225152058,
    "p90Usd": 777585085,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.1216,
+   "confidence": "medium"
   },
   {
    "id": "movie-752623",
@@ -1174,11 +1313,13 @@
    ],
    "budgetUsd": 74000000,
    "revenueUsd": 192907684,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 28927455,
    "p50Usd": 99903849,
    "p90Usd": 345027905,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6327,
+   "confidence": "medium"
   },
   {
    "id": "movie-545611",
@@ -1191,11 +1332,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 139200000,
-   "hitProbability": 24,
+   "hitProbability": 27,
    "p10Usd": 9048328,
    "p50Usd": 27770030,
    "p90Usd": 85228403,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.9192,
+   "confidence": "medium"
   },
   {
    "id": "movie-579974",
@@ -1208,11 +1351,13 @@
    ],
    "budgetUsd": 69000000,
    "revenueUsd": 166602994,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 27340120,
    "p50Usd": 83908976,
    "p90Usd": 257523236,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.8166,
+   "confidence": "medium"
   },
   {
    "id": "movie-526896",
@@ -1225,11 +1370,13 @@
    ],
    "budgetUsd": 75000000,
    "revenueUsd": 167635712,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 37561577,
    "p50Usd": 115279428,
    "p90Usd": 353801617,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5512,
+   "confidence": "medium"
   },
   {
    "id": "movie-675353",
@@ -1242,11 +1389,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 405421518,
-   "hitProbability": 45,
+   "hitProbability": 46,
    "p10Usd": 95973798,
    "p50Usd": 246754274,
    "p90Usd": 634419734,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.1453,
+   "confidence": "medium"
   },
   {
    "id": "movie-338953",
@@ -1258,11 +1407,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 407200000,
-   "hitProbability": 47,
+   "hitProbability": 48,
    "p10Usd": 182960281,
    "p50Usd": 470401631,
    "p90Usd": 1209430227,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0818,
+   "confidence": "medium"
   },
   {
    "id": "movie-639933",
@@ -1275,11 +1426,13 @@
    ],
    "budgetUsd": 70000000,
    "revenueUsd": 69633110,
-   "hitProbability": 19,
+   "hitProbability": 21,
    "p10Usd": 19143132,
    "p50Usd": 58751774,
    "p90Usd": 180313808,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.2368000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-648579",
@@ -1292,11 +1445,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 29116320,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 15107217,
    "p50Usd": 46365235,
    "p90Usd": 142298547,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.545,
+   "confidence": "medium"
   },
   {
    "id": "movie-453395",
@@ -1309,11 +1464,13 @@
    ],
    "budgetUsd": 295400000,
    "revenueUsd": 955775804,
-   "hitProbability": 38,
+   "hitProbability": 39,
    "p10Usd": 212845397,
    "p50Usd": 547238019,
    "p90Usd": 1406981094,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.40190000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-361743",
@@ -1325,11 +1482,13 @@
    ],
    "budgetUsd": 170000000,
    "revenueUsd": 1488732821,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 105250283,
    "p50Usd": 270604660,
    "p90Usd": 695740478,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6053000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-507086",
@@ -1342,11 +1501,13 @@
    ],
    "budgetUsd": 658800000,
    "revenueUsd": 1004004592,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 271828917,
    "p50Usd": 698888116,
    "p90Usd": 1796882402,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1494,
+   "confidence": "medium"
   },
   {
    "id": "movie-718789",
@@ -1363,7 +1524,9 @@
    "p10Usd": 140494372,
    "p50Usd": 485211324,
    "p90Usd": 1675725691,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0308,
+   "confidence": "medium"
   },
   {
    "id": "movie-756999",
@@ -1375,11 +1538,13 @@
    ],
    "budgetUsd": 16000000,
    "revenueUsd": 161440742,
-   "hitProbability": 64,
+   "hitProbability": 62,
    "p10Usd": 19196240,
    "p50Usd": 58914768,
    "p90Usd": 180814048,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.4388,
+   "confidence": "medium"
   },
   {
    "id": "movie-614934",
@@ -1392,11 +1557,13 @@
    ],
    "budgetUsd": 85000000,
    "revenueUsd": 288670284,
-   "hitProbability": 38,
+   "hitProbability": 39,
    "p10Usd": 49140609,
    "p50Usd": 150816387,
    "p90Usd": 462867334,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3885,
+   "confidence": "medium"
   },
   {
    "id": "movie-438148",
@@ -1409,11 +1576,13 @@
    ],
    "budgetUsd": 85000000,
    "revenueUsd": 940203765,
-   "hitProbability": 84,
+   "hitProbability": 82,
    "p10Usd": 241093826,
    "p50Usd": 619866390,
    "p90Usd": 1593712903,
-   "actualHit": true
+   "actualHit": true,
+   "z": 1.4355,
+   "confidence": "medium"
   },
   {
    "id": "movie-616037",
@@ -1426,11 +1595,13 @@
    ],
    "budgetUsd": 250000000,
    "revenueUsd": 760928081,
-   "hitProbability": 41,
+   "hitProbability": 42,
    "p10Usd": 194118134,
    "p50Usd": 499089127,
    "p90Usd": 1283187464,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3017,
+   "confidence": "medium"
   },
   {
    "id": "movie-682507",
@@ -1443,11 +1614,13 @@
    ],
    "budgetUsd": 24000000,
    "revenueUsd": 144353965,
-   "hitProbability": 35,
+   "hitProbability": 36,
    "p10Usd": 10703969,
    "p50Usd": 36967226,
    "p90Usd": 127670001,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.4973,
+   "confidence": "medium"
   },
   {
    "id": "movie-366672",
@@ -1464,7 +1637,9 @@
    "p10Usd": 37902532,
    "p50Usd": 116325847,
    "p90Usd": 357013158,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.0379,
+   "confidence": "medium"
   },
   {
    "id": "movie-762504",
@@ -1481,7 +1656,9 @@
    "p10Usd": 56055463,
    "p50Usd": 172038618,
    "p90Usd": 528000028,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.0135,
+   "confidence": "medium"
   },
   {
    "id": "movie-539681",
@@ -1494,11 +1671,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 203000000,
-   "hitProbability": 41,
+   "hitProbability": 42,
    "p10Usd": 48704413,
    "p50Usd": 168205547,
    "p90Usd": 580914629,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.2987,
+   "confidence": "medium"
   },
   {
    "id": "movie-718930",
@@ -1515,7 +1694,9 @@
    "p10Usd": 74789781,
    "p50Usd": 229535711,
    "p90Usd": 704463120,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.022600000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-626872",
@@ -1528,11 +1709,13 @@
    ],
    "budgetUsd": 18052672,
    "revenueUsd": 19200000,
-   "hitProbability": 34,
+   "hitProbability": 35,
    "p10Usd": 7749837,
    "p50Usd": 26764834,
    "p90Usd": 92435022,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5365,
+   "confidence": "medium"
   },
   {
    "id": "movie-840326",
@@ -1545,11 +1728,13 @@
    ],
    "budgetUsd": 6600000,
    "revenueUsd": 14281199,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 2576092,
    "p50Usd": 9437682,
    "p90Usd": 34575571,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5479,
+   "confidence": "medium"
   },
   {
    "id": "movie-724495",
@@ -1562,11 +1747,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 97562514,
-   "hitProbability": 19,
+   "hitProbability": 21,
    "p10Usd": 13917631,
    "p50Usd": 42714302,
    "p90Usd": 131093546,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.2167000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-497828",
@@ -1578,11 +1765,13 @@
    ],
    "budgetUsd": 15600000,
    "revenueUsd": 24733572,
-   "hitProbability": 18,
+   "hitProbability": 20,
    "p10Usd": 4133039,
    "p50Usd": 12684621,
    "p90Usd": 38930099,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.2727000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-619730",
@@ -1595,11 +1784,13 @@
    ],
    "budgetUsd": 35000000,
    "revenueUsd": 86700000,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 15368145,
    "p50Usd": 47166044,
    "p90Usd": 144756294,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7002,
+   "confidence": "medium"
   },
   {
    "id": "movie-882598",
@@ -1615,7 +1806,9 @@
    "p10Usd": 12014982,
    "p50Usd": 41494938,
    "p90Usd": 143306907,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0246,
+   "confidence": "medium"
   },
   {
    "id": "movie-664469",
@@ -1628,11 +1821,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 31245810,
-   "hitProbability": 24,
+   "hitProbability": 26,
    "p10Usd": 28105242,
    "p50Usd": 86257196,
    "p90Usd": 264730107,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9529000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-817758",
@@ -1644,11 +1839,13 @@
    ],
    "budgetUsd": 35000000,
    "revenueUsd": 29048571,
-   "hitProbability": 21,
+   "hitProbability": 23,
    "p10Usd": 10893333,
    "p50Usd": 33432494,
    "p90Usd": 102606950,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.0902,
+   "confidence": "medium"
   },
   {
    "id": "movie-436270",
@@ -1661,11 +1858,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 393452111,
-   "hitProbability": 22,
+   "hitProbability": 24,
    "p10Usd": 65053427,
    "p50Usd": 199654076,
    "p90Usd": 612754037,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.0402,
+   "confidence": "medium"
   },
   {
    "id": "movie-674324",
@@ -1677,11 +1876,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 49300000,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 9506646,
    "p50Usd": 29176644,
    "p90Usd": 89545412,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6104,
+   "confidence": "medium"
   },
   {
    "id": "movie-505642",
@@ -1694,11 +1895,13 @@
    ],
    "budgetUsd": 250000000,
    "revenueUsd": 859102154,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 188020071,
    "p50Usd": 483410649,
    "p90Usd": 1242877177,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.34450000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-916224",
@@ -1711,11 +1914,13 @@
    ],
    "budgetUsd": 13000000,
    "revenueUsd": 314992206,
-   "hitProbability": 72,
+   "hitProbability": 70,
    "p10Usd": 20536690,
    "p50Usd": 63028713,
    "p90Usd": 193440071,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.7505000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-804095",
@@ -1726,11 +1931,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 45629909,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 23570362,
    "p50Usd": 72339293,
    "p90Usd": 222014971,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.3669,
+   "confidence": "medium"
   },
   {
    "id": "movie-593643",
@@ -1742,11 +1949,13 @@
    ],
    "budgetUsd": 35000000,
    "revenueUsd": 79628200,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 17653798,
    "p50Usd": 54180893,
    "p90Usd": 166285414,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5431,
+   "confidence": "medium"
   },
   {
    "id": "movie-661374",
@@ -1759,11 +1968,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 15000000,
-   "hitProbability": 71,
+   "hitProbability": 69,
    "p10Usd": 65412857,
    "p50Usd": 168180298,
    "p90Usd": 432401426,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.6971,
+   "confidence": "medium"
   },
   {
    "id": "movie-899112",
@@ -1779,7 +1990,9 @@
    "p10Usd": 14828325,
    "p50Usd": 45509294,
    "p90Usd": 139671595,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.1066,
+   "confidence": "medium"
   },
   {
    "id": "movie-315162",
@@ -1792,11 +2005,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 484700000,
-   "hitProbability": 65,
+   "hitProbability": 63,
    "p10Usd": 126075444,
    "p50Usd": 324147374,
    "p90Usd": 833401941,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.48960000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-76600",
@@ -1809,11 +2024,13 @@
    ],
    "budgetUsd": 460000000,
    "revenueUsd": 2334484620,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 289596011,
    "p50Usd": 744568358,
    "p90Usd": 1914328989,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5829,
+   "confidence": "medium"
   },
   {
    "id": "movie-615777",
@@ -1825,11 +2042,13 @@
    ],
    "budgetUsd": 78000000,
    "revenueUsd": 65267446,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 32522807,
    "p50Usd": 99815048,
    "p90Usd": 306340220,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7588,
+   "confidence": "medium"
   },
   {
    "id": "movie-536554",
@@ -1841,11 +2060,13 @@
    ],
    "budgetUsd": 12000000,
    "revenueUsd": 181796517,
-   "hitProbability": 62,
+   "hitProbability": 60,
    "p10Usd": 12481661,
    "p50Usd": 43106659,
    "p90Usd": 148873146,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.37220000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-937278",
@@ -1857,11 +2078,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 113360085,
-   "hitProbability": 55,
+   "hitProbability": 54,
    "p10Usd": 46369639,
    "p50Usd": 142312062,
    "p90Usd": 436766894,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.14700000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-739405",
@@ -1873,11 +2096,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 48983306,
-   "hitProbability": 32,
+   "hitProbability": 33,
    "p10Usd": 23697253,
    "p50Usd": 72728730,
    "p90Usd": 223210182,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6137,
+   "confidence": "medium"
   },
   {
    "id": "movie-646389",
@@ -1890,11 +2115,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 74515586,
-   "hitProbability": 21,
+   "hitProbability": 23,
    "p10Usd": 7721306,
    "p50Usd": 23697293,
    "p90Usd": 72728853,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.0989,
+   "confidence": "medium"
   },
   {
    "id": "movie-842675",
@@ -1907,11 +2134,13 @@
    ],
    "budgetUsd": 73800000,
    "revenueUsd": 665000000,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 29740168,
    "p50Usd": 91274911,
    "p90Usd": 280129869,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7975,
+   "confidence": "medium"
   },
   {
    "id": "movie-640146",
@@ -1924,11 +2153,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 476071180,
-   "hitProbability": 36,
+   "hitProbability": 38,
    "p10Usd": 140335362,
    "p50Usd": 360810459,
    "p90Usd": 927664887,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.4375,
+   "confidence": "medium"
   },
   {
    "id": "movie-677179",
@@ -1940,11 +2171,13 @@
    ],
    "budgetUsd": 75000000,
    "revenueUsd": 275300000,
-   "hitProbability": 40,
+   "hitProbability": 41,
    "p10Usd": 57637812,
    "p50Usd": 148190200,
    "p90Usd": 381005710,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3155,
+   "confidence": "medium"
   },
   {
    "id": "movie-700391",
@@ -1957,11 +2190,13 @@
    ],
    "budgetUsd": 45000000,
    "revenueUsd": 60730568,
-   "hitProbability": 19,
+   "hitProbability": 21,
    "p10Usd": 12394408,
    "p50Usd": 38039410,
    "p90Usd": 116745937,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.2287000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-934433",
@@ -1974,11 +2209,13 @@
    ],
    "budgetUsd": 33000000,
    "revenueUsd": 169063850,
-   "hitProbability": 48,
+   "hitProbability": 49,
    "p10Usd": 30953575,
    "p50Usd": 79583459,
    "p90Usd": 204613749,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0483,
+   "confidence": "medium"
   },
   {
    "id": "movie-594767",
@@ -1991,11 +2228,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 134221819,
-   "hitProbability": 44,
+   "hitProbability": 45,
    "p10Usd": 93791544,
    "p50Usd": 241143569,
    "p90Usd": 619994283,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.1762,
+   "confidence": "medium"
   },
   {
    "id": "movie-603692",
@@ -2008,11 +2247,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 447316405,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 53964770,
    "p50Usd": 138746595,
    "p90Usd": 356725646,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7895000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-493529",
@@ -2025,11 +2266,13 @@
    ],
    "budgetUsd": 151000000,
    "revenueUsd": 208200000,
-   "hitProbability": 23,
+   "hitProbability": 25,
    "p10Usd": 51964862,
    "p50Usd": 159484242,
    "p90Usd": 489469663,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9763000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-502356",
@@ -2042,11 +2285,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 1360879735,
-   "hitProbability": 43,
+   "hitProbability": 44,
    "p10Usd": 66522539,
    "p50Usd": 204162895,
    "p90Usd": 626591957,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.2295,
+   "confidence": "medium"
   },
   {
    "id": "movie-796185",
@@ -2059,11 +2304,13 @@
    ],
    "budgetUsd": 27500000,
    "revenueUsd": 31843086,
-   "hitProbability": 27,
+   "hitProbability": 30,
    "p10Usd": 11259187,
    "p50Usd": 34555329,
    "p90Usd": 106053018,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7795000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-713704",
@@ -2079,7 +2326,9 @@
    "p10Usd": 14899211,
    "p50Usd": 38306748,
    "p90Usd": 98488899,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.0285,
+   "confidence": "medium"
   },
   {
    "id": "movie-882569",
@@ -2092,11 +2341,13 @@
    ],
    "budgetUsd": 55000000,
    "revenueUsd": 21948551,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 26540561,
    "p50Usd": 81455064,
    "p90Usd": 249991989,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5933,
+   "confidence": "medium"
   },
   {
    "id": "movie-447365",
@@ -2109,11 +2360,13 @@
    ],
    "budgetUsd": 250000000,
    "revenueUsd": 845550000,
-   "hitProbability": 47,
+   "hitProbability": 48,
    "p10Usd": 229107365,
    "p50Usd": 589048495,
    "p90Usd": 1514478285,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0794,
+   "confidence": "medium"
   },
   {
    "id": "movie-385687",
@@ -2126,11 +2379,13 @@
    ],
    "budgetUsd": 340000000,
    "revenueUsd": 704709660,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 182450372,
    "p50Usd": 469090624,
    "p90Usd": 1206059552,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7971,
+   "confidence": "medium"
   },
   {
    "id": "movie-447277",
@@ -2143,11 +2398,13 @@
    ],
    "budgetUsd": 297000000,
    "revenueUsd": 569626289,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 139210165,
    "p50Usd": 427246926,
    "p90Usd": 1311254365,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6262,
+   "confidence": "medium"
   },
   {
    "id": "movie-569094",
@@ -2160,11 +2417,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 690897910,
-   "hitProbability": 66,
+   "hitProbability": 64,
    "p10Usd": 143630442,
    "p50Usd": 369282305,
    "p90Usd": 949446501,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.5231,
+   "confidence": "medium"
   },
   {
    "id": "movie-666277",
@@ -2176,11 +2435,13 @@
    ],
    "budgetUsd": 12000000,
    "revenueUsd": 28126646,
-   "hitProbability": 40,
+   "hitProbability": 41,
    "p10Usd": 6364618,
    "p50Usd": 21980844,
    "p90Usd": 75913037,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.3194,
+   "confidence": "medium"
   },
   {
    "id": "movie-667538",
@@ -2193,11 +2454,13 @@
    ],
    "budgetUsd": 195000000,
    "revenueUsd": 441381193,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 85369631,
    "p50Usd": 262006102,
    "p90Usd": 804117299,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7036,
+   "confidence": "medium"
   },
   {
    "id": "movie-747188",
@@ -2209,11 +2472,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 53857743,
-   "hitProbability": 44,
+   "hitProbability": 45,
    "p10Usd": 17437796,
    "p50Usd": 53517965,
    "p90Usd": 164250837,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.1758,
+   "confidence": "medium"
   },
   {
    "id": "movie-298618",
@@ -2226,11 +2491,13 @@
    ],
    "budgetUsd": 220000000,
    "revenueUsd": 271333313,
-   "hitProbability": 36,
+   "hitProbability": 37,
    "p10Usd": 119115157,
    "p50Usd": 365573771,
    "p90Usd": 1121974609,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.46280000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-976573",
@@ -2243,11 +2510,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 496444308,
-   "hitProbability": 45,
+   "hitProbability": 46,
    "p10Usd": 142566889,
    "p50Usd": 437548978,
    "p90Usd": 1342872171,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.1512,
+   "confidence": "medium"
   },
   {
    "id": "movie-884605",
@@ -2259,11 +2528,13 @@
    ],
    "budgetUsd": 45000000,
    "revenueUsd": 83000000,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 28982776,
    "p50Usd": 88950415,
    "p90Usd": 272995808,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.2661,
+   "confidence": "medium"
   },
   {
    "id": "movie-335977",
@@ -2275,11 +2546,13 @@
    ],
    "budgetUsd": 294700000,
    "revenueUsd": 383963057,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 163459234,
    "p50Usd": 420263294,
    "p90Usd": 1080521619,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7527,
+   "confidence": "medium"
   },
   {
    "id": "movie-678512",
@@ -2291,11 +2564,13 @@
    ],
    "budgetUsd": 14500000,
    "revenueUsd": 250600000,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 6704989,
    "p50Usd": 20578138,
    "p90Usd": 63155922,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6416000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-496450",
@@ -2308,11 +2583,13 @@
    ],
    "budgetUsd": 86000000,
    "revenueUsd": 40208268,
-   "hitProbability": 38,
+   "hitProbability": 40,
    "p10Usd": 43177776,
    "p50Usd": 149118755,
    "p90Usd": 514996491,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.37570000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-614479",
@@ -2324,11 +2601,13 @@
    ],
    "budgetUsd": 16000000,
    "revenueUsd": 189090647,
-   "hitProbability": 78,
+   "hitProbability": 76,
    "p10Usd": 33928116,
    "p50Usd": 87231179,
    "p90Usd": 224276485,
-   "actualHit": true
+   "actualHit": true,
+   "z": 1.0455,
+   "confidence": "medium"
   },
   {
    "id": "movie-575264",
@@ -2341,11 +2620,13 @@
    ],
    "budgetUsd": 220000000,
    "revenueUsd": 571125435,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 179183147,
    "p50Usd": 460690397,
    "p90Usd": 1184462075,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.2376,
+   "confidence": "medium"
   },
   {
    "id": "movie-508883",
@@ -2362,7 +2643,9 @@
    "p10Usd": 38724783,
    "p50Usd": 118849400,
    "p90Usd": 364758141,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0572,
+   "confidence": "medium"
   },
   {
    "id": "movie-872585",
@@ -2375,11 +2658,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 952000000,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 58905177,
    "p50Usd": 180784613,
    "p90Usd": 554842171,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3673,
+   "confidence": "medium"
   },
   {
    "id": "movie-346698",
@@ -2392,11 +2677,13 @@
    ],
    "budgetUsd": 145000000,
    "revenueUsd": 1447138421,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 68960189,
    "p50Usd": 211644234,
    "p90Usd": 649552773,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6097,
+   "confidence": "medium"
   },
   {
    "id": "movie-614930",
@@ -2413,7 +2700,9 @@
    "p10Usd": 56647713,
    "p50Usd": 195638525,
    "p90Usd": 675657153,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.0436,
+   "confidence": "medium"
   },
   {
    "id": "movie-615656",
@@ -2426,11 +2715,13 @@
    ],
    "budgetUsd": 129000000,
    "revenueUsd": 398500317,
-   "hitProbability": 55,
+   "hitProbability": 54,
    "p10Usd": 140165394,
    "p50Usd": 360373462,
    "p90Usd": 926541342,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.1489,
+   "confidence": "medium"
   },
   {
    "id": "movie-980489",
@@ -2441,11 +2732,13 @@
    ],
    "budgetUsd": 60000000,
    "revenueUsd": 121700000,
-   "hitProbability": 29,
+   "hitProbability": 32,
    "p10Usd": 22029258,
    "p50Usd": 76080239,
    "p90Usd": 262750692,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6970000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-565770",
@@ -2458,11 +2751,13 @@
    ],
    "budgetUsd": 104000000,
    "revenueUsd": 130788072,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 43118281,
    "p50Usd": 148913282,
    "p90Usd": 514286869,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5722,
+   "confidence": "medium"
   },
   {
    "id": "movie-915935",
@@ -2475,11 +2770,13 @@
    ],
    "budgetUsd": 6600000,
    "revenueUsd": 36000000,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 3327678,
    "p50Usd": 10212906,
    "p90Usd": 31344211,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5436,
+   "confidence": "medium"
   },
   {
    "id": "movie-926393",
@@ -2492,11 +2789,13 @@
    ],
    "budgetUsd": 70000000,
    "revenueUsd": 191067560,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 52642373,
    "p50Usd": 135346634,
    "p90Usd": 347984148,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.34450000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-968051",
@@ -2507,11 +2806,13 @@
    ],
    "budgetUsd": 38500000,
    "revenueUsd": 269670590,
-   "hitProbability": 65,
+   "hitProbability": 63,
    "p10Usd": 53698929,
    "p50Usd": 138063100,
    "p90Usd": 354968341,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.4837,
+   "confidence": "medium"
   },
   {
    "id": "movie-945729",
@@ -2528,7 +2829,9 @@
    "p10Usd": 48941246,
    "p50Usd": 125830819,
    "p90Usd": 323518427,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.2356,
+   "confidence": "medium"
   },
   {
    "id": "movie-299054",
@@ -2541,11 +2844,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 37917985,
-   "hitProbability": 26,
+   "hitProbability": 28,
    "p10Usd": 51824016,
    "p50Usd": 133242591,
    "p90Usd": 342574528,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.8438,
+   "confidence": "medium"
   },
   {
    "id": "movie-792293",
@@ -2558,11 +2863,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 20703794,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 11990975,
    "p50Usd": 36801244,
    "p90Usd": 112945909,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.8067000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-893723",
@@ -2575,11 +2882,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 202231360,
-   "hitProbability": 61,
+   "hitProbability": 59,
    "p10Usd": 37587914,
    "p50Usd": 96640735,
    "p90Usd": 248469006,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.33990000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-670292",
@@ -2596,7 +2905,9 @@
    "p10Usd": 56193974,
    "p50Usd": 172463720,
    "p90Usd": 529304698,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.1678,
+   "confidence": "medium"
   },
   {
    "id": "movie-951491",
@@ -2609,11 +2920,13 @@
    ],
    "budgetUsd": 13000000,
    "revenueUsd": 125319714,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 9762675,
    "p50Usd": 25100411,
    "p90Usd": 64534630,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.34640000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-807172",
@@ -2624,11 +2937,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 137055039,
-   "hitProbability": 36,
+   "hitProbability": 37,
    "p10Usd": 20663987,
    "p50Usd": 53128325,
    "p90Usd": 136596044,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.46230000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-897087",
@@ -2640,11 +2955,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 9112817,
-   "hitProbability": 19,
+   "hitProbability": 21,
    "p10Usd": 10984441,
    "p50Usd": 33712111,
    "p90Usd": 103465117,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.232,
+   "confidence": "medium"
   },
   {
    "id": "movie-901362",
@@ -2657,11 +2974,13 @@
    ],
    "budgetUsd": 95000000,
    "revenueUsd": 210231405,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 57383738,
    "p50Usd": 147536962,
    "p90Usd": 379326196,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6384000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-507089",
@@ -2677,7 +2996,9 @@
    "p10Usd": 16411902,
    "p50Usd": 56680142,
    "p90Usd": 195750522,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.1288,
+   "confidence": "medium"
   },
   {
    "id": "movie-840430",
@@ -2693,7 +3014,9 @@
    "p10Usd": 8613912,
    "p50Usd": 26436772,
    "p90Usd": 81136530,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.234,
+   "confidence": "medium"
   },
   {
    "id": "movie-940721",
@@ -2706,11 +3029,13 @@
    ],
    "budgetUsd": 15000000,
    "revenueUsd": 113932284,
-   "hitProbability": 43,
+   "hitProbability": 44,
    "p10Usd": 10088959,
    "p50Usd": 30963806,
    "p90Usd": 95030352,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.217,
+   "confidence": "medium"
   },
   {
    "id": "movie-609681",
@@ -2723,11 +3048,13 @@
    ],
    "budgetUsd": 274800000,
    "revenueUsd": 206136825,
-   "hitProbability": 38,
+   "hitProbability": 40,
    "p10Usd": 201992794,
    "p50Usd": 519335340,
    "p90Usd": 1335241669,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.37520000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-976893",
@@ -2738,11 +3065,13 @@
    ],
    "budgetUsd": 14000000,
    "revenueUsd": 24094016,
-   "hitProbability": 15,
+   "hitProbability": 16,
    "p10Usd": 2877621,
    "p50Usd": 8831643,
    "p90Usd": 27105007,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.5603,
+   "confidence": "medium"
   },
   {
    "id": "movie-1022796",
@@ -2755,11 +3084,13 @@
    ],
    "budgetUsd": 175000000,
    "revenueUsd": 254997360,
-   "hitProbability": 59,
+   "hitProbability": 58,
    "p10Usd": 183753506,
    "p50Usd": 563953939,
    "p90Usd": 1730818921,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.2877,
+   "confidence": "medium"
   },
   {
    "id": "movie-695721",
@@ -2772,11 +3103,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 337371917,
-   "hitProbability": 46,
+   "hitProbability": 47,
    "p10Usd": 73406425,
    "p50Usd": 225290082,
    "p90Usd": 691432952,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.1179,
+   "confidence": "medium"
   },
   {
    "id": "movie-1071215",
@@ -2792,7 +3125,9 @@
    "p10Usd": 12446351,
    "p50Usd": 38198828,
    "p90Usd": 117235203,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.020900000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-930564",
@@ -2805,11 +3140,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 21013738,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 9195511,
    "p50Usd": 28221747,
    "p90Usd": 86614757,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6481,
+   "confidence": "medium"
   },
   {
    "id": "movie-839369",
@@ -2820,11 +3157,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 4232370,
-   "hitProbability": 10,
+   "hitProbability": 8,
    "p10Usd": 1498906,
    "p50Usd": 4600261,
    "p90Usd": 14118562,
-   "actualHit": false
+   "actualHit": false,
+   "z": -2.7035,
+   "confidence": "medium"
   },
   {
    "id": "movie-787699",
@@ -2841,7 +3180,9 @@
    "p10Usd": 93886098,
    "p50Usd": 288143807,
    "p90Usd": 884335969,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.09190000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-940551",
@@ -2854,11 +3195,13 @@
    ],
    "budgetUsd": 72000000,
    "revenueUsd": 298776052,
-   "hitProbability": 27,
+   "hitProbability": 30,
    "p10Usd": 29424782,
    "p50Usd": 90306968,
    "p90Usd": 277159175,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7816000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-792307",
@@ -2871,11 +3214,13 @@
    ],
    "budgetUsd": 35000000,
    "revenueUsd": 117607117,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 16737072,
    "p50Usd": 51367389,
    "p90Usd": 157650550,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6035,
+   "confidence": "medium"
   },
   {
    "id": "movie-467244",
@@ -2888,11 +3233,13 @@
    ],
    "budgetUsd": 15000000,
    "revenueUsd": 52631884,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 7312490,
    "p50Usd": 22442606,
    "p90Usd": 68878119,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5817,
+   "confidence": "medium"
   },
   {
    "id": "movie-572802",
@@ -2905,11 +3252,13 @@
    ],
    "budgetUsd": 205000000,
    "revenueUsd": 440181226,
-   "hitProbability": 55,
+   "hitProbability": 54,
    "p10Usd": 222984361,
    "p50Usd": 573305892,
    "p90Usd": 1474003128,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.15030000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-1072790",
@@ -2921,11 +3270,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 214891370,
-   "hitProbability": 57,
+   "hitProbability": 56,
    "p10Usd": 24563944,
    "p50Usd": 75388674,
    "p90Usd": 231373759,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.2124,
+   "confidence": "medium"
   },
   {
    "id": "movie-866398",
@@ -2942,7 +3293,9 @@
    "p10Usd": 31715700,
    "p50Usd": 97337973,
    "p90Usd": 298737884,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.030600000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-673593",
@@ -2953,11 +3306,13 @@
    ],
    "budgetUsd": 36000000,
    "revenueUsd": 104970953,
-   "hitProbability": 35,
+   "hitProbability": 36,
    "p10Usd": 15999754,
    "p50Usd": 55256746,
    "p90Usd": 190834683,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5009,
+   "confidence": "medium"
   },
   {
    "id": "movie-634492",
@@ -2969,11 +3324,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 100498764,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 32674122,
    "p50Usd": 112843337,
    "p90Usd": 389715717,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5876,
+   "confidence": "medium"
   },
   {
    "id": "movie-1012201",
@@ -2985,11 +3342,13 @@
    ],
    "budgetUsd": 5000000,
    "revenueUsd": 100255784,
-   "hitProbability": 66,
+   "hitProbability": 65,
    "p10Usd": 6528397,
    "p50Usd": 20036163,
    "p90Usd": 61492556,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.5346000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-693134",
@@ -3001,11 +3360,13 @@
    ],
    "budgetUsd": 190000000,
    "revenueUsd": 714844358,
-   "hitProbability": 26,
+   "hitProbability": 29,
    "p10Usd": 99951866,
    "p50Usd": 256982118,
    "p90Usd": 660716123,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.8237,
+   "confidence": "medium"
   },
   {
    "id": "movie-1011985",
@@ -3018,11 +3379,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 548040835,
-   "hitProbability": 73,
+   "hitProbability": 71,
    "p10Usd": 142324778,
    "p50Usd": 365925366,
    "p90Usd": 940815613,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.8101,
+   "confidence": "medium"
   },
   {
    "id": "movie-967847",
@@ -3035,11 +3398,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 201967521,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 56454388,
    "p50Usd": 145147549,
    "p90Usd": 373182875,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.7291000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1041613",
@@ -3056,7 +3421,9 @@
    "p10Usd": 6494838,
    "p50Usd": 22430570,
    "p90Usd": 77466211,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0032,
+   "confidence": "medium"
   },
   {
    "id": "movie-823464",
@@ -3069,11 +3436,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 571750016,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 64911839,
    "p50Usd": 199219532,
    "p90Usd": 611420388,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7167,
+   "confidence": "medium"
   },
   {
    "id": "movie-437342",
@@ -3085,11 +3454,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 53992802,
-   "hitProbability": 21,
+   "hitProbability": 23,
    "p10Usd": 12712155,
    "p50Usd": 32683698,
    "p90Usd": 84031706,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1138000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-929590",
@@ -3102,11 +3473,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 126542249,
-   "hitProbability": 22,
+   "hitProbability": 24,
    "p10Usd": 15963865,
    "p50Usd": 48994354,
    "p90Usd": 150367519,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.0613000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-799583",
@@ -3119,11 +3492,13 @@
    ],
    "budgetUsd": 60000000,
    "revenueUsd": 29768915,
-   "hitProbability": 24,
+   "hitProbability": 27,
    "p10Usd": 21820060,
    "p50Usd": 66967478,
    "p90Usd": 205528448,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9138000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-746036",
@@ -3136,11 +3511,13 @@
    ],
    "budgetUsd": 125000000,
    "revenueUsd": 181073291,
-   "hitProbability": 34,
+   "hitProbability": 36,
    "p10Usd": 64741268,
    "p50Usd": 198696034,
    "p90Usd": 609813730,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5131,
+   "confidence": "medium"
   },
   {
    "id": "movie-748783",
@@ -3153,11 +3530,13 @@
    ],
    "budgetUsd": 60000000,
    "revenueUsd": 254907482,
-   "hitProbability": 47,
+   "hitProbability": 48,
    "p10Usd": 45194186,
    "p50Usd": 138704506,
    "p90Usd": 425695022,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0887,
+   "confidence": "medium"
   },
   {
    "id": "movie-653346",
@@ -3170,11 +3549,13 @@
    ],
    "budgetUsd": 160000000,
    "revenueUsd": 397378150,
-   "hitProbability": 48,
+   "hitProbability": 49,
    "p10Usd": 150037600,
    "p50Usd": 385755485,
    "p90Usd": 991800013,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.048600000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-639720",
@@ -3187,11 +3568,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 190309707,
-   "hitProbability": 45,
+   "hitProbability": 46,
    "p10Usd": 78806272,
    "p50Usd": 241862636,
    "p90Usd": 742295421,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.14550000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-786892",
@@ -3204,11 +3587,13 @@
    ],
    "budgetUsd": 168000000,
    "revenueUsd": 174287546,
-   "hitProbability": 16,
+   "hitProbability": 18,
    "p10Usd": 55834053,
    "p50Usd": 143552629,
    "p90Usd": 369082243,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.4395,
+   "confidence": "medium"
   },
   {
    "id": "movie-573435",
@@ -3225,7 +3610,9 @@
    "p10Usd": 88213282,
    "p50Usd": 226801530,
    "p90Usd": 583120058,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.1306,
+   "confidence": "medium"
   },
   {
    "id": "movie-1022789",
@@ -3238,11 +3625,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 1698863816,
-   "hitProbability": 57,
+   "hitProbability": 56,
    "p10Usd": 228585608,
    "p50Usd": 587707027,
    "p90Usd": 1511029293,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.2167,
+   "confidence": "medium"
   },
   {
    "id": "movie-519182",
@@ -3255,11 +3644,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 972021410,
-   "hitProbability": 81,
+   "hitProbability": 78,
    "p10Usd": 235320831,
    "p50Usd": 605023680,
    "p90Usd": 1555551425,
-   "actualHit": true
+   "actualHit": true,
+   "z": 1.1851,
+   "confidence": "medium"
   },
   {
    "id": "movie-801688",
@@ -3272,11 +3663,13 @@
    ],
    "budgetUsd": 75000000,
    "revenueUsd": 141000000,
-   "hitProbability": 22,
+   "hitProbability": 24,
    "p10Usd": 23931460,
    "p50Usd": 73447530,
    "p90Usd": 225416235,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.062,
+   "confidence": "medium"
   },
   {
    "id": "movie-762441",
@@ -3289,11 +3682,13 @@
    ],
    "budgetUsd": 67000000,
    "revenueUsd": 261907653,
-   "hitProbability": 26,
+   "hitProbability": 29,
    "p10Usd": 26305571,
    "p50Usd": 80733863,
    "p90Usd": 247778565,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.8270000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1084736",
@@ -3306,11 +3701,13 @@
    ],
    "budgetUsd": 46000000,
    "revenueUsd": 75360860,
-   "hitProbability": 18,
+   "hitProbability": 21,
    "p10Usd": 12424059,
    "p50Usd": 38130411,
    "p90Usd": 117025226,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.2509000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1023922",
@@ -3321,11 +3718,13 @@
    ],
    "budgetUsd": 10000000,
    "revenueUsd": 22057160,
-   "hitProbability": 35,
+   "hitProbability": 37,
    "p10Usd": 6772934,
    "p50Usd": 17413612,
    "p90Usd": 44771420,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.4849,
+   "confidence": "medium"
   },
   {
    "id": "movie-1226578",
@@ -3342,7 +3741,9 @@
    "p10Usd": 10018361,
    "p50Usd": 30747137,
    "p90Usd": 94365379,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.23450000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-533535",
@@ -3355,11 +3756,13 @@
    ],
    "budgetUsd": 556800000,
    "revenueUsd": 1338073645,
-   "hitProbability": 22,
+   "hitProbability": 24,
    "p10Usd": 250633180,
    "p50Usd": 644392629,
    "p90Usd": 1656771305,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.0327,
+   "confidence": "medium"
   },
   {
    "id": "movie-1032823",
@@ -3376,7 +3779,9 @@
    "p10Usd": 25310917,
    "p50Usd": 77681193,
    "p90Usd": 238409681,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.0398,
+   "confidence": "medium"
   },
   {
    "id": "movie-1079091",
@@ -3388,11 +3793,13 @@
    ],
    "budgetUsd": 55000000,
    "revenueUsd": 351441044,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 23695101,
    "p50Usd": 72722124,
    "p90Usd": 223189909,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7218,
+   "confidence": "medium"
   },
   {
    "id": "movie-365177",
@@ -3405,11 +3812,13 @@
    ],
    "budgetUsd": 115000000,
    "revenueUsd": 33017367,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 33581233,
    "p50Usd": 103063441,
    "p90Usd": 316309792,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1624,
+   "confidence": "medium"
   },
   {
    "id": "movie-945961",
@@ -3421,11 +3830,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 350865342,
-   "hitProbability": 35,
+   "hitProbability": 37,
    "p10Usd": 42481747,
    "p50Usd": 130379817,
    "p90Usd": 400145896,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.4848,
+   "confidence": "medium"
   },
   {
    "id": "movie-957452",
@@ -3442,7 +3853,9 @@
    "p10Usd": 39715970,
    "p50Usd": 121891431,
    "p90Usd": 374094372,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.0285,
+   "confidence": "medium"
   },
   {
    "id": "movie-917496",
@@ -3455,11 +3868,13 @@
    ],
    "budgetUsd": 99000000,
    "revenueUsd": 452000435,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 53471366,
    "p50Usd": 137478022,
    "p90Usd": 353464072,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7884,
+   "confidence": "medium"
   },
   {
    "id": "movie-698687",
@@ -3472,11 +3887,13 @@
    ],
    "budgetUsd": 75000000,
    "revenueUsd": 129408392,
-   "hitProbability": 55,
+   "hitProbability": 54,
    "p10Usd": 69237843,
    "p50Usd": 212496378,
    "p90Usd": 652168069,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.1418,
+   "confidence": "medium"
   },
   {
    "id": "movie-1184918",
@@ -3489,11 +3906,13 @@
    ],
    "budgetUsd": 78000000,
    "revenueUsd": 331982078,
-   "hitProbability": 64,
+   "hitProbability": 62,
    "p10Usd": 94926638,
    "p50Usd": 291337306,
    "p90Usd": 894137070,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.4549,
+   "confidence": "medium"
   },
   {
    "id": "movie-933260",
@@ -3509,7 +3928,9 @@
    "p10Usd": 11070442,
    "p50Usd": 38232876,
    "p90Usd": 132041050,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.1384,
+   "confidence": "medium"
   },
   {
    "id": "movie-1000837",
@@ -3521,11 +3942,13 @@
    ],
    "budgetUsd": 8000000,
    "revenueUsd": 36361572,
-   "hitProbability": 27,
+   "hitProbability": 30,
    "p10Usd": 2459339,
    "p50Usd": 9009949,
    "p90Usd": 33008542,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.782,
+   "confidence": "medium"
   },
   {
    "id": "movie-889737",
@@ -3538,11 +3961,13 @@
    ],
    "budgetUsd": 190000000,
    "revenueUsd": 207500287,
-   "hitProbability": 40,
+   "hitProbability": 41,
    "p10Usd": 145376774,
    "p50Usd": 373772227,
    "p90Usd": 960990352,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.3214,
+   "confidence": "medium"
   },
   {
    "id": "movie-1100099",
@@ -3554,11 +3979,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 37182814,
-   "hitProbability": 26,
+   "hitProbability": 28,
    "p10Usd": 7715838,
    "p50Usd": 23680512,
    "p90Usd": 72677351,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.8469,
+   "confidence": "medium"
   },
   {
    "id": "movie-1064213",
@@ -3571,11 +3998,13 @@
    ],
    "budgetUsd": 6000000,
    "revenueUsd": 56286295,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 2608813,
    "p50Usd": 8006651,
    "p90Usd": 24573041,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7113,
+   "confidence": "medium"
   },
   {
    "id": "movie-1100782",
@@ -3587,11 +4016,13 @@
    ],
    "budgetUsd": 28000000,
    "revenueUsd": 138128854,
-   "hitProbability": 67,
+   "hitProbability": 66,
    "p10Usd": 41877386,
    "p50Usd": 107669219,
    "p90Usd": 276823887,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.5773,
+   "confidence": "medium"
   },
   {
    "id": "movie-912649",
@@ -3604,11 +4035,13 @@
    ],
    "budgetUsd": 120000000,
    "revenueUsd": 478937618,
-   "hitProbability": 58,
+   "hitProbability": 57,
    "p10Usd": 141864975,
    "p50Usd": 364743186,
    "p90Usd": 937776158,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.262,
+   "confidence": "medium"
   },
   {
    "id": "movie-974576",
@@ -3620,11 +4053,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 115657988,
-   "hitProbability": 34,
+   "hitProbability": 35,
    "p10Usd": 8613089,
    "p50Usd": 29746161,
    "p90Usd": 102731334,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5332,
+   "confidence": "medium"
   },
   {
    "id": "movie-1106739",
@@ -3636,11 +4071,13 @@
    ],
    "budgetUsd": 30000000,
    "revenueUsd": 21418477,
-   "hitProbability": 12,
+   "hitProbability": 11,
    "p10Usd": 3920952,
    "p50Usd": 12033708,
    "p90Usd": 36932396,
-   "actualHit": false
+   "actualHit": false,
+   "z": -2.0733,
+   "confidence": "medium"
   },
   {
    "id": "movie-1138194",
@@ -3652,11 +4089,13 @@
    ],
    "budgetUsd": 10000000,
    "revenueUsd": 51913394,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 6009179,
    "p50Usd": 18442641,
    "p90Usd": 56601914,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3447,
+   "confidence": "medium"
   },
   {
    "id": "movie-516729",
@@ -3669,11 +4108,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 211000000,
-   "hitProbability": 48,
+   "hitProbability": 49,
    "p10Usd": 84409752,
    "p50Usd": 217022430,
    "p90Usd": 557977417,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.048400000000000006,
+   "confidence": "medium"
   },
   {
    "id": "movie-558449",
@@ -3686,11 +4127,13 @@
    ],
    "budgetUsd": 310000000,
    "revenueUsd": 462180717,
-   "hitProbability": 16,
+   "hitProbability": 18,
    "p10Usd": 104350368,
    "p50Usd": 268290927,
    "p90Usd": 689791735,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.4224,
+   "confidence": "medium"
   },
   {
    "id": "movie-402431",
@@ -3703,11 +4146,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 764205567,
-   "hitProbability": 25,
+   "hitProbability": 27,
    "p10Usd": 55394105,
    "p50Usd": 170008859,
    "p90Usd": 521770539,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.8964000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1241982",
@@ -3720,11 +4165,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 1059242164,
-   "hitProbability": 67,
+   "hitProbability": 65,
    "p10Usd": 219696879,
    "p50Usd": 564853582,
    "p90Usd": 1452271743,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.5493,
+   "confidence": "medium"
   },
   {
    "id": "movie-839033",
@@ -3741,7 +4188,9 @@
    "p10Usd": 23698855,
    "p50Usd": 81846361,
    "p90Usd": 282664567,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.0897,
+   "confidence": "medium"
   },
   {
    "id": "movie-799766",
@@ -3753,11 +4202,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 22549151,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 44088915,
    "p50Usd": 135312341,
    "p90Usd": 415284199,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.8036000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1128650",
@@ -3770,11 +4221,13 @@
    ],
    "budgetUsd": 38500000,
    "revenueUsd": 128093757,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 16161512,
    "p50Usd": 55815392,
    "p90Usd": 192764022,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5595,
+   "confidence": "medium"
   },
   {
    "id": "movie-539972",
@@ -3791,7 +4244,9 @@
    "p10Usd": 21427286,
    "p50Usd": 65762024,
    "p90Usd": 201828817,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.8105,
+   "confidence": "medium"
   },
   {
    "id": "movie-762509",
@@ -3804,11 +4259,13 @@
    ],
    "budgetUsd": 200000000,
    "revenueUsd": 722631756,
-   "hitProbability": 56,
+   "hitProbability": 55,
    "p10Usd": 222575776,
    "p50Usd": 572255396,
    "p90Usd": 1471302241,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.18100000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-939243",
@@ -3825,7 +4282,9 @@
    "p10Usd": 131467282,
    "p50Usd": 338010106,
    "p90Usd": 869043839,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.1378,
+   "confidence": "medium"
   },
   {
    "id": "movie-549509",
@@ -3836,11 +4295,13 @@
    ],
    "budgetUsd": 9600000,
    "revenueUsd": 50145227,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 2839685,
    "p50Usd": 8715216,
    "p90Usd": 26747682,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.1478000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-426063",
@@ -3852,11 +4313,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 181805645,
-   "hitProbability": 34,
+   "hitProbability": 36,
    "p10Usd": 25691858,
    "p50Usd": 78850331,
    "p90Usd": 241997858,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5221,
+   "confidence": "medium"
   },
   {
    "id": "movie-661539",
@@ -3868,11 +4331,13 @@
    ],
    "budgetUsd": 65000000,
    "revenueUsd": 140508652,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 42754725,
    "p50Usd": 131217607,
    "p90Usd": 402717139,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.24230000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-1097549",
@@ -3884,11 +4349,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 60934894,
-   "hitProbability": 34,
+   "hitProbability": 36,
    "p10Usd": 10340104,
    "p50Usd": 31734591,
    "p90Usd": 97395952,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5151,
+   "confidence": "medium"
   },
   {
    "id": "movie-1084199",
@@ -3905,7 +4372,9 @@
    "p10Usd": 7275895,
    "p50Usd": 25128029,
    "p90Usd": 86782155,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.005200000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-980477",
@@ -3918,11 +4387,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 2270700370,
-   "hitProbability": 58,
+   "hitProbability": 57,
    "p10Usd": 94537031,
    "p50Usd": 243060260,
    "p90Usd": 624922209,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.2615,
+   "confidence": "medium"
   },
   {
    "id": "movie-822119",
@@ -3935,11 +4406,13 @@
    ],
    "budgetUsd": 180000000,
    "revenueUsd": 415101577,
-   "hitProbability": 23,
+   "hitProbability": 26,
    "p10Usd": 85008057,
    "p50Usd": 218560709,
    "p90Usd": 561932423,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9684,
+   "confidence": "medium"
   },
   {
    "id": "movie-696506",
@@ -3952,11 +4425,13 @@
    ],
    "budgetUsd": 118000000,
    "revenueUsd": 133542263,
-   "hitProbability": 25,
+   "hitProbability": 27,
    "p10Usd": 43375681,
    "p50Usd": 133123371,
    "p90Usd": 408566079,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9016000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1233575",
@@ -3968,11 +4443,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 43887905,
-   "hitProbability": 19,
+   "hitProbability": 22,
    "p10Usd": 14264960,
    "p50Usd": 43780283,
    "p90Usd": 134365125,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1888,
+   "confidence": "medium"
   },
   {
    "id": "movie-447273",
@@ -3984,11 +4461,13 @@
    ],
    "budgetUsd": 271600000,
    "revenueUsd": 205679463,
-   "hitProbability": 15,
+   "hitProbability": 16,
    "p10Usd": 56471699,
    "p50Usd": 173316078,
    "p90Usd": 531920652,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.5473000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1197306",
@@ -4001,11 +4480,13 @@
    ],
    "budgetUsd": 40000000,
    "revenueUsd": 89400711,
-   "hitProbability": 39,
+   "hitProbability": 40,
    "p10Usd": 23691321,
    "p50Usd": 72710525,
    "p90Usd": 223154312,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.36110000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-950387",
@@ -4018,11 +4499,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 960387780,
-   "hitProbability": 24,
+   "hitProbability": 26,
    "p10Usd": 53684643,
    "p50Usd": 164762385,
    "p90Usd": 505668698,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.9319000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1241436",
@@ -4034,11 +4517,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 35052980,
-   "hitProbability": 37,
+   "hitProbability": 39,
    "p10Usd": 9775949,
    "p50Usd": 33762215,
    "p90Usd": 116601175,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.4032,
+   "confidence": "medium"
   },
   {
    "id": "movie-1233413",
@@ -4055,7 +4540,9 @@
    "p10Usd": 89806484,
    "p50Usd": 275623151,
    "p90Usd": 845909092,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.16870000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-986056",
@@ -4068,11 +4555,13 @@
    ],
    "budgetUsd": 180000000,
    "revenueUsd": 382436917,
-   "hitProbability": 14,
+   "hitProbability": 15,
    "p10Usd": 33344765,
    "p50Usd": 102337702,
    "p90Usd": 314082444,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.6781000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1011477",
@@ -4085,11 +4574,13 @@
    ],
    "budgetUsd": 45000000,
    "revenueUsd": 117105466,
-   "hitProbability": 33,
+   "hitProbability": 35,
    "p10Usd": 28825113,
    "p50Usd": 74111058,
    "p90Usd": 190543885,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.5597,
+   "confidence": "medium"
   },
   {
    "id": "movie-574475",
@@ -4101,11 +4592,13 @@
    ],
    "budgetUsd": 50000000,
    "revenueUsd": 317854739,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 40266260,
    "p50Usd": 103526920,
    "p90Usd": 266173794,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.25270000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-575265",
@@ -4118,11 +4611,13 @@
    ],
    "budgetUsd": 400000000,
    "revenueUsd": 598767057,
-   "hitProbability": 25,
+   "hitProbability": 27,
    "p10Usd": 201542166,
    "p50Usd": 518176749,
    "p90Usd": 1332262863,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.8816,
+   "confidence": "medium"
   },
   {
    "id": "movie-552524",
@@ -4135,11 +4630,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 1038027526,
-   "hitProbability": 23,
+   "hitProbability": 26,
    "p10Usd": 34594289,
    "p50Usd": 106172590,
    "p90Usd": 325852015,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.9704,
+   "confidence": "medium"
   },
   {
    "id": "movie-1151031",
@@ -4150,11 +4647,13 @@
    ],
    "budgetUsd": 15000000,
    "revenueUsd": 39410222,
-   "hitProbability": 57,
+   "hitProbability": 56,
    "p10Usd": 14910511,
    "p50Usd": 45761529,
    "p90Usd": 140445726,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.22560000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-842924",
@@ -4166,11 +4665,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 19700844,
-   "hitProbability": 41,
+   "hitProbability": 42,
    "p10Usd": 15818419,
    "p50Usd": 48547971,
    "p90Usd": 148997535,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.2862,
+   "confidence": "medium"
   },
   {
    "id": "movie-541671",
@@ -4183,11 +4684,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 140201236,
-   "hitProbability": 36,
+   "hitProbability": 38,
    "p10Usd": 49320144,
    "p50Usd": 151367395,
    "p90Usd": 464558420,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.44920000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-1087192",
@@ -4200,11 +4703,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 636596299,
-   "hitProbability": 57,
+   "hitProbability": 56,
    "p10Usd": 149717058,
    "p50Usd": 459493407,
    "p90Usd": 1410221348,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.23020000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-1100988",
@@ -4217,11 +4722,13 @@
    ],
    "budgetUsd": 60000000,
    "revenueUsd": 151308832,
-   "hitProbability": 29,
+   "hitProbability": 31,
    "p10Usd": 34397130,
    "p50Usd": 88437042,
    "p90Usd": 227376830,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7085,
+   "confidence": "medium"
   },
   {
    "id": "movie-1022787",
@@ -4234,11 +4741,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 154291182,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 72864838,
    "p50Usd": 223627910,
    "p90Usd": 686331617,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5858,
+   "confidence": "medium"
   },
   {
    "id": "movie-803796",
@@ -4251,11 +4760,13 @@
    ],
    "budgetUsd": 100000000,
    "revenueUsd": 24619953,
-   "hitProbability": 56,
+   "hitProbability": 55,
    "p10Usd": 85977820,
    "p50Usd": 296932976,
    "p90Usd": 1025487642,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.1767,
+   "confidence": "medium"
   },
   {
    "id": "movie-1234821",
@@ -4268,11 +4779,13 @@
    ],
    "budgetUsd": 180000000,
    "revenueUsd": 869146189,
-   "hitProbability": 60,
+   "hitProbability": 59,
    "p10Usd": 221893881,
    "p50Usd": 570502203,
    "p90Usd": 1466794678,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.31820000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-1061474",
@@ -4285,11 +4798,13 @@
    ],
    "budgetUsd": 225000000,
    "revenueUsd": 618723803,
-   "hitProbability": 37,
+   "hitProbability": 38,
    "p10Usd": 125383027,
    "p50Usd": 384810357,
    "p90Usd": 1181013201,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.4302,
+   "confidence": "medium"
   },
   {
    "id": "movie-1311031",
@@ -4302,11 +4817,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 793594078,
-   "hitProbability": 81,
+   "hitProbability": 79,
    "p10Usd": 48272103,
    "p50Usd": 124110414,
    "p90Usd": 319095165,
-   "actualHit": true
+   "actualHit": true,
+   "z": 1.2191,
+   "confidence": "medium"
   },
   {
    "id": "movie-617126",
@@ -4319,11 +4836,13 @@
    ],
    "budgetUsd": 297600000,
    "revenueUsd": 521858728,
-   "hitProbability": 32,
+   "hitProbability": 34,
    "p10Usd": 122211233,
    "p50Usd": 422068680,
    "p90Usd": 1457656275,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.5821000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-1175942",
@@ -4336,11 +4855,13 @@
    ],
    "budgetUsd": 80000000,
    "revenueUsd": 239676236,
-   "hitProbability": 62,
+   "hitProbability": 61,
    "p10Usd": 103755967,
    "p50Usd": 266762686,
    "p90Usd": 685862537,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.38620000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-1246049",
@@ -4353,11 +4874,13 @@
    ],
    "budgetUsd": 52000000,
    "revenueUsd": 42415061,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 15473608,
    "p50Usd": 47489718,
    "p90Usd": 145749673,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.1411,
+   "confidence": "medium"
   },
   {
    "id": "movie-1035259",
@@ -4374,7 +4897,9 @@
    "p10Usd": 41080086,
    "p50Usd": 105619314,
    "p90Usd": 271553461,
-   "actualHit": false
+   "actualHit": false,
+   "z": 0.0079,
+   "confidence": "medium"
   },
   {
    "id": "movie-1078605",
@@ -4386,11 +4911,13 @@
    ],
    "budgetUsd": 38000000,
    "revenueUsd": 269972492,
-   "hitProbability": 27,
+   "hitProbability": 29,
    "p10Usd": 15117960,
    "p50Usd": 46398206,
    "p90Usd": 142399739,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.812,
+   "confidence": "medium"
   },
   {
    "id": "movie-1007734",
@@ -4403,11 +4930,13 @@
    ],
    "budgetUsd": 25000000,
    "revenueUsd": 43285109,
-   "hitProbability": 40,
+   "hitProbability": 41,
    "p10Usd": 19314684,
    "p50Usd": 49659187,
    "p90Usd": 127676688,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.3084,
+   "confidence": "medium"
   },
   {
    "id": "movie-1124566",
@@ -4418,11 +4947,13 @@
    ],
    "budgetUsd": 7800000,
    "revenueUsd": 23883986,
-   "hitProbability": 17,
+   "hitProbability": 19,
    "p10Usd": 1351904,
    "p50Usd": 4952791,
    "p90Usd": 18144876,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.344,
+   "confidence": "medium"
   },
   {
    "id": "movie-1038392",
@@ -4437,7 +4968,9 @@
    "p10Usd": 54740614,
    "p50Usd": 140741335,
    "p90Usd": 361854241,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.031200000000000002,
+   "confidence": "medium"
   },
   {
    "id": "movie-604079",
@@ -4450,11 +4983,13 @@
    ],
    "budgetUsd": 20000000,
    "revenueUsd": 63103084,
-   "hitProbability": 62,
+   "hitProbability": 61,
    "p10Usd": 22912241,
    "p50Usd": 70319467,
    "p90Usd": 215815967,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.3864,
+   "confidence": "medium"
   },
   {
    "id": "movie-1054867",
@@ -4467,11 +5002,13 @@
    ],
    "budgetUsd": 175000000,
    "revenueUsd": 209377100,
-   "hitProbability": 13,
+   "hitProbability": 14,
    "p10Usd": 30771338,
    "p50Usd": 94439651,
    "p90Usd": 289842705,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.7372,
+   "confidence": "medium"
   },
   {
    "id": "movie-639988",
@@ -4484,11 +5021,13 @@
    ],
    "budgetUsd": 12200000,
    "revenueUsd": 40215368,
-   "hitProbability": 30,
+   "hitProbability": 32,
    "p10Usd": 5504268,
    "p50Usd": 16893032,
    "p90Usd": 51846040,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.6695,
+   "confidence": "medium"
   },
   {
    "id": "movie-1242419",
@@ -4501,11 +5040,13 @@
    ],
    "budgetUsd": 18000000,
    "revenueUsd": 34852212,
-   "hitProbability": 31,
+   "hitProbability": 33,
    "p10Usd": 8360954,
    "p50Usd": 25660425,
    "p90Usd": 78753861,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.6365000000000001,
+   "confidence": "medium"
   },
   {
    "id": "movie-533533",
@@ -4518,11 +5059,13 @@
    ],
    "budgetUsd": 220000000,
    "revenueUsd": 142249983,
-   "hitProbability": 18,
+   "hitProbability": 21,
    "p10Usd": 84343271,
    "p50Usd": 216851504,
    "p90Usd": 557537955,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.248,
+   "confidence": "medium"
   },
   {
    "id": "movie-701387",
@@ -4535,11 +5078,13 @@
    ],
    "budgetUsd": 55000000,
    "revenueUsd": 43500000,
-   "hitProbability": 24,
+   "hitProbability": 26,
    "p10Usd": 19385870,
    "p50Usd": 59496757,
    "p90Usd": 182600219,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9492,
+   "confidence": "medium"
   },
   {
    "id": "movie-1242898",
@@ -4552,11 +5097,13 @@
    ],
    "budgetUsd": 105000000,
    "revenueUsd": 184500000,
-   "hitProbability": 24,
+   "hitProbability": 26,
    "p10Usd": 50182287,
    "p50Usd": 129021608,
    "p90Usd": 331722134,
-   "actualHit": false
+   "actualHit": false,
+   "z": -0.9524,
+   "confidence": "medium"
   },
   {
    "id": "movie-1214931",
@@ -4568,11 +5115,13 @@
    ],
    "budgetUsd": 11800000,
    "revenueUsd": 37009109,
-   "hitProbability": 28,
+   "hitProbability": 30,
    "p10Usd": 4857965,
    "p50Usd": 14909476,
    "p90Usd": 45758354,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.7732,
+   "confidence": "medium"
   },
   {
    "id": "movie-1259102",
@@ -4585,11 +5134,13 @@
    ],
    "budgetUsd": 12000000,
    "revenueUsd": 32867848,
-   "hitProbability": 40,
+   "hitProbability": 41,
    "p10Usd": 6291763,
    "p50Usd": 21729231,
    "p90Usd": 75044068,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.3312,
+   "confidence": "medium"
   },
   {
    "id": "movie-798645",
@@ -4602,11 +5153,13 @@
    ],
    "budgetUsd": 110000000,
    "revenueUsd": 69000000,
-   "hitProbability": 22,
+   "hitProbability": 25,
    "p10Usd": 36302393,
    "p50Usd": 111414895,
    "p90Usd": 341941060,
-   "actualHit": false
+   "actualHit": false,
+   "z": -1.0238,
+   "confidence": "medium"
   },
   {
    "id": "movie-425274",
@@ -4618,11 +5171,13 @@
    ],
    "budgetUsd": 90000000,
    "revenueUsd": 243700000,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 71872343,
    "p50Usd": 184788017,
    "p90Usd": 475100846,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.264,
+   "confidence": "medium"
   },
   {
    "id": "movie-967941",
@@ -4639,7 +5194,9 @@
    "p10Usd": 145731362,
    "p50Usd": 374683892,
    "p90Usd": 963334297,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0011,
+   "confidence": "medium"
   },
   {
    "id": "movie-1084242",
@@ -4652,11 +5209,13 @@
    ],
    "budgetUsd": 150000000,
    "revenueUsd": 1868208796,
-   "hitProbability": 62,
+   "hitProbability": 61,
    "p10Usd": 196457305,
    "p50Usd": 505103271,
    "p90Usd": 1298650183,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.39940000000000003,
+   "confidence": "medium"
   },
   {
    "id": "movie-858024",
@@ -4672,7 +5231,9 @@
    "p10Usd": 23184829,
    "p50Usd": 71156060,
    "p90Usd": 218383536,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.2343,
+   "confidence": "medium"
   },
   {
    "id": "movie-1228246",
@@ -4684,11 +5245,13 @@
    ],
    "budgetUsd": 36000000,
    "revenueUsd": 239568877,
-   "hitProbability": 75,
+   "hitProbability": 73,
    "p10Usd": 68898857,
    "p50Usd": 177143010,
    "p90Usd": 455445085,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.908,
+   "confidence": "medium"
   },
   {
    "id": "movie-1291608",
@@ -4705,7 +5268,9 @@
    "p10Usd": 15832331,
    "p50Usd": 54678534,
    "p90Usd": 188837770,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.0954,
+   "confidence": "medium"
   },
   {
    "id": "movie-991494",
@@ -4718,11 +5283,13 @@
    ],
    "budgetUsd": 64000000,
    "revenueUsd": 163197450,
-   "hitProbability": 20,
+   "hitProbability": 22,
    "p10Usd": 26209215,
    "p50Usd": 67385431,
    "p90Usd": 173251903,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.1595,
+   "confidence": "medium"
   },
   {
    "id": "movie-83533",
@@ -4735,11 +5302,13 @@
    ],
    "budgetUsd": 350000000,
    "revenueUsd": 1485999890,
-   "hitProbability": 66,
+   "hitProbability": 64,
    "p10Usd": 504106233,
    "p50Usd": 1296086740,
    "p90Usd": 3332315149,
-   "actualHit": true
+   "actualHit": true,
+   "z": 0.5268,
+   "confidence": "medium"
   },
   {
    "id": "movie-1368166",
@@ -4751,11 +5320,13 @@
    ],
    "budgetUsd": 35000000,
    "revenueUsd": 400483145,
-   "hitProbability": 42,
+   "hitProbability": 43,
    "p10Usd": 19721387,
    "p50Usd": 68109778,
    "p90Usd": 235223910,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.25720000000000004,
+   "confidence": "medium"
   },
   {
    "id": "movie-1317288",
@@ -4767,11 +5338,13 @@
    ],
    "budgetUsd": 65000000,
    "revenueUsd": 192406422,
-   "hitProbability": 15,
+   "hitProbability": 17,
    "p10Usd": 14140681,
    "p50Usd": 43398861,
    "p90Usd": 133194512,
-   "actualHit": true
+   "actualHit": true,
+   "z": -1.496,
+   "confidence": "medium"
   },
   {
    "id": "movie-1234731",
@@ -4784,11 +5357,13 @@
    ],
    "budgetUsd": 45000000,
    "revenueUsd": 135148320,
-   "hitProbability": 41,
+   "hitProbability": 42,
    "p10Usd": 28306582,
    "p50Usd": 86875123,
    "p90Usd": 266626574,
-   "actualHit": true
+   "actualHit": true,
+   "z": -0.2929,
+   "confidence": "medium"
   }
  ]
 }

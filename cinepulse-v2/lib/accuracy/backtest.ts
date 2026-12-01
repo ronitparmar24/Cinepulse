@@ -21,10 +21,14 @@ export interface BacktestRow {
   p50Usd: number;
   p90Usd: number;
   actualHit: boolean;
+  /** Gap to the hit line in standard deviations, and the call's confidence (for calibration fits). */
+  z?: number | null;
+  confidence?: 'high' | 'medium' | 'low';
 }
 
 export interface BacktestFile {
   modelVersion: string;
+  calibration?: string;
   generatedAt: string;
   years: [number, number];
   method: string;

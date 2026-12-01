@@ -15,14 +15,47 @@
  *   3. Uncertainty (sigma) grows as signals drop out, so a low-signal film gets a
  *      wide range and Low confidence instead of no call.
  *   4. Hit = worldwide gross >= 2.5x budget (the rule used to resolve receipts).
- *      With the budget estimated when not disclosed, P(hit) is a normal tail on
- *      the log scale, shrunk toward 50% by confidence and capped to [8, 92].
+ *      With the budget estimated when not disclosed, the gap to the hit line is a
+ *      z-score on the log scale. P(hit) = sigmoid(a·z), with the slope a fitted on
+ *      the released-film backtest (data/hit-calibration.json, cross-validated, kept
+ *      only if it beats the default out of sample). Scores past the backtest's range
+ *      grow logarithmically, then a light shrink toward 50% for medium / low
+ *      confidence. No hard cap: odds stay continuous.
  *
  * Same inputs (signals + context) always give the same output. No I/O here.
  * Rule-based estimate, not a trained model and not a financial forecast.
  */
 
 export const HEURISTIC_MODEL_VERSION = 'cinepulse-heuristic-v2' as const;
+
+import hitCalibration from '../../data/hit-calibration.json';
+
+export interface HitCalibration { version: string; a: number; b: number; /** |z| beyond which scores grow logarithmically. */ zKnee?: number }
+const calJson = hitCalibration as { version: string; a: number; b: number; zKnee?: number };
+export const HIT_CALIBRATION: HitCalibration = { version: String(calJson.version), a: Number(calJson.a), b: Number(calJson.b), zKnee: calJson.zKnee ? Number(calJson.zKnee) : undefined };
+
+/**
+ * Past the range of scores the calibration was fitted on, a bigger gap still means better odds,
+ * but only logarithmically: no runaway confidence from extrapolating, and no flat cap either.
+ */
+export function softenZ(z: number, knee?: number): number {
+  if (!knee || Math.abs(z) <= knee) return z;
+  return Math.sign(z) * (knee + Math.log(1 + Math.abs(z) - knee));
+}
+
+const CONF_WEIGHT: Record<Confidence, number> = { high: 1, medium: 0.9, low: 0.75 };
+
+/** Hit probability (0-1) from the z-score: fitted logistic, then a light confidence shrink. */
+export function calibratedHitProbability(z: number, confidence: Confidence, cal: HitCalibration = HIT_CALIBRATION): number {
+  const raw = 1 / (1 + Math.exp(-(cal.a * softenZ(z, cal.zKnee) + cal.b)));
+  return 0.5 + (raw - 0.5) * CONF_WEIGHT[confidence];
+}
+
+/** The pre-calibration mapping (normal tail, confidence shrink, capped to 8-92%), kept to compare against. */
+export function legacyHitProbability(z: number, confidence: Confidence): number {
+  const shrink = confidence === 'high' ? 0.92 : confidence === 'medium' ? 0.8 : 0.6;
+  return Math.min(0.92, Math.max(0.08, 0.5 + (normalCdf(z) - 0.5) * shrink));
+}
 
 export interface ComparableFilm {
   title: string;
@@ -121,6 +154,8 @@ export interface HeuristicForecast {
     baseLog10: number;
     /** Release-window, buzz-trend, release-type ... shifts applied after blending. */
     contributions: { name: string; log10: number }[];
+    /** Gap to the hit line in standard deviations (what the calibration maps to a probability). */
+    z?: number;
   } | null;
 }
 
@@ -573,12 +608,11 @@ export function forecastTitle(s: FilmSignals, ctx: ForecastContext): HeuristicFo
   if (s.voteCount >= 15) points += 0.5;
   points += demand.points;
   const confidence: Confidence = points >= 7 && (budgetKnown || compsLog !== null) && sigma <= 0.3 ? 'high' : points >= 4.5 ? 'medium' : 'low';
-  const shrink = confidence === 'high' ? 0.92 : confidence === 'medium' ? 0.8 : 0.6;
 
   // ── Hit probability ────────────────────────────────────────────────────────
   const z = (mu - thresholdLog) / Math.sqrt(sigma * sigma + sigmaBudget * sigmaBudget);
-  const p = 0.5 + (normalCdf(z) - 0.5) * shrink;
-  const hit = clamp(Math.round(p * 100), 8, 92);
+  // Calibrated and continuous; the 2-98 bounds only stop a display of 0% or 100%.
+  const hit = clamp(Math.round(calibratedHitProbability(z, confidence) * 100), 2, 98);
 
   // ── Range ──────────────────────────────────────────────────────────────────
   const k = 1.2816; // P10 / P90
@@ -624,7 +658,7 @@ export function forecastTitle(s: FilmSignals, ctx: ForecastContext): HeuristicFo
     model: {
       muLog10: round(mu, 0.0001), sigma, thresholdLog10: round(thresholdLog, 0.0001),
       anchors: anchors.map((a) => ({ name: a.name, log10: round(a.log10, 0.0001), weight: round(a.w / wSum, 0.001) })),
-      baseLog10: round(baseLog10, 0.0001), contributions,
+      baseLog10: round(baseLog10, 0.0001), contributions, z: round(z, 0.0001),
     },
   };
 }

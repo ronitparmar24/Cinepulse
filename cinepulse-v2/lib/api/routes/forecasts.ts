@@ -10,7 +10,7 @@ import { getClientIp } from '../../auth/rateLimit';
 import { enforceTurnstile } from '../../auth/turnstile';
 import { titleById } from '../../catalog';
 import { getContrarianReleases } from '../../contrarian';
-import { notFound } from '../../errors';
+import { bad, notFound } from '../../errors';
 import { getPrediction } from '../../prediction';
 import { getPulse, myForecasts, putForecast } from '../../pulse';
 import { getCrowdVsEngine, getLeaderboard, getYouVsEngine } from '../../pulse/adjudication';
@@ -37,6 +37,14 @@ export async function handleForecasts({ request, parts, method, query }: ApiCont
   }
 
   if (parts[0] === 'my-forecasts' && method === 'GET') return json({ items: await myForecasts(await requireUser(request)) });
+
+  // GET /api/prediction/:id/history — the model's daily calls, for the chance-over-time chart.
+  if (parts[0] === 'prediction' && parts.length === 3 && parts[2] === 'history' && method === 'GET') {
+    const id = param(parts, 1, 'id');
+    if (!/^(movie|tv)-[1-9][0-9]*$/.test(id) && !/^demo-[a-z0-9-]+$/.test(id)) throw bad('Invalid title id');
+    const { getPredictionHistory } = await import('../../prediction');
+    return json({ points: await getPredictionHistory(id) });
+  }
 
   if (parts[0] === 'prediction' && parts.length === 2 && method === 'GET') {
     const id = param(parts, 1, 'id');

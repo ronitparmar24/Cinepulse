@@ -1,0 +1,10 @@
+{
+ "version": "fit-2026-12-01",
+ "a": 1.2537,
+ "b": 0,
+ "zKnee": 2.7,
+ "films": 287,
+ "cvBrier": 0.2292,
+ "legacyBrier": 0.2306,
+ "note": "Fitted by scripts/fit-calibration.ts: slope only (intercept 0), L2 towards the default, 5-fold cross-validated on the released-film backtest; |z| past zKnee grows logarithmically."
+}

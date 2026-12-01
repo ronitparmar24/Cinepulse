@@ -293,7 +293,7 @@ export function predict(title: Title): Prediction {
 import { catalogRegion } from './catalog';
 import { cacheGet, cacheSet, db, now } from './db';
 import { isReleased } from './eligibility';
-import { forecastTitle, HEURISTIC_MODEL_VERSION, type HeuristicForecast } from './prediction/heuristic';
+import { forecastTitle, HEURISTIC_MODEL_VERSION, HIT_CALIBRATION, type HeuristicForecast } from './prediction/heuristic';
 import { fxRateFor, gatherSignals, regionCurrency } from './prediction/signals';
 
 // Signals change slowly (trailer/news stats are cached 12h), and the daily jobs re-warm every
@@ -380,12 +380,33 @@ export function toPrediction(f: HeuristicForecast, computedAt: string, sources: 
     signalsUsed: f.signalsUsed,
     sources,
     modelVersion: HEURISTIC_MODEL_VERSION,
+    calibration: HIT_CALIBRATION.version,
     disclaimer: f.kind === 'box-office' ? BOX_OFFICE_DISCLAIMER : f.kind === 'buzz' ? BUZZ_DISCLAIMER : 'Prediction withheld: no popularity or genre data yet. Not a financial forecast.',
     computedAt,
   };
 }
 
 const lockKey = (titleId: string) => `prediction:locked:${titleId}`;
+
+export interface PredictionHistoryPoint { date: string; hitProbability: number }
+
+/**
+ * The model's logged calls for a title, oldest first (at most one a day, see logCall), for the
+ * "chance over time" chart. Several calls on one day keep the last.
+ */
+export async function getPredictionHistory(titleId: string, limit = 120): Promise<PredictionHistoryPoint[]> {
+  try {
+    const rows = (await db().all(
+      'SELECT created_at, hit_probability FROM predictions_log WHERE title_id = ? ORDER BY created_at DESC LIMIT ?',
+      titleId, Math.max(1, Math.min(limit, 365)),
+    )) as { created_at: string; hit_probability: number }[];
+    const byDay = new Map<string, number>();
+    for (const r of rows.reverse()) byDay.set(String(r.created_at).slice(0, 10), Math.round(Number(r.hit_probability)));
+    return [...byDay.entries()].map(([date, hitProbability]) => ({ date, hitProbability }));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Records a pre-release box-office call in predictions_log (what receipts are resolved
@@ -426,7 +447,7 @@ export async function getPrediction(titleId: string, title: Title, options: { re
   }
   if (!options.refresh) {
     const entry = await cachedPredictionEntry(titleId);
-    if (entry && entry.prediction.modelVersion === HEURISTIC_MODEL_VERSION) {
+    if (entry && entry.prediction.modelVersion === HEURISTIC_MODEL_VERSION && entry.prediction.calibration === HIT_CALIBRATION.version) {
       // Expired: show the last call now and work out a fresh one in the background, so nobody
       // waits on trailer/Trakt/news lookups.
       if (entry.stale) refreshInBackground(titleId, title);

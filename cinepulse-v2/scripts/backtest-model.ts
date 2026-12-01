@@ -14,7 +14,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { catalog, titleById } from '../lib/catalog';
-import { forecastTitle, HEURISTIC_MODEL_VERSION } from '../lib/prediction/heuristic';
+import { forecastTitle, HEURISTIC_MODEL_VERSION, HIT_CALIBRATION } from '../lib/prediction/heuristic';
 import { preReleaseSignals } from '../lib/prediction/signals';
 import type { BacktestFile, BacktestRow } from '../lib/accuracy/backtest';
 
@@ -83,6 +83,8 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Prom
         p50Usd: f.revenueUsd.mid,
         p90Usd: f.revenueUsd.high,
         actualHit: t.revenue >= 2.5 * t.budget,
+        z: f.model?.z ?? null,
+        confidence: f.confidence,
       };
     } catch (e) {
       console.warn(`  ${id} skipped:`, (e as Error).message);
@@ -92,6 +94,7 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Prom
 
   const file: BacktestFile = {
     modelVersion: HEURISTIC_MODEL_VERSION,
+    calibration: HIT_CALIBRATION.version,
     generatedAt: new Date().toISOString(),
     years: [fromYear, toYear],
     method: 'Signals rebuilt from pre-release information only (budget, genre, cast, director and franchise track record, release date), forecast as of 30 days before release. Popularity, ratings, trailer views, Trakt and press are left out because only present-day values exist. Hit = worldwide gross at least 2.5x budget. Grosses and budgets as reported by TMDB.',

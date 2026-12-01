@@ -166,6 +166,8 @@ export interface Prediction {
   sources?: string[];
   /** True when served from the call frozen on release day. */
   locked?: boolean;
+  /** Which hit-probability calibration produced this call (lib/prediction/heuristic.ts). */
+  calibration?: string;
   /** The budget the hit line is measured against (2.5x), reported or estimated by the model. */
   budget?: { usd: number; estimated: boolean } | null;
   modelVersion: 'heuristic-v1' | 'cinepulse-ml-v3' | 'cinepulse-heuristic-v2';
