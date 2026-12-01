@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { db, CURRENT_SCHEMA_VERSION, realUsersOnly } from '../lib/db';
+import { db, CURRENT_SCHEMA_VERSION, realUsersOnly, cacheSet } from '../lib/db';
 import { columnsOf, indexesOf } from './helpers/schema';
 import { register, login, createSession, currentUser } from '../lib/auth';
 import { demoCatalogForTests } from '../lib/catalog';
@@ -273,4 +273,20 @@ test('a real member with a demo-like handle is never overwritten by seeding', as
   assert.notEqual(persona!.username.toLowerCase(), clash.toLowerCase());
   await removeDemoCrowd();
   assert.ok(await db().get('SELECT 1 FROM users WHERE id = ?', user.id));
+});
+
+test('the daily job seeds the crowd on its own once, but never after an admin removed it', async () => {
+  await removeDemoCrowd();
+  const afterRemove = await runDemoTick({ now: NOW, titles: TITLES, useAi: false });
+  assert.equal(afterRemove.skipped, 'not-seeded', 'a removed crowd stays removed');
+  await cacheSet('demo-crowd:removed', null, 0); // as on a fresh deploy that was never seeded
+  const first = await runDemoTick({ now: NOW, titles: TITLES, useAi: false });
+  assert.equal((first as { autoSeeded?: boolean }).autoSeeded, true);
+  assert.ok((await demoCrowdStatus()).counts.members > 0);
+  process.env.DEMO_CROWD_AUTOSEED = '0';
+  await removeDemoCrowd();
+  await cacheSet('demo-crowd:removed', null, 0);
+  assert.equal((await runDemoTick({ now: NOW, titles: TITLES, useAi: false })).skipped, 'not-seeded', 'DEMO_CROWD_AUTOSEED=0 opts out');
+  delete process.env.DEMO_CROWD_AUTOSEED;
+  await seed();
 });

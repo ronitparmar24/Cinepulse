@@ -358,8 +358,13 @@ async function generateReviewText(job: PlannedReview, facts: TitleFacts, budget:
   return templateReview(job.persona, facts, job.rating, rng, job.kind, used);
 }
 
+// Set when an admin removes the crowd, so the daily job never brings it back on its own.
+const REMOVED_KEY = 'demo-crowd:removed';
+const TEN_YEARS = 3650 * 24 * 60 * 60 * 1000;
+
 export async function seedDemoCrowd(options: DemoSeedOptions = {}) {
   const nowMs = (options.now ?? new Date()).getTime();
+  await cacheSet(REMOVED_KEY, null, 0);
   const seed = options.seed ?? DEFAULT_SEED;
   const useAi = options.useAi ?? aiDefault();
   // AI writes some of the reviews; it is time-boxed so a slow provider can't stall the request.
@@ -538,7 +543,13 @@ export async function runDemoTick(options: DemoTickOptions = {}) {
   const nowMs = (options.now ?? new Date()).getTime();
   const day = today(nowMs);
   if (!options.force && process.env.DEMO_CROWD_AUTO_TICK === '0') return { skipped: 'disabled', actions: [] as string[] };
-  if (!(await demoMemberCount())) return { skipped: 'not-seeded', actions: [] as string[] };
+  if (!(await demoMemberCount())) {
+    // First run after deploy: seed the crowd automatically, unless an admin removed it on purpose
+    // or DEMO_CROWD_AUTOSEED=0. Re-seeding is idempotent, so a retry only fills gaps.
+    if (options.force || process.env.DEMO_CROWD_AUTOSEED === '0' || (await cacheGet<boolean>(REMOVED_KEY))) return { skipped: 'not-seeded', actions: [] as string[] };
+    const seeded = await seedDemoCrowd({ now: options.now, titles: options.titles, useAi: options.useAi });
+    return { autoSeeded: true, seeded, actions: [] as string[] };
+  }
   const done = Number((await cacheGet<number>(tickKey(day))) || 0);
   const dailyMax = demoDailyMax();
   const want = Math.max(1, Math.min(options.maxActions ?? 3, 5));
@@ -672,6 +683,7 @@ export async function removeDemoCrowd(): Promise<{ removedMembers: number; remov
     ]) await d.run(sql);
   });
   await cacheSet(LAST_TICK_KEY, null, 0);
+  await cacheSet(REMOVED_KEY, true, TEN_YEARS);
   return { removedMembers: before.counts.members, removedReviews: before.counts.reviews + before.counts.firstImpressions, removedComments: before.counts.comments + before.counts.replies };
 }
 
