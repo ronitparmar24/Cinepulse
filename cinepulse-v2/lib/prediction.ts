@@ -296,16 +296,24 @@ import { isReleased } from './eligibility';
 import { forecastTitle, HEURISTIC_MODEL_VERSION, type HeuristicForecast } from './prediction/heuristic';
 import { fxRateFor, gatherSignals, regionCurrency } from './prediction/signals';
 
-const PREDICTION_TTL_MS = 60 * 60 * 1000; // 1 hour
+// Signals change slowly (trailer/news stats are cached 12h), and the daily jobs re-warm every
+// upcoming title twice a day, so a call stays fresh for 12h.
+const PREDICTION_TTL_MS = 12 * 60 * 60 * 1000;
 const LOCK_TTL_MS = 400 * 24 * 60 * 60 * 1000;
 const LOG_EVERY_MS = 20 * 60 * 60 * 1000;
 
 export async function getCachedPrediction(titleId: string): Promise<Prediction | null> {
+  const entry = await cachedPredictionEntry(titleId);
+  return entry && !entry.stale ? entry.prediction : null;
+}
+
+/** The cached call even when it has expired, so it can be shown while a fresh one is worked out. */
+async function cachedPredictionEntry(titleId: string): Promise<{ prediction: Prediction; stale: boolean } | null> {
   try {
     const d = db();
-    const row = (await d.get(`SELECT result_json FROM prediction_cache WHERE title_id = ? AND expires_at > ?`, titleId, Date.now())) as { result_json: string } | undefined;
+    const row = (await d.get(`SELECT result_json, expires_at FROM prediction_cache WHERE title_id = ?`, titleId)) as { result_json: string; expires_at: number } | undefined;
     if (!row) return null;
-    return JSON.parse(row.result_json) as Prediction;
+    return { prediction: JSON.parse(row.result_json) as Prediction, stale: Number(row.expires_at) <= Date.now() };
   } catch { return null; }
 }
 
@@ -409,15 +417,39 @@ async function logCall(title: Title, p: Prediction): Promise<void> {
  * - Pre-release box-office calls are logged to predictions_log for receipts.
  * - Never throws: if signal gathering fails, falls back to the v1 rule-based estimate.
  */
-export async function getPrediction(titleId: string, title: Title): Promise<Prediction> {
+export async function getPrediction(titleId: string, title: Title, options: { refresh?: boolean } = {}): Promise<Prediction> {
   const released = isReleased(title.releaseDate);
   if (released) {
     const locked = await cacheGet<Prediction>(lockKey(titleId)).catch(() => null);
     if (locked) return { ...locked, locked: true };
   }
-  const cached = await getCachedPrediction(titleId);
-  if (cached && cached.modelVersion === HEURISTIC_MODEL_VERSION) return cached;
+  if (!options.refresh) {
+    const entry = await cachedPredictionEntry(titleId);
+    if (entry && entry.prediction.modelVersion === HEURISTIC_MODEL_VERSION) {
+      // Expired: show the last call now and work out a fresh one in the background, so nobody
+      // waits on trailer/Trakt/news lookups.
+      if (entry.stale) refreshInBackground(titleId, title);
+      return entry.prediction;
+    }
+  }
+  return computePrediction(titleId, title, released);
+}
 
+const refreshing = new Map<string, Promise<unknown>>();
+function refreshInBackground(titleId: string, title: Title): void {
+  if (refreshing.has(titleId)) return;
+  const run = () => {
+    const job = computePrediction(titleId, title, isReleased(title.releaseDate)).catch(() => {}).finally(() => refreshing.delete(titleId));
+    refreshing.set(titleId, job);
+    return job;
+  };
+  // After the response is sent when there's a request in progress (Next's after()); otherwise now.
+  import('next/server')
+    .then(({ after }) => { try { after(run); } catch { void run(); } })
+    .catch(() => { void run(); });
+}
+
+async function computePrediction(titleId: string, title: Title, released: boolean): Promise<Prediction> {
   try {
     const nowMs = Date.now();
     const currency = regionCurrency(catalogRegion());
