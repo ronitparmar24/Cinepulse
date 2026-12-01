@@ -9,8 +9,8 @@
  *   5. Under the hood — how the estimate was built, a break-even lab, how scoring works.
  * Flat, editorial styling in prediction-desk.css (pdx- classes).
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { ArrowRight, Check, ChevronDown, LockKeyhole, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ArrowRight, Check, ChevronDown, LockKeyhole, Minus, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react';
 import type { Prediction, PredictionFactor, Pulse, Title } from '@/lib/types';
 import { api, dateLabel, money } from './client';
 import { useApp } from './Context';
@@ -68,49 +68,126 @@ function outcomeBins(p10: number, p50: number, p90: number, n = 22) {
 
 // ─── 1. Headline: 100 dots + the spread of outcomes ──────────────────────────
 
-function DotGrid({ count, label }: { count: number; label: string }) {
+/** Adds `is-in` once the element scrolls into view, so sections animate as you reach them. */
+function useInView<T extends HTMLElement>(): [React.RefObject<T | null>, boolean] {
+  const ref = useRef<T | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || inView) return;
+    if (typeof IntersectionObserver === 'undefined') { setInView(true); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setInView(true); io.disconnect(); }
+    }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [inView]);
+  return [ref, inView];
+}
+
+/** Counts up to `to` when `run` turns true. */
+function useCountUp(to: number, run: boolean, ms = 1100): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setV(to); return; }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / ms);
+      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, run, ms]);
+  return v;
+}
+
+/** A shuffled reveal order per run, so the dots land like simulations coming in. */
+function shuffledDelays(seed: number): number[] {
+  const order = Array.from({ length: 100 }, (_, i) => i);
+  let s = seed * 9301 + 49297;
+  for (let i = order.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const delay = new Array<number>(100);
+  order.forEach((dot, k) => { delay[dot] = k * 11; });
+  return delay;
+}
+
+function DotRuns({ count, isTv, run }: { count: number; isTv: boolean; run: boolean }) {
+  const [round, setRound] = useState(1);
+  const delays = useMemo(() => shuffledDelays(round), [round]);
+  const shown = useCountUp(count, run, 1100);
   return (
-    <div className="pdx-dots" role="img" aria-label={label}>
-      {Array.from({ length: 100 }, (_, i) => (
-        <i key={i} className={i < count ? 'is-on' : ''} style={{ '--i': i } as CSSProperties} />
-      ))}
+    <div className="pdx-runs">
+      <div className="pdx-runs-head">
+        <span className="pdx-runs-num"><b>{run ? shown : 0}</b><small>/100</small></span>
+        <button type="button" className="pdx-replay" onClick={() => setRound((r) => r + 1)} aria-label="Run the 100 simulations again">
+          <RotateCcw size={13} /> Run again
+        </button>
+      </div>
+      <div key={round} className={`pdx-dots${run ? ' is-run' : ''}`} role="img" aria-label={`${count} of 100 simulated ${isTv ? 'premieres catch on' : 'releases are hits'}`}>
+        {delays.map((d, i) => <i key={i} className={i < count ? 'is-on' : ''} style={{ '--d': `${d}ms` } as CSSProperties} />)}
+      </div>
+      <p className="pdx-legend"><span><i className="is-on" /> {isTv ? 'Catches on' : 'Hit'}</span><span><i /> {isTv ? "Doesn't" : 'Falls short'}</span></p>
     </div>
   );
 }
 
-function Outcomes({ p10, p50, p90, hitLine, actual, currency, estimated }: { p10: number; p50: number; p90: number; hitLine: number | null; actual: number | null; currency: Currency; estimated: boolean }) {
+function Outcomes({ p10, p50, p90, hitLine, actual, currency, estimated, run }: { p10: number; p50: number; p90: number; hitLine: number | null; actual: number | null; currency: Currency; estimated: boolean; run: boolean }) {
   const { bins, lo, hi } = useMemo(() => outcomeBins(p10, p50, p90), [p10, p50, p90]);
-  const W = 600, H = 150, base = H - 22;
+  const [active, setActive] = useState<number | null>(null);
+  const W = 600, H = 170, base = H - 4, top = 26;
   const x = (v: number) => ((Math.log(Math.max(lo, Math.min(hi, v))) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * W;
   const bw = W / bins.length;
+  const total = bins.reduce((s, b) => s + b.w, 0);
   const shownLine = hitLine !== null && hitLine > lo * 0.9 && hitLine < hi * 1.1 ? hitLine : null;
+  const pct = (v: number) => `${(x(v) / W) * 100}%`;
+  const a = active !== null ? bins[active]! : null;
+
   return (
-    <figure className="pdx-outcomes">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Possible worldwide grosses from ${formatAmount(p10, currency)} to ${formatAmount(p90, currency)}, most likely ${formatAmount(p50, currency)}${hitLine ? `; the hit line is ${formatAmount(hitLine, currency)}` : ''}.`}>
-        {bins.map((b, i) => {
-          const h = Math.max(2, b.h * (base - 18));
-          // Green means "clears the hit line"; with no known budget there is no line, so no green.
-          const over = hitLine !== null && b.from >= hitLine;
-          return <rect key={i} className={over ? 'is-hit' : ''} x={i * bw + 1} y={base - h} width={bw - 2} height={h} style={{ '--i': i } as CSSProperties} />;
-        })}
-        <line className="pdx-axis" x1="0" y1={base + 0.5} x2={W} y2={base + 0.5} />
-        {shownLine !== null && (
-          <g className="pdx-hitline">
-            <line x1={x(shownLine)} y1="4" x2={x(shownLine)} y2={base} />
-          </g>
+    <figure className={`pdx-outcomes${run ? ' is-run' : ''}`} onMouseLeave={() => setActive(null)}>
+      <div className="pdx-readout" aria-live="polite">
+        {a ? (
+          <><b>{formatAmount(a.from, currency)}–{formatAmount(a.to, currency)}</b> · about {Math.max(1, Math.round((a.w / total) * 100))} in 100 runs{shownLine !== null ? (a.from >= shownLine ? ' · clears the hit line' : ' · short of the hit line') : ''}</>
+        ) : (
+          <>Possible worldwide gross · <span className="pdx-hint">hover a bar for its range</span></>
         )}
-        {actual !== null && <line className="pdx-actual" x1={x(actual)} y1="0" x2={x(actual)} y2={base} />}
-      </svg>
+      </div>
+      <div className="pdx-chart">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Possible worldwide grosses from ${formatAmount(p10, currency)} to ${formatAmount(p90, currency)}, most likely ${formatAmount(p50, currency)}${shownLine ? `; the hit line is ${formatAmount(shownLine, currency)}` : ''}.`}>
+          {bins.map((b, i) => {
+            const h = Math.max(3, b.h * (base - top));
+            const over = shownLine !== null && b.from >= shownLine;
+            return (
+              <rect
+                key={i}
+                className={`${over ? 'is-hit' : ''}${active === i ? ' is-active' : ''}${active !== null && active !== i ? ' is-dim' : ''}`}
+                x={i * bw + 1.5} y={base - h} width={bw - 3} height={h} rx="2"
+                style={{ '--i': i } as CSSProperties}
+                onMouseEnter={() => setActive(i)}
+              />
+            );
+          })}
+          {shownLine !== null && <line className="pdx-hitline" x1={x(shownLine)} y1="2" x2={x(shownLine)} y2={base} />}
+          {actual !== null && <line className="pdx-actual" x1={x(actual)} y1="0" x2={x(actual)} y2={base} />}
+        </svg>
+        {shownLine !== null && <span className="pdx-flag" style={{ left: pct(shownLine) }}>Hit line</span>}
+        {actual !== null && <span className="pdx-flag is-actual" style={{ left: pct(actual) }}>Actual</span>}
+      </div>
       <div className="pdx-ticks" aria-hidden="true">
-        <span style={{ left: `${(x(p10) / W) * 100}%` }}>{formatAmount(p10, currency)}</span>
-        <span className="is-mid" style={{ left: `${(x(p50) / W) * 100}%` }}>{formatAmount(p50, currency)}</span>
-        <span style={{ left: `${(x(p90) / W) * 100}%` }}>{formatAmount(p90, currency)}</span>
+        <span style={{ left: pct(p10) }}>{formatAmount(p10, currency)}</span>
+        <span className="is-mid" style={{ left: pct(p50) }}>{formatAmount(p50, currency)}</span>
+        <span style={{ left: pct(p90) }}>{formatAmount(p90, currency)}</span>
       </div>
       <figcaption>
-        {shownLine !== null ? (
-          <><i className="pdx-key-line" /> Hit line: {formatAmount(shownLine, currency)}, 2.5× {estimated ? 'an estimated' : 'the'} budget. Green bars clear it.</>
-        ) : 'Spread of possible worldwide grosses.'}
-        {actual !== null && <> <i className="pdx-key-actual" /> Actual: {formatAmount(actual, currency)}.</>}
+        {shownLine !== null
+          ? <>Hit line {formatAmount(shownLine, currency)} = 2.5× {estimated ? 'an estimated' : 'the'} budget. Green bars clear it.</>
+          : 'No budget for this film yet, so there is no hit line to draw.'}
       </figcaption>
     </figure>
   );
@@ -120,10 +197,13 @@ function Headline({ title, pred }: { title: Title; pred: Prediction }) {
   const isTv = title.mediaType === 'tv';
   const nativeCurrency: Currency = pred.range?.currency === 'INR' ? 'INR' : 'USD';
   const [currency, setCurrency] = useState<Currency>(nativeCurrency);
+  const [ref, inView] = useInView<HTMLElement>();
   const score = modelScore(pred);
   const days = daysUntil(title.releaseDate);
   const released = days !== null && days <= 0;
   const updated = ago(pred.computedAt);
+  const n = score === null ? 0 : Math.round(score);
+  const shownN = useCountUp(n, inView, 1100);
 
   const fx = pred.range?.fxRate || 1;
   const toCur = (usd: number) => (currency === 'INR' && nativeCurrency === 'INR' ? usd * fx : usd);
@@ -134,68 +214,68 @@ function Headline({ title, pred }: { title: Title; pred: Prediction }) {
   const estimated = pred.budget ? pred.budget.estimated : false;
   const actual = title.status === 'released' && title.revenue && title.revenue > 0 ? title.revenue : null;
 
-  const meta = [
-    `${{ high: 'High', medium: 'Medium', low: 'Low', 'very-low': 'Very low' }[pred.confidence] ?? 'Some'} confidence`,
-    pred.locked ? 'Locked on release day' : days !== null && days > 0 ? (days === 1 ? 'Opens tomorrow' : `Opens in ${days} days`) : title.releaseDate ? `Out since ${dateLabel(title.releaseDate)}` : null,
-    updated ? `Updated ${updated}` : null,
-  ].filter(Boolean);
+  const chips = [
+    { text: `${{ high: 'High', medium: 'Medium', low: 'Low', 'very-low': 'Very low' }[pred.confidence] ?? 'Some'} confidence`, tone: `conf-${pred.confidence}` },
+    { text: pred.locked ? 'Locked on release day' : days !== null && days > 0 ? (days === 1 ? 'Opens tomorrow' : `Opens in ${days} days`) : title.releaseDate ? `Out since ${dateLabel(title.releaseDate)}` : '', tone: '' },
+    { text: updated ? `Updated ${updated}` : '', tone: 'is-quiet' },
+  ].filter((c) => c.text);
 
   if (score === null) {
     return (
-      <section className="pdx-head" aria-labelledby="pdx-headline">
-        <p className="pdx-kicker">CinePulse Forecast</p>
+      <section ref={ref} className={`pdx-card pdx-hero${inView ? ' is-in' : ''}`} aria-labelledby="pdx-headline">
+        <div className="pdx-hero-top"><span className="pdx-kicker">CinePulse Forecast</span></div>
         <h3 id="pdx-headline" className="pdx-headline">Not enough to go on yet.</h3>
         <p className="pdx-dek">{pred.reason || 'A call appears once trailer, tracking or press data arrives.'}</p>
       </section>
     );
   }
 
+  const num = <b className={`pdx-n is-${n >= 50 ? 'hit' : 'flop'}`}>{shownN}</b>;
   const name = <em>{title.title}</em>;
-  const n = Math.round(score);
   const sentence = isTv
-    ? <>If {name} premiered 100 times, it would catch on in about <b className={`pdx-n is-${n >= 50 ? 'hit' : 'flop'}`}>{n}</b> of them.</>
+    ? <>If {name} premiered 100 times, it would catch on in about {num} of them.</>
     : released
       ? pred.locked
-        ? <>Before release, the forecast gave {name} a hit in about <b className={`pdx-n is-${n >= 50 ? 'hit' : 'flop'}`}>{n}</b> of 100 runs.</>
-        : <>Run today, the forecast gives {name} a hit in about <b className={`pdx-n is-${n >= 50 ? 'hit' : 'flop'}`}>{n}</b> of 100 runs.</>
-      : <>If {name} opened 100 times, it would be a hit in about <b className={`pdx-n is-${n >= 50 ? 'hit' : 'flop'}`}>{n}</b> of them.</>;
+        ? <>Before release, the forecast gave {name} a hit in about {num} of 100 runs.</>
+        : <>Run today, the forecast gives {name} a hit in about {num} of 100 runs.</>
+      : <>If {name} opened 100 times, it would be a hit in about {num} of them.</>;
 
   return (
-    <section className="pdx-head" aria-labelledby="pdx-headline">
-      <p className="pdx-kicker">CinePulse Forecast</p>
+    <section ref={ref} className={`pdx-card pdx-hero${inView ? ' is-in' : ''}`} aria-labelledby="pdx-headline">
+      <div className="pdx-hero-top">
+        <span className="pdx-kicker">CinePulse Forecast</span>
+        <div className="pdx-chips">
+          {chips.map((c) => <span key={c.text} className={`pdx-chip ${c.tone}`}>{c.text}</span>)}
+          {!isTv && usd && nativeCurrency === 'INR' && (
+            <div className="pdx-cur" role="group" aria-label="Currency">
+              {(['INR', 'USD'] as const).map((c) => <button key={c} type="button" className={currency === c ? 'is-on' : ''} onClick={() => setCurrency(c)}>{c === 'INR' ? '₹' : '$'}</button>)}
+            </div>
+          )}
+        </div>
+      </div>
       <h3 id="pdx-headline" className="pdx-headline">{sentence}</h3>
-      <p className="pdx-meta">
-        {meta.join(' · ')}
-        {!isTv && usd && nativeCurrency === 'INR' && (
-          <> · <button type="button" className="pdx-link" onClick={() => setCurrency((c) => (c === 'USD' ? 'INR' : 'USD'))}>Show in {currency === 'INR' ? 'US dollars' : 'rupees'}</button></>
-        )}
-      </p>
 
       <div className={`pdx-figure${!isTv && !usd ? ' is-single' : ''}`}>
-        <div className="pdx-figure-dots">
-          <DotGrid count={n} label={`${n} of 100 simulated ${isTv ? 'premieres catch on' : 'releases are hits'}`} />
-          <p className="pdx-legend"><span><i className="is-on" /> {isTv ? 'Catches on' : 'Hit'} · {n}</span><span><i /> {isTv ? "Doesn't" : 'Falls short'} · {100 - n}</span></p>
-        </div>
-        {isTv && (
-          <p className="pdx-aside">
-            {pred.buzz ? <>Hype is <b>{pred.buzz.level}</b>, scoring {pred.buzz.score} out of 100. </> : null}
-            This is an outlook on audience reception: trailer views, early interest, the network and the source material. It isn&apos;t a renewal call or a ratings forecast.
-          </p>
-        )}
-        {!isTv && usd && (
+        <DotRuns count={n} isTv={isTv} run={inView} />
+        {isTv ? (
+          <div className="pdx-aside">
+            {pred.buzz && <p className="pdx-aside-big">Hype is <b>{pred.buzz.level}</b></p>}
+            <p>This is an outlook on audience reception, built from trailer views, early interest, the network and the source material. It isn&apos;t a renewal call or a ratings forecast.</p>
+          </div>
+        ) : usd ? (
           <Outcomes
             p10={toCur(usd.low)} p50={toCur(usd.mid)} p90={toCur(usd.high)}
             hitLine={budget ? toCur(budget * 2.5) : null}
             actual={actual !== null ? toCur(actual) : null}
-            currency={currency} estimated={estimated}
+            currency={currency} estimated={estimated} run={inView}
           />
-        )}
+        ) : null}
       </div>
 
       {!isTv && usd && (
         <dl className="pdx-stats">
           <div><dt>Floor</dt><dd>{formatAmount(toCur(usd.low), currency)}</dd></div>
-          <div><dt>Most likely</dt><dd>{formatAmount(toCur(usd.mid), currency)}</dd></div>
+          <div className="is-mid"><dt>Most likely</dt><dd>{formatAmount(toCur(usd.mid), currency)}</dd></div>
           <div><dt>Ceiling</dt><dd>{formatAmount(toCur(usd.high), currency)}</dd></div>
           {actual !== null
             ? <div><dt>Actual</dt><dd className={actual >= toCur(usd.low) ? 'is-hit' : 'is-flop'}>{formatAmount(toCur(actual), currency)}</dd></div>
@@ -204,6 +284,12 @@ function Headline({ title, pred }: { title: Title; pred: Prediction }) {
       )}
     </section>
   );
+}
+
+/** A card that fades up when it scrolls into view. */
+function Reveal({ className = '', children, as: Tag = 'section', ...rest }: { className?: string; children: React.ReactNode; as?: 'section' | 'div' } & React.HTMLAttributes<HTMLElement>) {
+  const [ref, inView] = useInView<HTMLElement>();
+  return <Tag ref={ref as React.RefObject<HTMLDivElement>} className={`${className}${inView ? ' is-in' : ''}`} {...rest}>{children}</Tag>;
 }
 
 // ─── 2. What's driving it ──────────────────────────────────────────────────────
@@ -346,9 +432,10 @@ function YourCall({ title, pulse, model, onSaved }: { title: Title; pulse: Pulse
         <h4 id="pdx-call" className="pdx-h">Your call</h4>
         {pulse.myForecast && !stamped && <span className="pdx-saved"><Check size={12} /> Saved {new Date(pulse.myForecast.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>}
       </div>
-      <div className="pdx-choice" role="radiogroup" aria-label="Hit or flop">
-        <button type="button" role="radio" aria-checked={choice === 'hit'} className={choice === 'hit' ? 'is-on is-hit' : ''} onClick={() => setChoice('hit')} disabled={busy}>{isTv ? 'Catches on' : 'Hit'}</button>
-        <button type="button" role="radio" aria-checked={choice === 'flop'} className={choice === 'flop' ? 'is-on is-flop' : ''} onClick={() => setChoice('flop')} disabled={busy}>{isTv ? "Doesn't" : 'Flop'}</button>
+      <div className={`pdx-choice is-${choice}`} role="radiogroup" aria-label="Hit or flop">
+        <span className="pdx-choice-thumb" aria-hidden="true" />
+        <button type="button" role="radio" aria-checked={choice === 'hit'} className={choice === 'hit' ? 'is-on' : ''} onClick={() => setChoice('hit')} disabled={busy}>{isTv ? 'Catches on' : 'Hit'}</button>
+        <button type="button" role="radio" aria-checked={choice === 'flop'} className={choice === 'flop' ? 'is-on' : ''} onClick={() => setChoice('flop')} disabled={busy}>{isTv ? "Doesn't" : 'Flop'}</button>
       </div>
       <label className="pdx-sure">
         <span>How sure? <b>{confidence}%</b>, {sureWord(confidence)}</span>
@@ -492,25 +579,27 @@ export function ForecastPanel({ title }: { title: Title }) {
   return (
     <div className="pdx" aria-live="polite">
       {pred ? <Headline title={title} pred={pred} /> : predError ? (
-        <section className="pdx-head"><p className="pdx-kicker">CinePulse Forecast</p><h3 className="pdx-headline">The forecast didn&apos;t load.</h3><p className="pdx-dek">{predError}</p></section>
+        <section className="pdx-card pdx-hero is-in"><div className="pdx-hero-top"><span className="pdx-kicker">CinePulse Forecast</span></div><h3 className="pdx-headline">The forecast didn&apos;t load.</h3><p className="pdx-dek">{predError}</p></section>
       ) : (
-        <section className="pdx-head" aria-busy="true"><p className="pdx-kicker">CinePulse Forecast</p><span className="pdx-skel w80" /><span className="pdx-skel w50" /><div className="pdx-skel block" /></section>
+        <section className="pdx-card pdx-hero is-in" aria-busy="true"><div className="pdx-hero-top"><span className="pdx-kicker">CinePulse Forecast</span></div><span className="pdx-skel w80" /><span className="pdx-skel w50" /><div className="pdx-skel block" /></section>
       )}
 
       <div className="pdx-cols">
         <div className="pdx-col">
-          {pred && <Drivers pred={pred} />}
-          {pulse?.forecastOpen && whoThinks}
+          {pred && <Reveal as="div" className="pdx-card"><Drivers pred={pred} /></Reveal>}
+          {pulse?.forecastOpen && whoThinks && <Reveal as="div" className="pdx-card">{whoThinks}</Reveal>}
         </div>
         <div className="pdx-col">
-          {pulse ? <YourCall key={title.id} title={title} pulse={pulse} model={model} onSaved={() => setRevision((r) => r + 1)} />
-            : pulseError ? <ErrorBox message={pulseError} retry={() => setRevision((r) => r + 1)} /> : <div className="pdx-skel block" />}
+          <Reveal as="div" className="pdx-card pdx-card-call">
+            {pulse ? <YourCall key={title.id} title={title} pulse={pulse} model={model} onSaved={() => setRevision((r) => r + 1)} />
+              : pulseError ? <ErrorBox message={pulseError} retry={() => setRevision((r) => r + 1)} /> : <div className="pdx-skel block" />}
+          </Reveal>
           {/* With calls closed the call box is short, so the comparison moves up beside the drivers. */}
-          {pulse && !pulse.forecastOpen && whoThinks}
+          {pulse && !pulse.forecastOpen && whoThinks && <Reveal as="div" className="pdx-card">{whoThinks}</Reveal>}
         </div>
       </div>
 
-      {pulse && <UnderTheHood title={title} pred={pred} pulse={pulse} />}
+      {pulse && <Reveal as="div" className="pdx-card pdx-card-hood"><UnderTheHood title={title} pred={pred} pulse={pulse} /></Reveal>}
     </div>
   );
 }
