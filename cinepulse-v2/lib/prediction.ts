@@ -371,6 +371,7 @@ export function toPrediction(f: HeuristicForecast, computedAt: string, sources: 
     factors: f.factors.length ? f.factors : f.drivers,
     drivers: f.drivers,
     range: f.range,
+    budget: f.budget,
     buzz: f.buzz,
     reason: f.abstainReason,
     explanation,
