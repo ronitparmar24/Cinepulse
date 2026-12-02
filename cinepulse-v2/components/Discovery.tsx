@@ -31,6 +31,7 @@ import { BuzzingRail } from './BuzzingRail';
 import { SurpriseMe } from './SurpriseMe';
 import { WrappedTeaser } from './WrappedTeaser';
 import { QuickRail } from './QuickRail';
+import { ShelfPanel, cascade, type ShelfFilter } from './ShelfPanel';
 import { useCardRemoval } from './motion/removal';
 import { ShelfScroller } from './ShelfScroller';
 import { ReleaseCalendar } from './ReleaseCalendar';
@@ -258,22 +259,6 @@ function formatShortCount(val: number): string {
   if (val >= 1_000_000) return (val / 1_000_000).toFixed(1) + 'M';
   if (val >= 1_000) return (val / 1_000).toFixed(0) + 'K';
   return String(val);
-}
-
-function getTrailerType(title: string, views: number): string {
-  if (views > 35_000_000) return 'OFFICIAL TRAILER';
-  if (views > 15_000_000) return 'MAIN TEASER';
-  if (views > 5_000_000) return 'FIRST LOOK';
-  return 'TEASER PROMO';
-}
-
-function getPositiveRatio(likes: number, views: number): string {
-  if (!views || views <= 0) return '98.5%';
-  const engagement = (likes / views) * 100;
-  if (engagement >= 4) return '99.2% Positive';
-  if (engagement >= 2) return '98.4% Positive';
-  if (engagement >= 1) return '97.6% Positive';
-  return '96.8% Positive';
 }
 
 interface TrailerItem {
@@ -536,11 +521,16 @@ function CinemaTrailerModal({
 }
 
 // Feature 5b: Trending Trailers Strip (resolved from cached trailer_stats + TMDB metadata)
+const onEnter = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
+const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
+
 function TrendingTrailersStrip({
   onOpen,
   onClose,
   onCountLoaded,
+  open = true,
 }: {
+  open?: boolean;
   onOpen: (id: string) => void;
   onClose?: () => void;
   onCountLoaded?: (count: number) => void;
@@ -548,10 +538,7 @@ function TrendingTrailersStrip({
   const [trailers, setTrailers] = useState<Array<TrailerItem>>([]);
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState<{ videoId: string; title: string; titleId?: string } | null>(null);
-  const [filterTab, setFilterTab] = useState<'all' | 'trailers' | 'teasers' | 'hot'>('all');
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [filterTab, setFilterTab] = useState<'all' | 'views' | 'hot'>('all');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -590,29 +577,6 @@ function TrendingTrailersStrip({
     return () => controller.abort();
   }, [onCountLoaded]);
 
-  const updateScrollButtons = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    updateScrollButtons();
-  }, [trailers, filterTab]);
-
-  const handleScroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const scrollStep = Math.max(260, Math.floor(scrollRef.current.clientWidth * 0.72));
-      scrollRef.current.scrollBy({
-        left: direction === 'left' ? -scrollStep : scrollStep,
-        behavior: 'smooth',
-      });
-      setTimeout(updateScrollButtons, 350);
-    }
-  };
-
   const handlePlayTrailer = (item: TrailerItem) => {
     let vid = item.videoId;
     let tit = item.title || 'Official Trailer';
@@ -627,47 +591,19 @@ function TrendingTrailersStrip({
     setActiveVideo({ videoId: vid, title: tit, titleId: item.titleId });
   };
 
+  const velocityOf = (t: TrailerItem) => (Number.isFinite(t.dailyVelocity) && (t.dailyVelocity ?? 0) > 0
+    ? Number(t.dailyVelocity)
+    : (t.views7dGrowth ? Math.round(t.views7dGrowth / 7) : 0));
+  const viewsOf = (t: TrailerItem) => (t.viewCount ?? t.currentViews ?? 0);
+
   const displayTrailers = useMemo(() => {
-    if (filterTab === 'trailers') {
-      return trailers.filter(t => {
-        const title = (t.title || '').toLowerCase();
-        const views = (t.viewCount ?? t.currentViews ?? 0);
-        return title.includes('trailer') || views > 30_000_000;
-      });
-    }
-    if (filterTab === 'teasers') {
-      return trailers.filter(t => {
-        const title = (t.title || '').toLowerCase();
-        const views = (t.viewCount ?? t.currentViews ?? 0);
-        return title.includes('teaser') || title.includes('promo') || views <= 30_000_000;
-      });
-    }
-    if (filterTab === 'hot') {
-      return trailers.filter(t => {
-        const vel = (t.dailyVelocity ?? 0);
-        return vel >= 500_000;
-      });
-    }
+    if (filterTab === 'views') return [...trailers].sort((a, b) => viewsOf(b) - viewsOf(a));
+    if (filterTab === 'hot') return trailers.filter(t => velocityOf(t) >= 500_000);
     return trailers;
   }, [trailers, filterTab]);
 
-  if (loading && (!trailers || trailers.length === 0)) {
-    return (
-      <section className="trending-trailers-strip glass pad-card" aria-busy="true">
-        <div className="trailers-header-row">
-          <div className="trailers-header-brand">
-            <div className="trailers-radar-icon"><Clapperboard size={18} className="mint" /></div>
-            <div>
-              <h3 className="trailers-heading">Trending Trailers &amp; Teasers</h3>
-              <span className="mono text-xs text-muted trailers-subtitle">Loading verified trailer velocity feed…</span>
-            </div>
-          </div>
-        </div>
-        <div className="pl-skel-row" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="pl-skel-card" style={{ animationDelay: `${i * 60}ms` }}><div className="ex-skel pl-skel-thumb" /><div className="ex-skel ex-skel-line" /><div className="ex-skel ex-skel-line short" /></div>)}</div>
-      </section>
-    );
-  }
-  if (!trailers || trailers.length === 0) return null;
+  if (!loading && trailers.length === 0) return null;
+  const hotCount = trailers.filter(t => velocityOf(t) >= 500_000).length;
 
   return (
     <>
@@ -680,217 +616,56 @@ function TrendingTrailersStrip({
           onSelectTrailer={handlePlayTrailer}
         />
       )}
-
-      <section className="trending-trailers-strip glass pad-card">
-        <div className="trailers-header-row">
-          <div className="trailers-header-brand">
-            <div className="trailers-radar-icon">
-              <Clapperboard size={18} className="mint" />
-              <span className="live-radar-ping trailers-radar-ping" />
-            </div>
-            <div>
-              <div className="trailers-title-wrap">
-                <h3 className="trailers-heading">
-                  Trending Trailers &amp; Teasers
-                </h3>
-                <span className="mini-pill mono mint trailers-radar-pill">
-                  48h Velocity Radar
-                </span>
-                <span className="trailers-count-chip mono">
-                  {displayTrailers.length} Active
-                </span>
+      <ShelfPanel
+        tone="sky"
+        icon={<Clapperboard size={19} />}
+        title="Trending trailers"
+        subtitle="The trailers gaining views fastest right now"
+        source="YouTube"
+        label="Trending trailers"
+        filters={[
+          { key: 'all', label: 'Rising', count: trailers.length },
+          { key: 'views', label: 'Most viewed' },
+          { key: 'hot', label: '500K+ a day', count: hotCount },
+        ]}
+        filter={filterTab}
+        onFilter={setFilterTab}
+        onClose={onClose}
+        active={open}
+        loading={loading && trailers.length === 0}
+        trackKey={filterTab}
+        empty={displayTrailers.length === 0 ? 'No trailer is above 500K views a day right now.' : undefined}
+      >
+        {displayTrailers.map((t, idx) => {
+          const velocity = velocityOf(t);
+          const views = viewsOf(t);
+          const likes = t.likeCount ?? 0;
+          const title = t.title || 'Featured trailer';
+          const poster = t.poster || (t.videoId ? `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg` : '');
+          const play = () => handlePlayTrailer(t);
+          return (
+            <article key={`trailer-${t.videoId || t.titleId}-${idx}`} className="sh-card" style={cascade(idx)} onClick={play} onKeyDown={onEnter(play)} tabIndex={0} aria-label={`Play trailer: ${title}`}>
+              <div className="sh-art">
+                {poster ? <img src={poster} alt="" loading="lazy" onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }} /> : <div className="sh-art-empty"><Film size={26} /></div>}
+                <span className="sh-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>
+                {filterTab !== 'views' && idx < 3 && <span className="sh-chip tl is-tone">#{idx + 1}</span>}
+                {velocity > 0 && <span className="sh-chip bl is-hot"><Flame size={12} /> +{formatShortCount(velocity)}/day</span>}
               </div>
-              <span className="mono text-xs text-muted trailers-subtitle">
-                Cached YouTube trailer velocity &amp; audience reaction tracking
-              </span>
-            </div>
-          </div>
-
-          <div className="trailers-controls-group">
-            {/* Quick Filter Tabs */}
-            <div className="trailer-filter-chips">
-              <button
-                type="button"
-                className={`trailer-filter-chip ${filterTab === 'all' ? 'active' : ''}`}
-                onClick={() => setFilterTab('all')}
-              >
-                All Hot
-              </button>
-              <button
-                type="button"
-                className={`trailer-filter-chip ${filterTab === 'trailers' ? 'active' : ''}`}
-                onClick={() => setFilterTab('trailers')}
-              >
-                Trailers
-              </button>
-              <button
-                type="button"
-                className={`trailer-filter-chip ${filterTab === 'teasers' ? 'active' : ''}`}
-                onClick={() => setFilterTab('teasers')}
-              >
-                Teasers
-              </button>
-              <button
-                type="button"
-                className={`trailer-filter-chip ${filterTab === 'hot' ? 'active' : ''}`}
-                onClick={() => setFilterTab('hot')}
-              >
-                🔥 &gt;500k/d
-              </button>
-            </div>
-
-            {/* Scroll Navigation Controls */}
-            <div className="trailers-nav-buttons">
-              <button
-                type="button"
-                className="scroll-nav-btn"
-                onClick={() => handleScroll('left')}
-                disabled={!canScrollLeft}
-                aria-label="Scroll trailers left"
-                title="Previous trailers"
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <button
-                type="button"
-                className="scroll-nav-btn"
-                onClick={() => handleScroll('right')}
-                disabled={!canScrollRight}
-                aria-label="Scroll trailers right"
-                title="Next trailers"
-              >
-                <ChevronRight size={15} />
-              </button>
-              {onClose && (
-                <button
-                  type="button"
-                  className="scroll-nav-btn trailers-close-btn"
-                  onClick={onClose}
-                  aria-label="Collapse trailers section"
-                  title="Hide trailers section"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div
-          ref={scrollRef}
-          onScroll={updateScrollButtons}
-          className={`trailers-scroll-container pl-mask${canScrollLeft ? ' is-scrolled' : ''}${canScrollRight ? '' : ' at-end'}`}
-        >
-          {displayTrailers.map((t, idx) => {
-            const velocity = Number.isFinite(t.dailyVelocity) && (t.dailyVelocity ?? 0) > 0
-              ? Number(t.dailyVelocity)
-              : (t.views7dGrowth ? Math.round(t.views7dGrowth / 7) : 0);
-            const views = (t.viewCount ?? t.currentViews ?? 0);
-            const likes = (t.likeCount ?? 0);
-            const title = t.title || 'Featured Trailer';
-            const poster = t.poster || (t.videoId ? `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg` : '');
-            const typeLabel = getTrailerType(title, views);
-            const ratioText = getPositiveRatio(likes, views);
-            const isHighRes = views > 15_000_000 || idx < 4;
-
-            return (
-              <div
-                key={`trailer-card-${t.videoId || t.titleId}-${idx}`}
-                className="trailer-card-v2 clickable-card"
-              >
-                <div
-                  className="trailer-thumb-box"
-                  onClick={() => handlePlayTrailer(t)}
-                  title={`Watch trailer for ${title}`}
-                >
-                  {poster ? (
-                    <img
-                      src={poster}
-                      alt={title}
-                      className="trailer-thumb-img"
-                      loading="lazy"
-                      onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-                    />
-                  ) : (
-                    <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: '#64748b' }}>
-                      <Film size={28} />
-                    </div>
-                  )}
-
-                  {/* Trailer Type Badge */}
-                  <span className="trailer-type-badge">{typeLabel}</span>
-
-                  {/* 4K / HD Resolution Badge */}
-                  <span className="trailer-res-badge mono">{isHighRes ? '4K UHD' : 'HD'}</span>
-
-                  {/* Play Overlay */}
-                  <div className="trailer-play-overlay">
-                    <div className="trailer-play-circle">
-                      <Play size={18} fill="currentColor" />
-                    </div>
-                  </div>
-
-                  {/* Velocity Radar Tag */}
-                  <div className="trailer-velocity-tag mono">
-                    <Flame size={12} style={{ color: '#fbbf24' }} />
-                    <span>+{formatShortCount(velocity)}/d</span>
-                  </div>
+              <div className="sh-body">
+                <h4 title={title}>{title}</h4>
+                <div className="sh-meta">
+                  {views > 0 && <span><Eye size={12} /> {formatShortCount(views)} views</span>}
+                  {likes > 0 && <span><ThumbsUp size={12} /> {formatShortCount(likes)}</span>}
                 </div>
-
-                <h4
-                  className="trailer-card-title"
-                  onClick={() => onOpen(t.titleId)}
-                  title={`${title} - View film details`}
-                >
-                  {title}
-                </h4>
-
-                <div className="trailer-info-row mono">
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <Eye size={11} style={{ opacity: 0.7 }} /> {formatShortCount(views)} views
-                  </span>
-                  <span style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
-                    <ThumbsUp size={11} /> {formatShortCount(likes)}
-                  </span>
-                </div>
-
-                <div className="trailer-sentiment-meter-row mono">
-                  <div className="trailer-sentiment-bar-track">
-                    <div
-                      className="trailer-sentiment-bar-fill"
-                      style={{
-                        width: ratioText.includes('99') ? '99%' : ratioText.includes('98') ? '98%' : ratioText.includes('97') ? '97%' : '96%'
-                      }}
-                    />
-                  </div>
-                  <span className="trailer-sentiment-label">{ratioText}</span>
-                  <span className="trailer-spike-badge">
-                    <Zap size={9} /> 48h Spike
-                  </span>
-                </div>
-
-                {/* Actions */}
-                <div className="trailer-actions-row">
-                  <button
-                    type="button"
-                    className="button primary small trailer-play-btn"
-                    onClick={() => handlePlayTrailer(t)}
-                  >
-                    <Play size={11} fill="currentColor" /> Play Trailer
-                  </button>
-                  <button
-                    type="button"
-                    className="button glass small trailer-intel-btn"
-                    onClick={() => onOpen(t.titleId)}
-                  >
-                    <TrendingUp size={11} className="sky" /> Intel
-                  </button>
+                <div className="sh-actions">
+                  <button type="button" className="sh-btn is-primary" onClick={stop(play)}><Play size={13} fill="currentColor" /> Play</button>
+                  {t.titleId && <button type="button" className="sh-btn" onClick={stop(() => onOpen(t.titleId))}>Details <ArrowRight size={13} /></button>}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </section>
+            </article>
+          );
+        })}
+      </ShelfPanel>
     </>
   );
 }
@@ -909,12 +684,17 @@ interface AnticipatedStripItem {
   source?: string;
 }
 
+const countdown = (days: number | null) =>
+  days === null ? 'Date TBA' : days <= 0 ? 'Out today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+
 // Task 1: Most Anticipated Row (live Trakt global lists + TMDB upcoming release metadata)
 function MostAnticipatedStrip({
   onOpen,
   onClose,
   onCountLoaded,
+  open = true,
 }: {
+  open?: boolean;
   onOpen: (id: string) => void;
   onClose?: () => void;
   onCountLoaded?: (count: number) => void;
@@ -922,9 +702,6 @@ function MostAnticipatedStrip({
   const [items, setItems] = useState<AnticipatedStripItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterTab, setFilterTab] = useState<'all' | 'top3' | 'quarter' | 'hype'>('all');
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -949,270 +726,71 @@ function MostAnticipatedStrip({
     return () => controller.abort();
   }, [onCountLoaded]);
 
-  const updateScrollButtons = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    updateScrollButtons();
-  }, [items, filterTab]);
-
-  const handleScroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const scrollStep = Math.max(260, Math.floor(scrollRef.current.clientWidth * 0.72));
-      scrollRef.current.scrollBy({
-        left: direction === 'left' ? -scrollStep : scrollStep,
-        behavior: 'smooth',
-      });
-      setTimeout(updateScrollButtons, 350);
-    }
-  };
-
+  const soon = (it: AnticipatedStripItem) => it.daysUntilRelease !== null && it.daysUntilRelease >= 0 && it.daysUntilRelease <= 90;
   const displayItems = useMemo(() => {
-    if (filterTab === 'top3') {
-      return items.filter(it => it.rank <= 3);
-    }
-    if (filterTab === 'quarter') {
-      return items.filter(it => it.daysUntilRelease !== null && it.daysUntilRelease >= 0 && it.daysUntilRelease <= 90);
-    }
-    if (filterTab === 'hype') {
-      return items.filter(it => it.listCount >= 20000);
-    }
+    if (filterTab === 'top3') return items.filter(it => it.rank <= 3);
+    if (filterTab === 'quarter') return items.filter(soon);
+    if (filterTab === 'hype') return items.filter(it => it.listCount >= 20000);
     return items;
   }, [items, filterTab]);
 
-  if (loading && items.length === 0) {
-    return (
-      <section className="most-anticipated-strip glass pad-card" aria-busy="true">
-        <div className="trailers-header-row">
-          <div className="trailers-header-brand">
-            <div className="trailers-radar-icon"><Sparkles size={18} className="mint" /></div>
-            <div>
-              <h3 className="trailers-heading">Most Anticipated Upcoming Films</h3>
-              <span className="mono text-xs text-muted trailers-subtitle">Syncing live Trakt global watchlists &amp; TMDB dates…</span>
-            </div>
-          </div>
-        </div>
-        <div className="pl-skel-row" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="pl-skel-card" style={{ animationDelay: `${i * 60}ms` }}><div className="ex-skel pl-skel-thumb" /><div className="ex-skel ex-skel-line" /><div className="ex-skel ex-skel-line short" /></div>)}</div>
-      </section>
-    );
-  }
-
-  if (!items || items.length === 0) return null;
+  if (!loading && items.length === 0) return null;
 
   return (
-    <section className="most-anticipated-strip glass pad-card">
-      <div className="trailers-header-row">
-        <div className="trailers-header-brand">
-          <div className="trailers-radar-icon">
-            <Sparkles size={18} className="mint" />
-            <span className="live-radar-ping trailers-radar-ping" />
-          </div>
-          <div>
-            <div className="trailers-title-wrap">
-              <h3 className="trailers-heading">
-                Most Anticipated Upcoming Films
-              </h3>
-              <span className="mini-pill mono mint trailers-radar-pill">
-                Trakt Global Live
-              </span>
-              <span className="trailers-count-chip mono">
-                {displayItems.length} Upcoming
-              </span>
+    <ShelfPanel
+      tone="violet"
+      icon={<Sparkles size={19} />}
+      title="Most anticipated"
+      subtitle="Upcoming films on the most watchlists"
+      source="Trakt"
+      label="Most anticipated films"
+      filters={[
+        { key: 'all', label: 'All', count: items.length },
+        { key: 'top3', label: 'Top 3' },
+        { key: 'quarter', label: 'Next 90 days', count: items.filter(soon).length },
+        { key: 'hype', label: '20K+ lists', count: items.filter(it => it.listCount >= 20000).length },
+      ]}
+      filter={filterTab}
+      onFilter={setFilterTab}
+      onClose={onClose}
+      active={open}
+      loading={loading && items.length === 0}
+      trackKey={filterTab}
+      empty={displayItems.length === 0 ? 'Nothing matches this filter yet.' : undefined}
+    >
+      {displayItems.map((it, idx) => {
+        const title = it.title || `Film #${it.titleId.replace(/^(movie|tv)-/, '')}`;
+        const artwork = it.backdrop || it.poster;
+        const share = Math.max(4, Math.min(100, Math.round(it.hypeSharePct ?? 0)));
+        const days = typeof it.daysUntilRelease === 'number' ? it.daysUntilRelease : null;
+        const open = () => onOpen(it.titleId);
+        return (
+          <article key={`anticipated-${it.titleId}-${idx}`} className={`sh-card${it.rank <= 3 ? ' is-top' : ''}`} style={cascade(idx)} onClick={open} onKeyDown={onEnter(open)} tabIndex={0} aria-label={`${title}, number ${it.rank} most anticipated`}>
+            <div className="sh-art">
+              {artwork ? <img src={artwork} alt="" loading="lazy" onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }} /> : <div className="sh-art-empty"><Film size={26} /></div>}
+              <span className="sh-rank" aria-hidden="true">{it.rank}</span>
+              <span className={`sh-chip tr${days !== null && days <= 30 ? ' is-tone' : ''}`}><CalendarDays size={12} /> {countdown(days)}</span>
             </div>
-            <span className="mono text-xs text-muted trailers-subtitle">
-              Live Trakt global watchlist demand &amp; TMDB verified upcoming release dates
-            </span>
-          </div>
-        </div>
-
-        <div className="trailers-controls-group">
-          <div className="trailer-filter-chips">
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'all' ? 'active' : ''}`}
-              onClick={() => setFilterTab('all')}
-            >
-              All Upcoming
-            </button>
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'top3' ? 'active' : ''}`}
-              onClick={() => setFilterTab('top3')}
-            >
-              Top 3 Rank
-            </button>
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'quarter' ? 'active' : ''}`}
-              onClick={() => setFilterTab('quarter')}
-            >
-              ≤ 90 Days
-            </button>
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'hype' ? 'active' : ''}`}
-              onClick={() => setFilterTab('hype')}
-            >
-              🔥 &gt;20k Lists
-            </button>
-          </div>
-
-          <div className="trailers-nav-buttons">
-            <button
-              type="button"
-              className="scroll-nav-btn"
-              onClick={() => handleScroll('left')}
-              disabled={!canScrollLeft}
-              aria-label="Scroll anticipated films left"
-              title="Previous films"
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <button
-              type="button"
-              className="scroll-nav-btn"
-              onClick={() => handleScroll('right')}
-              disabled={!canScrollRight}
-              aria-label="Scroll anticipated films right"
-              title="Next films"
-            >
-              <ChevronRight size={15} />
-            </button>
-            {onClose && (
-              <button
-                type="button"
-                className="scroll-nav-btn trailers-close-btn"
-                onClick={onClose}
-                aria-label="Collapse anticipated films section"
-                title="Hide anticipated films"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        onScroll={updateScrollButtons}
-        className={`trailers-scroll-container pl-mask${canScrollLeft ? ' is-scrolled' : ''}${canScrollRight ? '' : ' at-end'}`}
-      >
-        {displayItems.map((it, idx) => {
-          const title = it.title || `Film #${it.titleId.replace(/^(movie|tv)-/, '')}`;
-          const artwork = it.backdrop || it.poster;
-          const demandPct = Math.max(15, Math.min(100, it.hypeSharePct ?? 50));
-          const releaseText = formatShortReleaseDate(it.releaseDate);
-          const countdownText =
-            it.daysUntilRelease === 0
-              ? 'Out Today'
-              : typeof it.daysUntilRelease === 'number' && it.daysUntilRelease > 0
-              ? `In ${it.daysUntilRelease}d`
-              : 'Date TBA';
-
-          return (
-            <div
-              key={`anticipated-${it.titleId}-${idx}`}
-              className="anticipated-card-v2 clickable-card"
-            >
-              <div
-                className="trailer-thumb-box"
-                onClick={() => onOpen(it.titleId)}
-                title={`Explore ${title}`}
-              >
-                {artwork ? (
-                  <img
-                    src={artwork}
-                    alt={title}
-                    className="trailer-thumb-img"
-                    loading="lazy"
-                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-                  />
-                ) : (
-                  <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: '#64748b' }}>
-                    <Film size={28} />
-                  </div>
-                )}
-
-                <span className="anticipated-rank-badge mono">#{it.rank}</span>
-
-                {it.listCount > 0 ? (
-                  <div className="anticipated-tracking-badge mono">
-                    <Flame size={11} style={{ color: '#fbbf24' }} />
-                    <span>{formatShortCount(it.listCount)} on lists</span>
-                  </div>
-                ) : (
-                  <div className="anticipated-tracking-badge mono">
-                    <CalendarDays size={11} className="mint" />
-                    <span>{countdownText}</span>
-                  </div>
-                )}
+            <div className="sh-body">
+              <h4 title={title}>{title}</h4>
+              <div className="sh-meta">
+                <span>{formatShortReleaseDate(it.releaseDate)}</span>
+                {it.genres?.length ? <span>{it.genres.slice(0, 2).join(' · ')}</span> : null}
               </div>
-
-              <h4
-                className="trailer-card-title"
-                onClick={() => onOpen(it.titleId)}
-                title={`${title} - View details`}
-              >
-                {title}
-              </h4>
-
-              <div className="trailer-info-row mono">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#38bdf8' }}>
-                  <CalendarDays size={11} /> {releaseText}
-                </span>
-                <span style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>
-                  {it.listCount > 0 ? (
-                    <>
-                      <Bookmark size={11} /> {formatShortCount(it.listCount)}
-                    </>
-                  ) : (
-                    countdownText
-                  )}
-                </span>
-              </div>
-
-              <div className="trailer-sentiment-meter-row mono">
-                <div className="trailer-sentiment-bar-track">
-                  <div
-                    className="trailer-sentiment-bar-fill"
-                    style={{ width: `${demandPct}%` }}
-                  />
+              {it.listCount > 0 && (
+                <div className="sh-meter" title={`${share}% of the #1 film's watchlists`}>
+                  <span className="sh-meter-bar"><i style={{ width: `${share}%` }} /></span>
+                  <span>{formatShortCount(it.listCount)} watchlists</span>
                 </div>
-                <span className="trailer-sentiment-label">
-                  {it.listCount > 0 ? `${demandPct}% vs #1 Demand` : 'Upcoming Slate'}
-                </span>
-                <span className="trailer-spike-badge">
-                  <Zap size={9} /> {countdownText}
-                </span>
-              </div>
-
-              <div className="trailer-actions-row">
-                <button
-                  type="button"
-                  className="button primary small trailer-play-btn"
-                  onClick={() => onOpen(it.titleId)}
-                >
-                  <Sparkles size={11} /> Explore Title
-                </button>
-                <button
-                  type="button"
-                  className="button glass small trailer-intel-btn"
-                  onClick={() => onOpen(it.titleId)}
-                >
-                  <TrendingUp size={11} className="sky" /> Intel
-                </button>
+              )}
+              <div className="sh-actions">
+                <button type="button" className="sh-btn" onClick={stop(open)}>Details <ArrowRight size={13} /></button>
               </div>
             </div>
-          );
-        })}
-      </div>
-    </section>
+          </article>
+        );
+      })}
+    </ShelfPanel>
   );
 }
 
@@ -1237,12 +815,25 @@ export interface StreamingRadarSummary {
   dropsCount: number;
 }
 
+const serviceClass = (service: string) => {
+  const s = service.toLowerCase();
+  if (s.includes('netflix')) return 'svc-netflix';
+  if (s.includes('prime') || s.includes('amazon')) return 'svc-prime';
+  if (s.includes('max') || s.includes('hbo')) return 'svc-max';
+  if (s.includes('disney')) return 'svc-disney';
+  if (s.includes('apple')) return 'svc-apple';
+  if (s.includes('hulu')) return 'svc-hulu';
+  return '';
+};
+
 // Task 2: Real-Time OTT Streaming Radar & Verified Expiries (never fabricated past dates)
 function LeavingSoonStrip({
   onOpen,
   onClose,
   onCountLoaded,
+  open = true,
 }: {
+  open?: boolean;
   onOpen: (id: string) => void;
   onClose?: () => void;
   onCountLoaded?: (summary: StreamingRadarSummary) => void;
@@ -1252,9 +843,6 @@ function LeavingSoonStrip({
   const [dropsCount, setDropsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [filterTab, setFilterTab] = useState<'all' | 'soon' | 'netflix' | 'prime'>('all');
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1290,324 +878,82 @@ function LeavingSoonStrip({
     return () => controller.abort();
   }, [onCountLoaded]);
 
-  const updateScrollButtons = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    updateScrollButtons();
-  }, [items, filterTab]);
-
-  const handleScroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const scrollStep = Math.max(260, Math.floor(scrollRef.current.clientWidth * 0.72));
-      scrollRef.current.scrollBy({
-        left: direction === 'left' ? -scrollStep : scrollStep,
-        behavior: 'smooth',
-      });
-      setTimeout(updateScrollButtons, 350);
-    }
-  };
-
+  const isNetflix = (it: LiveStreamingRadarItem) => it.service.toLowerCase().includes('netflix');
+  const isPrime = (it: LiveStreamingRadarItem) => /prime|amazon/i.test(it.service);
+  const thisWeek = (it: LiveStreamingRadarItem) => (it.daysRemaining ?? 99) <= 7;
   const displayItems = useMemo(() => {
-    if (filterTab === 'soon') {
-      return items.filter(it => (it.daysRemaining ?? 99) <= 7);
-    }
-    if (filterTab === 'netflix') {
-      return items.filter(it => it.service.toLowerCase().includes('netflix'));
-    }
-    if (filterTab === 'prime') {
-      return items.filter(it => it.service.toLowerCase().includes('prime') || it.service.toLowerCase().includes('amazon'));
-    }
+    if (filterTab === 'soon') return items.filter(thisWeek);
+    if (filterTab === 'netflix') return items.filter(isNetflix);
+    if (filterTab === 'prime') return items.filter(isPrime);
     return items;
   }, [items, filterTab]);
 
-  if (loading && items.length === 0) {
-    return (
-      <section className="leaving-soon-strip glass pad-card" aria-busy="true">
-        <div className="trailers-header-row">
-          <div className="trailers-header-brand">
-            <div className="trailers-radar-icon leaving-radar-icon"><Clock size={18} style={{ color: '#f59e0b' }} /></div>
-            <div>
-              <h3 className="trailers-heading">OTT Streaming Radar</h3>
-              <span className="mono text-xs text-muted trailers-subtitle">Syncing live Watchmode OTT premieres &amp; schedule…</span>
-            </div>
-          </div>
-        </div>
-        <div className="pl-skel-row" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="pl-skel-card" style={{ animationDelay: `${i * 60}ms` }}><div className="ex-skel pl-skel-thumb" /><div className="ex-skel ex-skel-line" /><div className="ex-skel ex-skel-line short" /></div>)}</div>
-      </section>
-    );
-  }
-
-  if (!items || items.length === 0) return null;
-
-  const isExpiryOnly = expiringCount > 0 && dropsCount === 0;
-  const isMixed = expiringCount > 0 && dropsCount > 0;
-  const headingText = isExpiryOnly
-    ? 'Leaving Streaming Soon'
-    : isMixed
-    ? 'OTT Streaming & Expiry Radar'
-    : 'OTT Streaming Radar';
-  const badgeText = isExpiryOnly ? 'Verified Expiry' : 'Watchmode Live';
-  const countLabel = isExpiryOnly
-    ? `${displayItems.length} Expiring`
-    : `${displayItems.length} Live Releases`;
-  const subtitleText = isExpiryOnly
-    ? 'Verified streaming licensing cutoffs across major OTT services'
-    : 'Live Watchmode OTT streaming premieres & season drops releasing now across Netflix, Prime Video, Hulu & Max';
+  if (!loading && items.length === 0) return null;
+  const expiryOnly = expiringCount > 0 && dropsCount === 0;
+  const filters: ShelfFilter<'all' | 'soon' | 'netflix' | 'prime'>[] = [
+    { key: 'all', label: 'All', count: items.length },
+    { key: 'soon', label: 'This week', count: items.filter(thisWeek).length },
+  ];
+  if (items.some(isNetflix)) filters.push({ key: 'netflix', label: 'Netflix', count: items.filter(isNetflix).length });
+  if (items.some(isPrime)) filters.push({ key: 'prime', label: 'Prime Video', count: items.filter(isPrime).length });
 
   return (
-    <section className="leaving-soon-strip glass pad-card">
-      <div className="trailers-header-row">
-        <div className="trailers-header-brand">
-          <div className="trailers-radar-icon leaving-radar-icon">
-            <Clock size={18} style={{ color: '#f59e0b' }} />
-            <span className="live-radar-ping leaving-radar-ping" />
-          </div>
-          <div>
-            <div className="trailers-title-wrap">
-              <h3 className="trailers-heading">
-                {headingText}
-              </h3>
-              <span className="mini-pill mono amber" style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.35)', background: 'rgba(245,158,11,0.1)' }}>
-                {badgeText}
-              </span>
-              <span className="trailers-count-chip mono" style={{ borderColor: 'rgba(245,158,11,0.25)', color: '#fbbf24' }}>
-                {countLabel}
-              </span>
+    <ShelfPanel
+      tone="amber"
+      icon={<Clock size={19} />}
+      title={expiryOnly ? 'Leaving soon' : 'Streaming radar'}
+      subtitle={expiryOnly ? 'Titles about to leave streaming services' : 'New films and seasons arriving on streaming'}
+      source="Watchmode"
+      label="Streaming titles"
+      filters={filters}
+      filter={filterTab}
+      onFilter={setFilterTab}
+      onClose={onClose}
+      active={open}
+      loading={loading && items.length === 0}
+      trackKey={filterTab}
+      empty={displayItems.length === 0 ? 'Nothing here this week.' : undefined}
+    >
+      {displayItems.map((it, idx) => {
+        const title = it.title || `Title #${it.titleId.replace(/^(movie|tv)-/, '')}`;
+        const days = it.daysRemaining ?? 0;
+        const expiring = it.kind === 'expiring';
+        const dateIso = (it.date || it.expiresAt || '').slice(0, 10);
+        const timing = expiring
+          ? (days <= 0 ? 'Last day' : days === 1 ? '1 day left' : `${days} days left`)
+          : (days <= 0 ? 'Out today' : days === 1 ? 'Tomorrow' : `In ${days} days`);
+        const urgent = expiring ? days <= 7 : false;
+        const kind = it.seasonNumber ? `Season ${it.seasonNumber}` : it.mediaType === 'tv' ? 'Series' : 'Film';
+        const open = () => onOpen(it.titleId);
+        return (
+          <article key={`${it.titleId}-${it.service}-${dateIso}`} className="sh-card" style={cascade(idx)} onClick={open} onKeyDown={onEnter(open)} tabIndex={0} aria-label={`${title} on ${it.service}, ${timing}`}>
+            <div className="sh-art">
+              {it.poster ? <img src={it.poster} alt="" loading="lazy" onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }} /> : <div className="sh-art-empty"><Film size={26} /></div>}
+              <span className={`sh-chip tl sh-svc ${serviceClass(it.service)}`}>{it.service}</span>
+              <span className={`sh-chip tr${urgent ? ' is-urgent' : !expiring && days <= 0 ? ' is-tone' : ''}`}>{timing}</span>
             </div>
-            <span className="mono text-xs text-muted trailers-subtitle">
-              {subtitleText}
-            </span>
-          </div>
-        </div>
-
-        <div className="trailers-controls-group">
-          <div className="trailer-filter-chips">
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'all' ? 'active' : ''}`}
-              onClick={() => setFilterTab('all')}
-            >
-              All Live
-            </button>
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'soon' ? 'active' : ''}`}
-              onClick={() => setFilterTab('soon')}
-            >
-              Today / ≤ 7d
-            </button>
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'netflix' ? 'active' : ''}`}
-              onClick={() => setFilterTab('netflix')}
-            >
-              Netflix
-            </button>
-            <button
-              type="button"
-              className={`trailer-filter-chip ${filterTab === 'prime' ? 'active' : ''}`}
-              onClick={() => setFilterTab('prime')}
-            >
-              Prime Video
-            </button>
-          </div>
-
-          <div className="trailers-nav-buttons">
-            <button
-              type="button"
-              className="scroll-nav-btn"
-              onClick={() => handleScroll('left')}
-              disabled={!canScrollLeft}
-              aria-label="Scroll streaming titles left"
-              title="Previous titles"
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <button
-              type="button"
-              className="scroll-nav-btn"
-              onClick={() => handleScroll('right')}
-              disabled={!canScrollRight}
-              aria-label="Scroll streaming titles right"
-              title="Next titles"
-            >
-              <ChevronRight size={15} />
-            </button>
-            {onClose && (
-              <button
-                type="button"
-                className="scroll-nav-btn trailers-close-btn"
-                onClick={onClose}
-                aria-label="Collapse streaming radar section"
-                title="Hide streaming radar section"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        onScroll={updateScrollButtons}
-        className={`trailers-scroll-container pl-mask${canScrollLeft ? ' is-scrolled' : ''}${canScrollRight ? '' : ' at-end'}`}
-      >
-        {displayItems.map((it) => {
-          const title = it.title || `Title #${it.titleId.replace(/^(movie|tv)-/, '')}`;
-          const poster = it.poster || null;
-          const days = it.daysRemaining ?? 0;
-          const isExpiry = it.kind === 'expiring';
-          const isToday = !isExpiry && days === 0;
-          const isUrgent = isExpiry ? days <= 10 : days <= 2;
-          const dateIso = (it.date || it.expiresAt || '').slice(0, 10);
-          const dateText = formatShortReleaseDate(dateIso);
-
-          const sLower = it.service.toLowerCase();
-          const serviceClass = sLower.includes('netflix')
-            ? 'leaving-service-netflix'
-            : sLower.includes('prime')
-            ? 'leaving-service-prime'
-            : sLower.includes('max') || sLower.includes('hbo')
-            ? 'leaving-service-max'
-            : 'leaving-service-default';
-
-          const timingChip = isExpiry
-            ? `${days}d left`
-            : isToday
-            ? 'Drops Today'
-            : `In ${days}d`;
-
-          const statusLabel = isExpiry
-            ? isUrgent ? 'Urgent Departure' : 'Window Closing'
-            : isToday
-            ? 'Streaming Now'
-            : it.seasonNumber
-            ? `Season ${it.seasonNumber} Drop`
-            : it.isOriginal
-            ? 'Platform Original'
-            : 'Upcoming Drop';
-
-          return (
-            <div
-              key={`${it.titleId}-${it.service}-${dateIso}`}
-              className="leaving-card-v2 clickable-card"
-            >
-              <div
-                className="trailer-thumb-box"
-                onClick={() => onOpen(it.titleId)}
-                title={`Explore ${title} on ${it.service}`}
-              >
-                {poster ? (
-                  <img
-                    src={poster}
-                    alt={title}
-                    className="trailer-thumb-img"
-                    loading="lazy"
-                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-                  />
-                ) : (
-                  <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: '#64748b' }}>
-                    <Film size={28} />
-                  </div>
-                )}
-
-                <span className={`leaving-service-badge mono ${serviceClass}`}>
-                  {it.service}
-                </span>
-
-                <span className={`leaving-days-chip mono ${isUrgent ? 'leaving-days-critical' : 'leaving-days-warning'}`}>
-                  {timingChip}
-                </span>
+            <div className="sh-body">
+              <h4 title={title}>{title}</h4>
+              <div className="sh-meta">
+                <span><CalendarDays size={12} /> {formatShortReleaseDate(dateIso)}</span>
+                <span>{kind}</span>
+                {it.isOriginal && <span>Original</span>}
               </div>
-
-              <h4
-                className="trailer-card-title"
-                onClick={() => onOpen(it.titleId)}
-                title={`${title} - View details`}
-              >
-                {title}
-              </h4>
-
-              <div className="trailer-info-row mono">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#f59e0b' }}>
-                  <CalendarDays size={11} /> {dateText}
-                </span>
-                <span style={{ color: isUrgent ? '#ef4444' : '#34d399', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700 }}>
-                  {it.seasonNumber ? `S${it.seasonNumber} · TV` : it.mediaType === 'tv' ? 'Series' : 'Film'}
-                </span>
-              </div>
-
-              <div className="trailer-sentiment-meter-row mono">
-                <div className="trailer-sentiment-bar-track">
-                  <div
-                    className="trailer-sentiment-bar-fill"
-                    style={{
-                      width: isExpiry
-                        ? `${Math.min(100, Math.max(15, (days / 20) * 100))}%`
-                        : isToday
-                        ? '100%'
-                        : `${Math.max(25, 100 - days * 3)}%`,
-                      background: isExpiry
-                        ? isUrgent
-                          ? 'linear-gradient(90deg, #ef4444, #f97316)'
-                          : 'linear-gradient(90deg, #f59e0b, #eab308)'
-                        : isToday
-                        ? 'linear-gradient(90deg, #10b981, #34d399)'
-                        : 'linear-gradient(90deg, #f59e0b, #fbbf24)',
-                    }}
-                  />
-                </div>
-                <span className="trailer-sentiment-label" style={{ color: isToday ? '#34d399' : '#f59e0b' }}>
-                  {statusLabel}
-                </span>
-                <span className="trailer-spike-badge" style={{ borderColor: 'rgba(245,158,11,0.3)', color: '#fbbf24' }}>
-                  <Zap size={9} /> {isExpiry ? 'Ending Soon' : it.service}
-                </span>
-              </div>
-
-              <div className="trailer-actions-row">
-                <button
-                  type="button"
-                  className="button primary small trailer-play-btn"
-                  onClick={() => onOpen(it.titleId)}
-                  style={{
-                    background: isToday
-                      ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                      : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                    borderColor: isToday ? '#34d399' : '#fbbf24',
-                    color: '#0a0e14',
-                    fontWeight: 750,
-                  }}
-                >
-                  <Play size={11} fill="currentColor" /> {isToday || isExpiry ? 'Watch Now' : 'View Title'}
-                </button>
-                <button
-                  type="button"
-                  className="button glass small trailer-intel-btn"
-                  onClick={() => onOpen(it.titleId)}
-                >
-                  <TrendingUp size={11} className="sky" /> Intel
-                </button>
+              <div className="sh-actions">
+                <button type="button" className={`sh-btn${!expiring && days <= 0 ? ' is-primary' : ''}`} onClick={stop(open)}><Tv size={13} /> Where to watch</button>
               </div>
             </div>
-          );
-        })}
-      </div>
-    </section>
+          </article>
+        );
+      })}
+    </ShelfPanel>
   );
 }
 
 /** A Taste Pulse card. "Not for me" / seen / snooze: it shrinks away, then the parent drops it
  *  (neighbours glide into the gap) or swaps in the next suggestion, which rises into place. */
-function PersonalRecCard({rec,onOpen,onFeedback}:{
- rec:RecommendedMovieWithReason;onOpen:(id:string)=>void;
+function PersonalRecCard({rec,index=0,onOpen,onFeedback}:{
+ rec:RecommendedMovieWithReason;index?:number;onOpen:(id:string)=>void;
  onFeedback:(titleId:string,signal:string,next?:Title|null)=>void;
 }){
  const pending=useRef<{signal:string;next?:Title|null}|null>(null);
@@ -1615,29 +961,34 @@ function PersonalRecCard({rec,onOpen,onFeedback}:{
  return (
   <div
    ref={removal.ref}
-   className={`personal-rec-card glass clickable-card ${removal.className}`}
+   className={`sh-card is-poster ${removal.className}`}
+   style={cascade(index)}
    onClick={() => onOpen(rec.title.id)}
+   onKeyDown={onEnter(() => onOpen(rec.title.id))}
+   tabIndex={0}
+   aria-label={`${rec.title.title}${rec.tasteMatchScore ? `, ${rec.tasteMatchScore}% match` : ''}`}
   >
-   <div className="rec-card-poster">
+   <div className="sh-art">
     {rec.title.poster ? (
-     <img src={rec.title.poster.replace('/w500/', '/w342/')} alt={rec.title.title} loading="lazy" />
+     <img src={rec.title.poster.replace('/w500/', '/w342/')} alt="" loading="lazy" />
     ) : (
-     <div className="rec-poster-fallback"><Film size={24} /></div>
+     <div className="sh-art-empty"><Film size={24} /></div>
     )}
-    <span className="pl-sweep" aria-hidden="true" />
-    {rec.tasteMatchScore && (
-     <div className="rec-score-badge mono mint">
-      {rec.tasteMatchScore}% Match
-     </div>
-    )}
+    {rec.tasteMatchScore ? (
+     <span className="sh-ring" style={{ '--off': `${113 - (113 * rec.tasteMatchScore) / 100}` } as React.CSSProperties} title="How well it matches your taste">
+      <svg viewBox="0 0 46 46" aria-hidden="true"><circle className="track" cx="23" cy="23" r="18" /><circle className="fill" cx="23" cy="23" r="18" /></svg>
+      <b>{rec.tasteMatchScore}%</b>
+     </span>
+    ) : null}
    </div>
-   <div className="rec-card-info">
-    <span className="rec-reason-text">{rec.reason.reasonText}</span>
-    <h4 className="rec-title">{rec.title.title}</h4>
-    <span className="rec-meta mono text-xs text-muted">
-     {rec.title.releaseDate ? rec.title.releaseDate.slice(0, 4) : 'TBA'}
-     {rec.title.director ? ` · ${rec.title.director}` : ''}
+   <div className="sh-body">
+    <span className="sh-reason">{rec.reason.reasonText}</span>
+    <h4 title={rec.title.title}>{rec.title.title}</h4>
+    <span className="sh-meta">
+     <span>{rec.title.releaseDate ? rec.title.releaseDate.slice(0, 4) : 'TBA'}</span>
+     {rec.title.director ? <span>{rec.title.director}</span> : null}
     </span>
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
     <FeedbackControls
      title={rec.title}
      surface="discovery"
@@ -1649,6 +1000,7 @@ function PersonalRecCard({rec,onOpen,onFeedback}:{
       } else onFeedback(rec.title.id, sig, next);
      }}
     />
+    </div>
    </div>
   </div>
  );
@@ -1990,45 +1342,26 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showTastePulse}
     >
       <div className="trailers-section-animated-inner">
-        <section className="personalized-pulse-strip glass pad-card">
-          <div className="section-title-row" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div className="title-with-icon">
-              <Sparkles size={18} className="mint" />
-              <h3>Your Taste Pulse (Personalized Recommendations)</h3>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="mono text-xs text-muted">
-                {tasteSummaryNote || (user ? 'Shaped by your ratings and feedback' : 'Personalized to your taste')}
-              </span>
-              <button
-                type="button"
-                className="scroll-nav-btn trailers-close-btn"
-                onClick={handleCloseTastePulse}
-                aria-label="Collapse taste pulse section"
-                title="Hide taste pulse section"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          </div>
-
-          {personalRecs.length > 0 ? (
-            <ShelfScroller className="personalized-scroll-row" label="Taste Pulse picks">
-              {personalRecs.filter((r, i, all) => all.findIndex(x => x.title.id === r.title.id) === i).map((rec) => (
-                <PersonalRecCard
-                  key={`rec-${rec.title.id}`}
-                  rec={rec}
-                  onOpen={openTitle}
-                  onFeedback={handleRecFeedback}
-                />
-              ))}
-            </ShelfScroller>
-          ) : (
-            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              Rate, bookmark, or react to a few titles to calibrate your personalized Taste Pulse recommendations.
-            </p>
-          )}
-        </section>
+        <ShelfPanel
+          tone="mint"
+          icon={<Dna size={19} />}
+          title="Taste Pulse"
+          subtitle={tasteSummaryNote || (user ? 'Picks shaped by your ratings, saves and feedback' : 'Rate or save a few titles to tune these picks')}
+          label="Taste Pulse picks"
+          onClose={handleCloseTastePulse}
+          active={showTastePulse}
+          empty={personalRecs.length === 0 ? 'Rate, save or react to a few titles and your picks will appear here.' : undefined}
+        >
+          {personalRecs.filter((r, i, all) => all.findIndex(x => x.title.id === r.title.id) === i).map((rec, i) => (
+            <PersonalRecCard
+              key={`rec-${rec.title.id}`}
+              rec={rec}
+              index={i}
+              onOpen={openTitle}
+              onFeedback={handleRecFeedback}
+            />
+          ))}
+        </ShelfPanel>
       </div>
     </div>
   )}
@@ -2040,7 +1373,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showTrailers}
     >
       <div className="trailers-section-animated-inner">
-        {(showTrailers || opened.trailers) && <TrendingTrailersStrip onOpen={openTitle} onClose={handleCloseTrailers} onCountLoaded={setTrailersCount} />}
+        {(showTrailers || opened.trailers) && <TrendingTrailersStrip open={showTrailers} onOpen={openTitle} onClose={handleCloseTrailers} onCountLoaded={setTrailersCount} />}
       </div>
     </div>
   )}
@@ -2052,7 +1385,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showAnticipated}
     >
       <div className="trailers-section-animated-inner">
-        {(showAnticipated || opened.anticipated) && <MostAnticipatedStrip onOpen={openTitle} onClose={handleCloseAnticipated} onCountLoaded={setAnticipatedCount} />}
+        {(showAnticipated || opened.anticipated) && <MostAnticipatedStrip open={showAnticipated} onOpen={openTitle} onClose={handleCloseAnticipated} onCountLoaded={setAnticipatedCount} />}
       </div>
     </div>
   )}
@@ -2064,7 +1397,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       aria-hidden={!showLeavingSoon}
     >
       <div className="trailers-section-animated-inner">
-        {(showLeavingSoon || opened.leaving) && <LeavingSoonStrip onOpen={openTitle} onClose={handleCloseLeavingSoon} onCountLoaded={setStreamingSummary} />}
+        {(showLeavingSoon || opened.leaving) && <LeavingSoonStrip open={showLeavingSoon} onOpen={openTitle} onClose={handleCloseLeavingSoon} onCountLoaded={setStreamingSummary} />}
       </div>
     </div>
   )}
