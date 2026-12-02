@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 27;
+export const CURRENT_SCHEMA_VERSION = 28;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -815,6 +815,30 @@ function migrate(d: DatabaseSync): void {
       d.exec('CREATE INDEX IF NOT EXISTS idx_users_is_demo ON users(is_demo)');
       d.exec('PRAGMA user_version = 27');
       version = 27;
+    }
+    if (version < 28) {
+      // v28: admin dashboard (lib/adminInsights.ts): live presence, daily visitors, app installs
+      // and the audit log. Mirrors migrations/pg/0018_admin_insights.sql.
+      d.exec(`
+        CREATE TABLE IF NOT EXISTS presence (
+          visitor_id TEXT PRIMARY KEY, user_id TEXT, path TEXT, view TEXT, device TEXT, platform TEXT,
+          standalone INTEGER NOT NULL DEFAULT 0, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, pings INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE INDEX IF NOT EXISTS idx_presence_last_seen ON presence(last_seen DESC);
+        CREATE TABLE IF NOT EXISTS visitor_days (day TEXT NOT NULL, visitor_id TEXT NOT NULL, user_id TEXT, PRIMARY KEY (day, visitor_id));
+        CREATE TABLE IF NOT EXISTS app_installs (
+          visitor_id TEXT PRIMARY KEY, user_id TEXT, platform TEXT, device TEXT, source TEXT,
+          installed_at INTEGER NOT NULL, last_open INTEGER NOT NULL, opens INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE INDEX IF NOT EXISTS idx_app_installs_installed ON app_installs(installed_at DESC);
+        CREATE TABLE IF NOT EXISTS audit_log (
+          id TEXT PRIMARY KEY, category TEXT NOT NULL, action TEXT NOT NULL, actor_id TEXT, actor_email TEXT,
+          target TEXT, detail_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at DESC);
+      `);
+      d.exec('PRAGMA user_version = 28');
+      version = 28;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

@@ -1026,3 +1026,5 @@ dialog.modal:has(.pf) { width: min(640px, calc(100% - 24px)) !important; overflo
 .pf-follow:hover { color: #dbe5e0; background: rgba(255, 255, 255, 0.05); }
 .pf-follow button { padding: 0; border: 0; font: inherit; color: inherit; background: none; cursor: pointer; transition: color 0.2s ease; }
 .pf-follow button:hover { color: #fff; }
+.pf-action.is-admin { border-color: rgba(251, 191, 36, 0.35); background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(255, 255, 255, 0.02)); }
+.pf-action.is-admin svg { color: #fbbf24; }

@@ -11034,3 +11034,29 @@ dialog.modal[data-morph-img] .mini-pred-badge { animation-delay: .3s !important;
   .ovx-title-stack .ovx-title { transition: none; }
   .ovx-title-stack.is-late .ovx-logo { animation: none; }
 }
+
+/* "More like this" rail: dismiss, refill, boost and cleared states (WhyThisMovie.tsx). */
+.wx-card { transition: opacity 0.35s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease; }
+.wx-card.is-hidden .wx-poster img, .wx-card.is-hidden .wx-caption, .wx-card.is-hidden .wx-match { filter: grayscale(1) blur(2px); opacity: 0.35; transition: filter 0.4s ease, opacity 0.4s ease; }
+.wx-card.is-hidden .wx-reason { opacity: 0.4; }
+.wx-hidden-veil { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; color: #fff; background: rgba(8, 11, 13, 0.55); animation: wx-veil 0.35s ease both; }
+.wx-hidden-veil b { font-size: 14px; font-weight: 800; }
+.wx-hidden-veil small { font-size: 11.5px; color: #c6d1cc; }
+.wx-card.is-leaving { opacity: 0; transform: scale(0.85) translateY(10px); pointer-events: none; }
+.wx-card.is-fresh { animation: wx-in 0.55s cubic-bezier(0.34, 1.45, 0.64, 1) both; }
+.wx-card.is-boosted .wx-poster { box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.55), 0 14px 30px -16px rgba(251, 113, 133, 0.6); }
+.wx-card.is-boosted .wx-reason { color: #fda4af; }
+.wx-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 38px 16px 30px; border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 18px; text-align: center; animation: wx-veil 0.4s ease both; }
+.wx-empty-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 4px; border-radius: 14px; color: #6ee7b7; background: rgba(110, 231, 183, 0.12); }
+.wx-empty b { font-size: 16px; color: #fff; }
+.wx-empty p { max-width: 340px; margin: 0; font-size: 13px; color: #8fa09a; }
+.wx-empty-btn { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 9px 16px; border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 800; color: #0b1210; background: #6ee7b7; cursor: pointer; transition: transform 0.25s cubic-bezier(0.34, 1.45, 0.64, 1); }
+.wx-empty-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.wx-empty-btn:disabled { opacity: 0.7; cursor: default; }
+.wx-empty-btn .is-spinning { animation: wx-spin 0.9s linear infinite; }
+@keyframes wx-veil { from { opacity: 0; } }
+@keyframes wx-in { from { opacity: 0; transform: translateX(24px) scale(0.92); } }
+@keyframes wx-spin { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wx-card, .wx-card.is-fresh, .wx-hidden-veil, .wx-empty, .wx-empty-btn .is-spinning { animation: none !important; transition: none !important; }
+}

@@ -25,6 +25,7 @@ import './polish.css';
 import './chrome.css';
 import { InstallPrompt } from './InstallPrompt';
 import { DownloadStage } from './DownloadStage';
+import { useSiteTelemetry } from './hooks/useSiteTelemetry';
 import { useKeyboardShortcuts } from './KeyboardShortcuts';
 import { OPEN_WRAPPED_EVENT, openWrapped, wrappedYear } from '@/lib/wrappedClient';
 
@@ -266,6 +267,7 @@ export default function Cinepulse({
 
   // Delegated pointer effects (poster tilt + glare, card spotlight, cursor glow).
   usePointerFx();
+  useSiteTelemetry(view);
 
   // Wrapped opens from anywhere (profile, You sheet, home banner) through one event.
   const userRefForWrapped = useRef(user);

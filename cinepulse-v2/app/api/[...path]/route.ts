@@ -72,7 +72,7 @@ mount(handleSocial, [
   'mutes',
 ]);
 mount(handleGroups, ['movie-night', 'circles']);
-mount(handleOps, ['cron', 'admin', 'email']);
+mount(handleOps, ['cron', 'admin', 'email', 'presence', 'telemetry']);
 mount(handleEpisodes, ['episodes']);
 mount(handleExtras, ['extras']);
 
@@ -90,7 +90,10 @@ async function dispatch(request: NextRequest, context: Ctx): Promise<Response> {
     const oneClickUnsubscribe = parts[0] === 'email' && parts[1] === 'unsubscribe';
     if (method !== 'GET' && !oneClickUnsubscribe) {
       enforceOrigin(request);
-      await enforceWriteLimit(request, parts[0] ?? '');
+      // Presence heartbeats and install pings get their own small bucket, so they never eat into
+      // someone's budget for real changes.
+      if (parts[0] === 'presence' || parts[0] === 'telemetry') await enforceWriteLimit(request, parts[0], 20, 'beacon');
+      else await enforceWriteLimit(request, parts[0] ?? '');
     }
     const handler = ROUTES[parts[0] ?? ''];
     const handled = handler ? await handler({ request, parts, method, query: request.nextUrl.searchParams }) : null;

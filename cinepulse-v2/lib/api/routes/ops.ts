@@ -85,9 +85,37 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     return json({ ...(result as object), reminders, streamingAlerts: await alerts, demoCrowd, predictions });
   }
 
+  // ─── Presence heartbeat + app installs (anyone; feeds the admin dashboard) ───
+  if (parts[0] === 'presence' && parts.length === 1 && method === 'POST') {
+    const { recordPresence } = await import('../../adminInsights');
+    const { currentUser } = await import('../../auth');
+    const viewer = await currentUser(request).catch(() => null);
+    return json({ ok: await recordPresence(await body(request, 1024), viewer?.id ?? null) }, 200, { 'Cache-Control': 'private, no-store' });
+  }
+  if (parts[0] === 'telemetry' && parts[1] === 'install' && parts.length === 2 && method === 'POST') {
+    const { recordInstall } = await import('../../adminInsights');
+    const { currentUser } = await import('../../auth');
+    const viewer = await currentUser(request).catch(() => null);
+    return json({ ok: await recordInstall(await body(request, 1024), viewer?.id ?? null) }, 200, { 'Cache-Control': 'private, no-store' });
+  }
+
+  // ─── Admin dashboard: GET /api/admin/check (am I an admin?), GET /api/admin/overview ───
+  if (parts[0] === 'admin' && parts[1] === 'check' && parts.length === 2 && method === 'GET') {
+    const { currentUser } = await import('../../auth');
+    const { isAdminUser } = await import('../../auth/guards');
+    return json({ admin: isAdminUser(await currentUser(request).catch(() => null)) }, 200, { 'Cache-Control': 'private, no-store' });
+  }
+  if (parts[0] === 'admin' && parts[1] === 'overview' && parts.length === 2 && method === 'GET') {
+    await requireAdmin(request);
+    const { getAdminOverview } = await import('../../adminInsights');
+    return json(await getAdminOverview(), 200, { 'Cache-Control': 'private, no-store' });
+  }
+
   // ─── Demo crowd (admins only): GET status, POST seed / tick / remove ───
   if (parts[0] === 'admin' && parts[1] === 'demo-crowd') {
-    await requireAdmin(request);
+    const admin = await requireAdmin(request);
+    const { recordAudit } = await import('../../adminInsights');
+    if (method === 'POST' && parts[2]) await recordAudit('admin', `demo_crowd_${parts[2]}`, admin);
     const engine = await import('../../demoCrowdEngine');
     const noStore = { 'Cache-Control': 'private, no-store' };
     if (parts.length === 2 && method === 'GET') return json(await engine.demoCrowdStatus(), 200, noStore);
@@ -107,6 +135,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
   // ─── Announcement email (admins only): stats, preview, test, send a batch, retry failures ───
   if (parts[0] === 'admin' && parts[1] === 'announce') {
     const admin = await requireAdmin(request);
+    if (method === 'POST' && parts[2]) await import('../../adminInsights').then((m) => m.recordAudit('admin', `announce_${parts[2]}`, admin));
     const a = await import('../../announce');
     const { deliverAnnouncement } = await import('../../mailer');
     const origin = (process.env.APP_ORIGIN || new URL(request.url).origin).replace(/\/$/, '');
@@ -142,7 +171,11 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const admin = await requireAdmin(request);
     const m = await import('../../moderation');
     if (parts.length === 2 && method === 'GET') return json({ reports: await m.listOpenReports() }, 200, { 'Cache-Control': 'private, no-store' });
-    if (parts.length === 3 && parts[2] === 'resolve' && method === 'POST') return json(await m.resolveReports(admin.email, await body(request, 2048)));
+    if (parts.length === 3 && parts[2] === 'resolve' && method === 'POST') {
+      const b = await body(request, 2048);
+      await import('../../adminInsights').then((x) => x.recordAudit('admin', `report_${String(b.action || 'resolve')}`, admin, `${b.targetType}:${b.targetId}`));
+      return json(await m.resolveReports(admin.email, b));
+    }
   }
 
   // ─── Track X: Admin AI Community Dashboard ──────────────────────────────────

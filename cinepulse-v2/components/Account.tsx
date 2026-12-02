@@ -1214,6 +1214,13 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
   // Live, like the public profile: a new follower shows up here within seconds.
   const { counts: followCounts, refresh: refreshFollowCounts } = useLiveFollowCounts(activeTab === "overview" ? user?.username : null);
   const [followList, setFollowList] = useState<FollowTab | null>(null);
+  // Admins get a link to the dashboard (the server decides; this only shows or hides the link).
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api<{ admin: boolean }>("/admin/check").then((r) => { if (alive) setIsAdmin(!!r.admin); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const avatar = user?.avatarUrl && user.avatarUrl.startsWith("https://") ? user.avatarUrl : null;
   const since = memberSince(user?.createdAt);
   const checklist = [
@@ -1431,6 +1438,12 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
               )}
 
               <div className="pf-actions pf-in" style={section(7)}>
+                {isAdmin && (
+                  <a className="pf-action is-admin" href="/admin">
+                    <ShieldCheck size={16} />
+                    <span><b>Admin dashboard</b><small>Live users, installs, audit log</small></span>
+                  </a>
+                )}
                 <a className="pf-action is-primary" href={profileUrl} target="_blank" rel="noopener noreferrer">
                   <ExternalLink size={16} />
                   <span><b>Public profile</b><small>{profileUrl}</small></span>

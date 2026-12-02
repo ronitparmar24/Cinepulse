@@ -15,7 +15,10 @@ export async function handleRecommendations({ request, parts, method, query }: A
   if (parts[0] === 'recommendations' && parts[1] === 'why' && parts.length === 3 && method === 'GET') {
     const id = param(parts, 2, 'id');
     const viewer = await currentUser(request);
-    return json({ recommendations: await getRecommendationsForTitle(id, viewer?.id) });
+    // exclude: titles to leave out (a guest's local "not interested" list, or picks already shown).
+    const excludeIds = (query.get('exclude') || '').split(',').map((s: string) => s.trim()).filter((s: string) => /^(movie|tv)-\d+$|^demo-[a-z0-9-]+$/.test(s)).slice(0, 100);
+    const limit = Number(query.get('limit')) || 8;
+    return json({ recommendations: await getRecommendationsForTitle(id, viewer?.id, { limit, excludeIds }) }, 200, { 'Cache-Control': 'private, no-store' });
   }
 
   if (parts[0] === 'recommendations' && parts[1] === 'personalized' && method === 'GET') {

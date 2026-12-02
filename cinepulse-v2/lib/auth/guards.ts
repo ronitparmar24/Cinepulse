@@ -27,9 +27,18 @@ export async function requireOwnership(request: Request, resourceOwnerId: string
   return user;
 }
 
-/** Emails allowed into admin endpoints: ADMIN_EMAILS="you@example.com,other@example.com". */
+/**
+ * Emails allowed into admin endpoints: ADMIN_EMAILS="you@example.com,other@example.com", plus the
+ * site owner(s) in CINEPULSE_OWNER_EMAIL (same format; kept separate so adding the owner never
+ * overwrites the existing list).
+ */
 export function adminEmails(env: NodeJS.ProcessEnv = process.env): Set<string> {
-  return new Set((env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
+  return new Set(`${env.ADMIN_EMAILS || ''},${env.CINEPULSE_OWNER_EMAIL || ''}`.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
+}
+
+/** Whether a (possibly signed-out) user is an admin. */
+export function isAdminUser(user: { email?: string | null } | null | undefined): boolean {
+  return !!user?.email && adminEmails().has(user.email.toLowerCase());
 }
 
 /**

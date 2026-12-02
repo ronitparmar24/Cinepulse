@@ -526,6 +526,10 @@ export async function createSession(userId: string): Promise<string> {
   // Opaque random token; only its SHA-256 hash is stored.
   const token = randomBytes(32).toString('base64url');
   (await db().run('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)', hashToken(token), userId, expires, now()));
+  // Audit trail for the admin dashboard (never blocks the sign-in).
+  void db().get<{ email: string | null }>('SELECT email FROM users WHERE id = ?', userId)
+    .then((u) => import('./adminInsights').then((m) => m.recordAudit('account', 'sign_in', { id: userId, email: u?.email ?? null })))
+    .catch(() => {});
   return token;
 }
 /** Turns a freshly created session into a short one (the user unticked "remember this device"). */

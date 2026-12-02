@@ -698,3 +698,21 @@ button.nt-main:hover .nt-go, button.nt-main:focus-visible .nt-go { opacity: 1; t
 .nt-more { display: block; width: calc(100% - 20px); margin: 6px 10px 2px; padding: 9px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #b3f3d5; background: rgba(255, 255, 255, 0.04); transition: background 0.2s ease; }
 .nt-more:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
 .nt-retry { margin-top: 10px; height: auto; padding: 7px 14px; font-size: 12.5px; }
+
+/* Narrow phones: signed in, the header holds search, region, bell and avatar. At 360px and below
+   that row ran ~50px past the pill and pushed the avatar outside it, so the round buttons get a
+   little smaller, the gaps tighter, the region chip loses its globe, and the logo tucks in. */
+@media (max-width: 420px) {
+  .header .header-right { gap: 6px !important; flex-shrink: 0; }
+  .header .header-search,
+  .header .notif-bell,
+  .header .avatar { width: 34px !important; height: 34px !important; min-width: 34px; min-height: 34px; }
+  .header .region-badge-btn { gap: 0 !important; height: 34px !important; padding: 0 10px !important; }
+  .header .region-badge-btn > svg { display: none; }
+  .header .logo { flex-shrink: 1; min-width: 0; }
+}
+@media (max-width: 370px) {
+  .header .logo { scale: 0.86; transform-origin: left center; }
+  .header.header.is-scrolled .logo { scale: 0.82; }
+  .header.header.is-scrolled { padding-left: 16px !important; padding-right: 14px !important; }
+}

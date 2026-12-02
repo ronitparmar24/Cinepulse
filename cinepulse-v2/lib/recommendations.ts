@@ -23,7 +23,8 @@ export interface RecommendedMovieWithReason {
  */
 export async function getRecommendationsForTitle(
   titleId: string,
-  viewerId?: string | null
+  viewerId?: string | null,
+  options: { limit?: number; excludeIds?: string[] } = {}
 ): Promise<RecommendedMovieWithReason[]> {
   const base = await titleById(titleId);
   if (!base) return [];
@@ -42,7 +43,9 @@ export async function getRecommendationsForTitle(
   // Run through reranking engine
   return rerank(candidates, viewerId || null, {
     referenceTitleId: titleId,
-    limit: 8,
+    // A bigger pool lets the rail replace a dismissed pick with the next best one at once.
+    limit: Math.max(1, Math.min(options.limit ?? 8, 20)),
+    excludeIds: options.excludeIds,
   });
 }
 
