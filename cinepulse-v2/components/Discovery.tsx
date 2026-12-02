@@ -20,6 +20,7 @@ const LANGUAGES = [
   { code: 'en', label: 'English' },
 ];
 import {api,dateLabel,kindLabel} from './client';
+import { loadTitleLogo, useTitleLogo } from './titleLogos';
 import {useApp} from './Context';
 import {Empty,ErrorBox,Poster,Modal} from './UI';
 import {getCachedCatalog,setCachedCatalog,getCachedGenres,setCachedGenres,formatCacheAge} from './catalogCache';
@@ -1587,13 +1588,32 @@ function HeroFallback({message,busy,onRetry}:{message:string;busy:boolean;onRetr
  </section>;
 }
 
+/**
+ * The spotlight title: the clear-logo when there is one, else the text title. Both sit in one grid
+ * cell, so swapping is a crossfade in place, never a jump. A slide waits briefly for its logo
+ * (already preloaded most of the time) before falling back to text, so text doesn't flash first.
+ */
+function HeroTitle({ t }: { t: Title }) {
+ const { logo, state, broken } = useTitleLogo(t.id, t.title);
+ return (
+  <div className={`hero-title-stack is-${state}`}>
+   {/* Styled as the hero's h1, but announced as a level-2 heading: the page heading is the one h1. */}
+   <h1 aria-level={2} className="hero-title-text">{t.title}</h1>
+   {logo && (
+    <span className="hero-logo-box" aria-hidden="true">
+     <img src={logo} alt="" onError={broken} />
+    </span>
+   )}
+  </div>
+ );
+}
+
 function Hero({titles}:{titles:Title[]}){
  const [index, setIndex] = useState(0);
  const [isHovered, setIsHovered] = useState(false);
  const [isFocused, setIsFocused] = useState(false);
  const [isManuallyPaused, setIsManuallyPaused] = useState(false);
  const prefersReduced = useReducedMotion();
- const [heroLogo, setHeroLogo] = useState<string | null>(null);
 
  const count = titles.length;
  const safeIndex = count > 0 ? ((index % count) + count) % count : 0;
@@ -1613,15 +1633,15 @@ function Hero({titles}:{titles:Title[]}){
   root.style.setProperty('--pa-b', b);
  }, [pageAmbient]);
 
+ // Fetch every spotlight logo up front (the current one first), so slides change straight to
+ // their logo instead of showing the plain title while it loads.
  useEffect(() => {
-  if (!t?.id) return;
-  const controller = new AbortController();
-  setHeroLogo(null);
-  api<{ logoUrl: string | null; backgroundUrl: string | null }>(`/artwork/${t.id}?title=${encodeURIComponent(t.title)}`, 'GET', undefined, controller.signal)
-   .then(res => { if (res?.logoUrl) setHeroLogo(res.logoUrl); })
-   .catch(() => {});
-  return () => controller.abort();
- }, [t?.id, t?.title]);
+  if (!titles.length) return;
+  void loadTitleLogo(titles[0].id, titles[0].title);
+  const rest = () => titles.slice(1).forEach((x) => void loadTitleLogo(x.id, x.title));
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(rest, { timeout: 1500 }); else window.setTimeout(rest, 400);
+ }, [titles]);
 
  const isPaused = isManuallyPaused || isHovered || isFocused || prefersReduced;
 
@@ -1675,19 +1695,7 @@ function Hero({titles}:{titles:Title[]}){
      {t.releaseDate?.slice(0, 4) || 'TBA'}
      {t.voteAverage && t.voteCount > 0 ? <><i /><span className="hero-rating"><Star size={12} fill="currentColor" /> {t.voteAverage.toFixed(1)}</span></> : null}
     </div>
-    {heroLogo ? (
-     // Clear-logo art in place of the text title, sized like the headline it replaces.
-     <h1 aria-level={2} className="hero-logo-box">
-      <img
-       src={heroLogo}
-       alt={t.title}
-       onError={() => setHeroLogo(null)}
-      />
-     </h1>
-    ) : (
-     // Styled as the hero's h1, but announced as a level-2 heading: the page heading is the one h1.
-     <h1 aria-level={2}>{t.title}</h1>
-    )}
+    <HeroTitle t={t} />
     <p className="hero-tagline">{t.tagline || clipAtWord(t.overview, 170)}</p>
     <div className="hero-actions">
      <button className="button primary" onClick={() => openTitle(t.id)}>

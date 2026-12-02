@@ -18,6 +18,7 @@ import { ReviewSocial } from './ReviewThread';
 import { FavouriteFour, FavouritesEditor, ProfileBanner } from './ProfileFavourites';
 import { CountUp, ProgressRing, RingAvatar, SlidingTabs, nameHue, stagger, useInView, type SlidingTab } from './SocialMotion';
 import { useLiveFollowCounts } from './hooks/useLiveFollowCounts';
+import { FollowListDialog, type FollowTab } from './FollowListDialog';
 import './profile.css';
 
 // Fetched the first time they are opened.
@@ -74,10 +75,7 @@ export function PublicProfileView({
 
   // Follow & block action states
   const [followBusy, setFollowBusy] = useState(false);
-  const [showFollowersModal, setShowFollowersModal] = useState(false);
-  const [followModalList, setFollowModalList] = useState<any[]>([]);
-  const [followModalTitle, setFollowModalTitle] = useState('');
-  const [followModalLoading, setFollowModalLoading] = useState(false);
+  const [followList, setFollowList] = useState<FollowTab | null>(null);
   const [editingFavs, setEditingFavs] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -229,18 +227,8 @@ export function PublicProfileView({
   }
 
   // Open followers / following modal
-  async function openFollowersModal(type: 'followers' | 'following') {
-    setFollowModalTitle(type === 'followers' ? 'Followers' : 'Following');
-    setFollowModalLoading(true);
-    setShowFollowersModal(true);
-    try {
-      const res = await api<{ items: any[] }>(`/users/${encodeURIComponent(username)}/${type}`);
-      setFollowModalList(res.items || []);
-    } catch {
-      setFollowModalList([]);
-    } finally {
-      setFollowModalLoading(false);
-    }
+  function openFollowersModal(type: FollowTab) {
+    setFollowList(type);
   }
 
   // Reveal spoiler explicitly
@@ -741,35 +729,14 @@ export function PublicProfileView({
       </div>
 
       {/* Followers / Following Modal */}
-      {showFollowersModal && (
-        <Modal label={followModalTitle} onClose={() => setShowFollowersModal(false)}>
-          <div className="pp-follow-modal">
-            {followModalLoading ? (
-              <div className="pp-follow-list" aria-busy="true" aria-label="Loading">
-                {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ex-skel pp-follow-skel" />)}
-              </div>
-            ) : followModalList.length === 0 ? (
-              <p className="pp-follow-empty">No users found.</p>
-            ) : (
-              <div className="pp-follow-list">
-                {followModalList.map((u, i) => (
-                  <div key={u.id} className="pp-follow-row ex-in" style={stagger(i, 30)}>
-                    <div className="pp-follow-who">
-                      <RingAvatar name={u.displayName || u.username} src={u.avatarUrl} size={38} />
-                      <div>
-                        <div className="pp-follow-name">{u.displayName || u.username}</div>
-                        <div className="pp-follow-handle">@{u.username}</div>
-                      </div>
-                    </div>
-                    <a href={`/u/${u.username}`} className="button secondary pp-follow-view">
-                      View Profile
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </Modal>
+      {followList && (
+        <FollowListDialog
+          username={profile.username || username}
+          initialTab={followList}
+          viewer={currentUser ? { id: currentUser.id, username: currentUser.username } : null}
+          onClose={() => setFollowList(null)}
+          onChanged={() => void refreshCounts()}
+        />
       )}
 
     </div>

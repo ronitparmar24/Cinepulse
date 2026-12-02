@@ -1,5 +1,6 @@
 "use client";
 import { useLiveFollowCounts } from "./hooks/useLiveFollowCounts";
+import { FollowListDialog, type FollowTab } from "./FollowListDialog";
 import { YourTastePanel } from './YourTastePanel';
 import { openWrapped, wrappedYear } from '@/lib/wrappedClient';
 import { ReminderSettings } from './ReminderSettings';
@@ -1211,7 +1212,8 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
   const total = Math.max(1, library.length);
   const profileUrl = `/u/${user?.username || user?.id || ""}`;
   // Live, like the public profile: a new follower shows up here within seconds.
-  const { counts: followCounts } = useLiveFollowCounts(activeTab === "overview" ? user?.username : null);
+  const { counts: followCounts, refresh: refreshFollowCounts } = useLiveFollowCounts(activeTab === "overview" ? user?.username : null);
+  const [followList, setFollowList] = useState<FollowTab | null>(null);
   const avatar = user?.avatarUrl && user.avatarUrl.startsWith("https://") ? user.avatarUrl : null;
   const since = memberSince(user?.createdAt);
   const checklist = [
@@ -1270,6 +1272,16 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
     (usernameChanged && (usernameLocked || !usernameLoaded || usernameState.kind === "taken" || usernameState.kind === "invalid"));
 
   return (
+    <>
+    {followList && user?.username && (
+      <FollowListDialog
+        username={user.username}
+        initialTab={followList}
+        viewer={{ id: user.id, username: user.username }}
+        onClose={() => setFollowList(null)}
+        onChanged={() => void refreshFollowCounts()}
+      />
+    )}
     <Modal label="Your CinePulse account" onClose={onClose}>
       <div className="profile pf">
         <AccountTabs tabs={TABS} value={activeTab} onChange={(id) => { setActiveTab(id); setError(""); setConfirming(false); }} />
@@ -1308,11 +1320,15 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
                   </span>
                 </div>
                 {user?.username && (
-                  <a className="pf-follow" href={profileUrl} target="_blank" rel="noopener noreferrer" aria-label="Open your public profile">
-                    <span><b>{followCounts ? followCounts.followerCount.toLocaleString() : "–"}</b> {followCounts?.followerCount === 1 ? "follower" : "followers"}</span>
+                  <div className="pf-follow" role="group" aria-label="Followers and following">
+                    <button type="button" onClick={() => setFollowList("followers")}>
+                      <b>{followCounts ? followCounts.followerCount.toLocaleString() : "–"}</b> {followCounts?.followerCount === 1 ? "follower" : "followers"}
+                    </button>
                     <i aria-hidden="true" />
-                    <span><b>{followCounts ? followCounts.followingCount.toLocaleString() : "–"}</b> following</span>
-                  </a>
+                    <button type="button" onClick={() => setFollowList("following")}>
+                      <b>{followCounts ? followCounts.followingCount.toLocaleString() : "–"}</b> following
+                    </button>
+                  </div>
                 )}
                 {user?.bio && <p className="pf-bio">{user.bio}</p>}
               </section>
@@ -1692,5 +1708,6 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
         )}
       </div>
     </Modal>
+    </>
   );
 }

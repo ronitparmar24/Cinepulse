@@ -11,6 +11,7 @@
  *    numbers count up and the rating ring draws itself.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTitleLogo } from './titleLogos';
 import {
   CalendarClock, CheckCircle2, ChevronDown, Clapperboard, Clock, Coins, Film, Quote, Sparkles, Users,
 } from 'lucide-react';
@@ -276,20 +277,20 @@ function RatingRing({ value, votes, reducedMotion }: { value: number; votes: num
 
 export function OverviewHero({
   title,
-  logoUrl,
   backdropLoaded,
   reducedMotion,
   ambient,
   children,
 }: {
   title: Title;
-  logoUrl: string | null | undefined;
   backdropLoaded: boolean;
   reducedMotion: boolean;
   ambient: string | null;
   children?: ReactNode;
 }) {
   const posterRef = useRef<HTMLDivElement>(null);
+  // The words' entrance starts at 0.8 s, so the logo gets that long before the text shows.
+  const { logo, state: logoState, late: logoLate, broken: logoBroken } = useTitleLogo(title.source === 'demo' ? null : title.id, title.title, 800);
   const art = title.backdrop || title.poster;
   const words = useMemo(() => title.title.split(/\s+/).filter(Boolean), [title.title]);
   const year = title.releaseDate?.slice(0, 4);
@@ -355,9 +356,10 @@ export function OverviewHero({
             {title.genres.slice(0, 3).join(' · ')}
           </span>
 
-          {logoUrl ? (
-            <img className="ovx-logo" src={logoUrl} alt={title.title} />
-          ) : (
+          {/* Logo and text title share one grid cell: the logo (usually ready, it starts loading
+              the moment the title opens) fades in; if it's slow, the words animate in and the
+              logo crossfades over them later, in place. */}
+          <div className={`ovx-title-stack is-${logoState}${logoLate ? ' is-late' : ''}`}>
             <h2 className="ovx-title" aria-label={title.title}>
               {words.map((word, i) => (
                 <span className="ovx-word" key={`${word}-${i}`} aria-hidden="true">
@@ -365,7 +367,8 @@ export function OverviewHero({
                 </span>
               ))}
             </h2>
-          )}
+            {logo && <img className="ovx-logo" src={logo} alt="" aria-hidden="true" onError={logoBroken} />}
+          </div>
 
           {title.tagline && <p className="ovx-hero-tagline">{title.tagline}</p>}
 

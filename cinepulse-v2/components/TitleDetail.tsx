@@ -1,5 +1,6 @@
 'use client';
 import { titlePath } from '@/lib/slug';
+import { loadTitleLogo } from './titleLogos';
 import { ReleaseActions } from './ReleaseActions';
 import { MyServicesBadge } from './ServicesPicker';
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
@@ -561,6 +562,8 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
    setTitle(null);
    setError('');
    setBackdropLoaded(false);
+   // The logo starts loading now, alongside the title, so it's usually ready when the hero shows.
+   if (!id.startsWith('demo-')) void loadTitleLogo(id);
    api<{title:Title}>(`/title/${id}`,'GET',undefined,controller.signal)
      .then(d=>{setTitle(d.title);rememberTitle(d.title);})
      .catch(e=>{if(e.name!=='AbortError')setError(e.message||'This title could not be loaded.');});
@@ -568,7 +571,7 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
  },[id,retry]);
 
  const extras = useTitleExtras(id, title?.source === 'tmdb');
- const heroArtwork = { logoUrl: extras?.logo?.url ?? null, backgroundUrl: null as string | null };
+ const heroArtwork = { backgroundUrl: null as string | null };
 
  useEffect(() => {
    const bg = heroArtwork.backgroundUrl || title?.backdrop;
@@ -660,7 +663,6 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
   <Modal label={title?.title||'Title details'} wide onClose={onClose}>{error?<div className="modal-pad"><ErrorBox message={error} retry={()=>{setError('');setRetry(n=>n+1);}}/></div>:!title?<Loading/>:<>
   <OverviewHero
     title={title}
-    logoUrl={heroArtwork.logoUrl}
     backdropLoaded={backdropLoaded}
     reducedMotion={prefersReduced}
     ambient={ambient}

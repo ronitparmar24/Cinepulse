@@ -1024,3 +1024,5 @@ dialog.modal:has(.pf) { width: min(640px, calc(100% - 24px)) !important; overflo
 .pf-follow b { color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pf-follow i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
 .pf-follow:hover { color: #dbe5e0; background: rgba(255, 255, 255, 0.05); }
+.pf-follow button { padding: 0; border: 0; font: inherit; color: inherit; background: none; cursor: pointer; transition: color 0.2s ease; }
+.pf-follow button:hover { color: #fff; }
