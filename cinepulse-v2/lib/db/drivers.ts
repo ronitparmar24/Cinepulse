@@ -84,13 +84,19 @@ const numberTypes = {
   numeric: { to: 1700, from: [1700], serialize: (x: unknown) => String(x), parse: (x: string) => Number(x) },
 };
 
+type AnySql = Sql | postgres.TransactionSql<Record<string, never>>;
+
 /**
  * `limitMs` bounds each query, including time spent waiting for a free pool connection. When it
- * runs out the query is cancelled on the server and the call fails, so one stalled connection
- * fails a request in seconds instead of holding it until the platform's 300 s limit.
+ * runs out the query is cancelled and the call fails, so a stalled connection fails a request in
+ * seconds instead of holding it until the platform's 300 s limit; `onTimeout` lets the pool
+ * replace its connections (a query on a dead socket never frees its slot, even when cancelled).
+ * `source` is the pool (or transaction) to use, read per query so a replaced pool takes effect.
  */
-function pgQueryable(sql: Sql | postgres.TransactionSql<Record<string, never>>, limitMs?: number): Queryable {
+function pgQueryable(source: AnySql | { live: () => AnySql }, limitMs?: number, onTimeout?: (pool: AnySql) => void): Queryable {
+  const current = 'live' in source ? source.live : () => source;
   const q = (text: string, params: unknown[]) => {
+    const sql = current();
     const query = sql.unsafe(toPostgresPlaceholders(text), params.map(bindValue) as never[], { prepare: false });
     if (!limitMs) return query;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -99,6 +105,7 @@ function pgQueryable(sql: Sql | postgres.TransactionSql<Record<string, never>>, 
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           void Promise.resolve(query.cancel()).catch(() => {});
+          onTimeout?.(sql);
           reject(new Error(`Database query timed out after ${limitMs / 1000}s`));
         }, limitMs);
       }),
@@ -117,7 +124,7 @@ function pgQueryable(sql: Sql | postgres.TransactionSql<Record<string, never>>, 
       return { changes: result.count ?? 0 };
     },
     async exec(text) {
-      await sql.unsafe(text);
+      await current().unsafe(text);
     },
   };
 }
@@ -142,19 +149,37 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
 export function postgresDatabase(options: PostgresOptions): Database {
   const schema = options.schema;
   if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error(`DATABASE_SCHEMA "${schema}" is not a valid schema name`);
-  const sql = postgres(options.url, {
+  const makePool = () => postgres(options.url, {
     max: options.max ?? 5,
     prepare: false, // required by transaction-mode poolers (Supabase port 6543)
     idle_timeout: process.env.VERCEL ? 5 : 20, // serverless: hand idle connections back to the pooler quickly
+    // Recycle connections every few minutes on Vercel so a long-lived instance never keeps one the
+    // pooler has quietly dropped.
+    max_lifetime: process.env.VERCEL ? 300 : null,
     connect_timeout: 10,
     onnotice: () => {},
     connection: { search_path: schema },
     types: numberTypes as never,
   }) as unknown as Sql;
+  let sql = makePool();
+
+  // A timed-out query usually means its connection is dead (the pooler dropped it without the
+  // socket noticing). Cancelling doesn't free that slot, and with two slots per instance a couple of
+  // dead ones stall every request on it. So the whole pool is swapped for a fresh one (at most every
+  // 10 s); the old one is closed, which fails whatever is still stuck on it straight away.
+  let lastReset = 0;
+  const resetPool = (pool: AnySql) => {
+    if (pool !== sql || Date.now() - lastReset < 10_000) return;
+    lastReset = Date.now();
+    const old = sql;
+    sql = makePool();
+    console.warn('[CINEPULSE DB] query timed out; replaced the connection pool');
+    void old.end({ timeout: 0 }).catch(() => {});
+  };
 
   // Request queries are bounded; housekeeping (bootstrap) may legitimately run longer.
-  const base = pgQueryable(sql, 20_000);
-  const unbounded = pgQueryable(sql);
+  const base = pgQueryable({ live: () => sql }, 15_000, resetPool);
+  const unbounded = pgQueryable({ live: () => sql });
   let readyPromise: Promise<void> | null = null;
   let database: Database;
   // What bootstrap sees: the same pool, without waiting on `ready()` (it runs inside it).

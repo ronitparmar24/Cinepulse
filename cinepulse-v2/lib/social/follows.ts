@@ -196,12 +196,9 @@ export async function getFollowers(
   const itemsSlice = hasMore ? rows.slice(0, safeLimit) : rows;
 
   // Check viewer's following status for each user
+  const viewerFollows = await viewerFollowSet(viewerId, itemsSlice.map((r) => String(r.id)));
   const items = (await Promise.all(itemsSlice.map(async (r) => {
-    let isFollowing = false;
-    if (viewerId) {
-      const isF = (await d.get(`SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ? AND status = 'accepted'`, viewerId, r.id));
-      isFollowing = Boolean(isF);
-    }
+    const isFollowing = viewerFollows.has(String(r.id));
     return {
       id: r.id,
       username: r.username,
@@ -266,12 +263,9 @@ export async function getFollowing(
   const hasMore = rows.length > safeLimit;
   const itemsSlice = hasMore ? rows.slice(0, safeLimit) : rows;
 
+  const viewerFollows = await viewerFollowSet(viewerId, itemsSlice.map((r) => String(r.id)));
   const items = (await Promise.all(itemsSlice.map(async (r) => {
-    let isFollowing = false;
-    if (viewerId) {
-      const isF = (await d.get(`SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ? AND status = 'accepted'`, viewerId, r.id));
-      isFollowing = Boolean(isF);
-    }
+    const isFollowing = viewerFollows.has(String(r.id));
     return {
       id: r.id,
       username: r.username,
@@ -290,4 +284,16 @@ export async function getFollowing(
   }
 
   return { items, nextCursor, hasMore };
+}
+
+/** Which of `ids` the viewer follows, in one query (instead of one query per listed person). */
+async function viewerFollowSet(viewerId: string | null, ids: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!viewerId || !ids.length) return out;
+  const rows = (await db().all(
+    `SELECT followee_id FROM follows WHERE follower_id = ? AND status = 'accepted' AND followee_id IN (${ids.map(() => '?').join(',')})`,
+    viewerId, ...ids,
+  )) as Array<{ followee_id: string }>;
+  for (const r of rows) out.add(String(r.followee_id));
+  return out;
 }

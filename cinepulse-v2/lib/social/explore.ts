@@ -20,11 +20,12 @@ export async function getTrendingFilms(limit = 20, viewerId: string | null = nul
   const cutoff = SEVEN_DAYS_AGO();
   const want = Math.max(1, Math.min(Number(limit) || 20, 50));
 
-  // Aggregate events per title first, then attach one title snapshot per title. (Joining every
-  // user's library row before grouping multiplied the counts when several people saved a title.)
+  // Aggregate events per title first, then attach one title snapshot per listed title (an indexed
+  // lookup; grouping the whole library table to pick snapshots was a full scan on every request).
   // Over-fetch: titles the current catalog can't open (old demo ids) are dropped below.
   const rows = (await d.all(`
-    SELECT a.title_id, a.event_count, a.avg_rating, a.latest_at, l.title_json
+    SELECT a.title_id, a.event_count, a.avg_rating, a.latest_at,
+      (SELECT lb.title_json FROM library lb WHERE lb.title_id = a.title_id AND lb.title_json IS NOT NULL LIMIT 1) AS title_json
     FROM (
       SELECT
         ae.target_id AS title_id,
@@ -38,12 +39,6 @@ export async function getTrendingFilms(limit = 20, viewerId: string | null = nul
         AND ae.visibility = 'public'
       GROUP BY ae.target_id
     ) a
-    LEFT JOIN (
-      SELECT title_id, MAX(title_json) AS title_json
-      FROM library
-      WHERE title_json IS NOT NULL
-      GROUP BY title_id
-    ) l ON l.title_id = a.title_id
     ORDER BY a.event_count DESC, COALESCE(a.avg_rating, 0) DESC
     LIMIT ?
   `, cutoff, want * 3)) as any[];
@@ -240,12 +235,18 @@ export async function getRisingUsers(limit = 50, viewerId: string | null = null)
   `, cutoff, viewerId ?? '', 2000)) as any[]; // test accounts are filtered out below, so look past them
 
   const people = rows.filter((r) => r.is_ai || Number(r.is_demo) === 1 || !isDummyOrTestEmail(String(r.email || ''))).slice(0, Math.max(1, Math.min(Number(limit) || 50, 100)));
+  // Who the viewer follows, in one query (it used to be one query per person listed).
+  const following = new Set<string>();
+  if (viewerId && people.length) {
+    const ids = people.map((r) => String(r.id));
+    const fr = (await d.all(
+      `SELECT followee_id FROM follows WHERE follower_id = ? AND status = 'accepted' AND followee_id IN (${ids.map(() => '?').join(',')})`,
+      viewerId, ...ids,
+    )) as Array<{ followee_id: string }>;
+    for (const f of fr) following.add(String(f.followee_id));
+  }
   return (await Promise.all(people.map(async (r) => {
-    let isFollowing = false;
-    if (viewerId) {
-      const fw = (await d.get(`SELECT 1 FROM follows WHERE follower_id = ? AND followee_id = ? AND status = 'accepted'`, viewerId, r.id));
-      isFollowing = Boolean(fw);
-    }
+    const isFollowing = following.has(String(r.id));
 
     const cleanUsername = String(r.username);
     const cleanDisplayName = r.display_name || r.name || cleanUsername;
