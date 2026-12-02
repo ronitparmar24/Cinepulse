@@ -586,11 +586,11 @@ body:has(dialog[open]) .header-glass { z-index: 3; }
 
 /* ── Floating layers on phones: one prompt at a time, stacked, never overlapping ── */
 /* The install card waits while the Wrapped banner is showing (it used to cover its text). */
-body:has(.wrapped-teaser) .install-card { display: none; }
+body:has(:is(.wrapped-teaser, .wr2)) .install-card { display: none; }
 @media (max-width: 960px) {
   /* Tab bar → install card → chat orb, 10px apart (the card used to sit on top of the orb).
      InstallPrompt publishes the card's height as --install-card-h. */
-  body:has(.install-card):not(:has(.wrapped-teaser)):not(:has(dialog[open])) .chat-launcher.chat-launcher {
+  body:has(.install-card):not(:has(:is(.wrapped-teaser, .wr2))):not(:has(dialog[open])) .chat-launcher.chat-launcher {
     bottom: calc(96px + var(--install-card-h, 72px) + 10px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }

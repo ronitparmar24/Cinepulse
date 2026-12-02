@@ -30,6 +30,7 @@ import { RecentlyViewedRail } from './RecentlyViewedRail';
 import { BuzzingRail } from './BuzzingRail';
 import { SurpriseMe } from './SurpriseMe';
 import { WrappedTeaser } from './WrappedTeaser';
+import { QuickRail } from './QuickRail';
 import { useCardRemoval } from './motion/removal';
 import { ShelfScroller } from './ShelfScroller';
 import { ReleaseCalendar } from './ReleaseCalendar';
@@ -1705,6 +1706,15 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
   setShowTastePulse(prev => !prev);
  };
 
+ /** Shelves open one at a time: opening one closes the others; tapping the open one closes it. */
+ const openShelf = (key: 'trailers' | 'anticipated' | 'leaving' | 'taste') => {
+  const isOpen = key === 'trailers' ? showTrailers : key === 'anticipated' ? showAnticipated : key === 'leaving' ? showLeavingSoon : showTastePulse;
+  setShowTrailers(!isOpen && key === 'trailers');
+  setShowAnticipated(!isOpen && key === 'anticipated');
+  setShowLeavingSoon(!isOpen && key === 'leaving');
+  setShowTastePulse(!isOpen && key === 'taste');
+ };
+
  const handleCloseTastePulse = () => {
   setShowTastePulse(false);
  };
@@ -1960,139 +1970,17 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
 
   {spotlight && <WrappedTeaser />}
 
-  {/* Phase 7: Quick-Action Bar */}
+  {/* Shortcut row: shelves open one at a time under it; actions switch the view or open a dialog. */}
   {!calendar && !searchActive && (
-    <div className="discovery-quick-actions-bar">
-      {/* 1. Trending Trailers Capsule */}
-      <button
-        type="button"
-        className={`qa-pill qa-trailers ${showTrailers ? 'active qa-active-mint' : ''}`}
-        onClick={handleToggleTrailers}
-        aria-label={showTrailers ? 'Hide Trending Trailers & Teasers' : 'Reveal Trending Trailers & 48h Velocity Radar'}
-        aria-expanded={showTrailers}
-      >
-        <Clapperboard size={14} className={showTrailers ? 'mint' : 'sky'} />
-        <span>Trending Trailers</span>
-        <span className="qa-badge-count mono">
-          {showTrailers ? 'Active' : trailersCount !== null ? `${trailersCount} Hot` : 'Live'}
-        </span>
-        <ChevronDown
-          size={12}
-          style={{
-            transform: showTrailers ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-            opacity: 0.85,
-          }}
-        />
-      </button>
-
-      {/* 2. Most Anticipated Films Capsule */}
-      <button
-        type="button"
-        className={`qa-pill qa-anticipated ${showAnticipated ? 'active qa-active-mint' : ''}`}
-        onClick={handleToggleAnticipated}
-        aria-label={showAnticipated ? 'Hide Most Anticipated Films' : 'Reveal Most Anticipated Films Radar'}
-        aria-expanded={showAnticipated}
-      >
-        <Sparkles size={14} className={showAnticipated ? 'mint' : 'sky'} />
-        <span>Most Anticipated</span>
-        <span className="qa-badge-count mono">
-          {showAnticipated ? 'Active' : anticipatedCount !== null ? `${anticipatedCount} Radar` : 'Live'}
-        </span>
-        <ChevronDown
-          size={12}
-          style={{
-            transform: showAnticipated ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-            opacity: 0.85,
-          }}
-        />
-      </button>
-
-      {/* 3. OTT Streaming Radar / Leaving Soon Capsule */}
-      <button
-        type="button"
-        className={`qa-pill qa-leaving ${showLeavingSoon ? 'active qa-active-amber' : ''}`}
-        onClick={handleToggleLeavingSoon}
-        aria-label={showLeavingSoon ? 'Hide OTT Streaming Radar' : 'Reveal Live OTT Streaming Radar'}
-        aria-expanded={showLeavingSoon}
-      >
-        <Clock size={14} style={{ color: showLeavingSoon ? '#fbbf24' : '#f59e0b' }} />
-        <span>
-          {streamingSummary && streamingSummary.expiringCount > 0 && streamingSummary.dropsCount === 0
-            ? 'Leaving Soon'
-            : 'Streaming Radar'}
-        </span>
-        <span className="qa-badge-count mono">
-          {showLeavingSoon
-            ? 'Active'
-            : streamingSummary
-            ? streamingSummary.expiringCount > 0 && streamingSummary.dropsCount === 0
-              ? `${streamingSummary.expiringCount} Expiring`
-              : `${streamingSummary.total} Live`
-            : 'Live'}
-        </span>
-        <ChevronDown
-          size={12}
-          style={{
-            transform: showLeavingSoon ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-            opacity: 0.85,
-          }}
-        />
-      </button>
-
-      {/* 4. Taste Pulse Personalized Capsule */}
-      <button
-        type="button"
-        className={`qa-pill qa-taste-pulse ${showTastePulse ? 'active qa-active-mint' : ''}`}
-        onClick={handleToggleTastePulse}
-        aria-label={showTastePulse ? 'Hide Your Taste Pulse Recommendations' : 'Reveal Your Taste Pulse Personalized Recommendations'}
-        aria-expanded={showTastePulse}
-      >
-        <Dna size={14} className={showTastePulse ? 'mint' : 'sky'} />
-        <span>Taste Pulse</span>
-        <span className="qa-badge-count mono">
-          {showTastePulse ? 'Active' : personalRecs.length > 0 ? `${personalRecs.length} Picks` : 'For You'}
-        </span>
-        <ChevronDown
-          size={12}
-          style={{
-            transform: showTastePulse ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-            opacity: 0.85,
-          }}
-        />
-      </button>
-
-      <button
-        type="button"
-        className={`qa-pill ${collection === 'now-playing' ? 'active' : ''}`}
-        aria-pressed={collection === 'now-playing'}
-        onClick={handleToggleNowPlaying}
-      >
-        <Popcorn size={14} className="mint" />
-        <span>{collection === 'now-playing' ? 'Exit Theaters' : 'Now In Theaters'}</span>
-      </button>
-
-      <button
-        type="button"
-        className="qa-pill"
-        onClick={() => setShowTheatersModal(true)}
-      >
-        <MapPin size={14} className="mint" />
-        <span>Nearby Cinemas</span>
-      </button>
-
-      <button
-        type="button"
-        className="qa-pill"
-        onClick={() => window.dispatchEvent(new CustomEvent('cinepulse:navigate', { detail: { view: 'predictions' } }))}
-      >
-        <Activity size={14} className="mint" />
-        <span>The Opening Call</span>
-      </button>
-    </div>
+    <QuickRail
+      active={showTrailers ? 'trailers' : showAnticipated ? 'anticipated' : showLeavingSoon ? 'leaving' : showTastePulse ? 'taste' : null}
+      onToggle={openShelf}
+      counts={{ trailers: trailersCount, anticipated: anticipatedCount, streaming: streamingSummary, taste: personalRecs.length }}
+      nowPlaying={collection === 'now-playing'}
+      onToggleNowPlaying={handleToggleNowPlaying}
+      onNearby={() => setShowTheatersModal(true)}
+      onOpeningCall={() => window.dispatchEvent(new CustomEvent('cinepulse:navigate', { detail: { view: 'predictions' } }))}
+    />
   )}
 
   {/* Signal 1: Your Pulse — Personalized Recommendations Strip (default hidden, toggled via capsule) */}
