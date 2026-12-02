@@ -82,9 +82,10 @@ export async function getNotifications(
     SELECT
       n.id, n.user_id, n.actor_id, n.type, n.target_type, n.target_id, n.read_at, n.created_at,
       u.username, u.display_name, u.name, u.avatar_url, COALESCE(rr.title_json, sa.title_json) AS reminder_title_json,
-      sa.provider_name AS streaming_provider
+      sa.provider_name AS streaming_provider, rv.title_id AS review_title_id, rv.title_name AS review_title_name
     FROM notifications n
     JOIN users u ON u.id = n.actor_id
+    LEFT JOIN reviews rv ON n.target_type = 'review' AND rv.id = n.target_id
     LEFT JOIN release_reminders rr ON n.type = 'release_day' AND rr.user_id = n.user_id AND rr.title_id = n.target_id
     LEFT JOIN streaming_alerts sa ON n.type = 'now_streaming' AND sa.user_id = n.user_id AND (sa.title_id || '|' || sa.provider_id) = n.target_id
     WHERE n.user_id = ?
@@ -113,6 +114,7 @@ export async function getNotifications(
     createdAt: r.created_at,
     ...(r.reminder_title_json ? { title: reminderTitle(r.reminder_title_json, streamingTitleId(r.type, r.target_id)) } : {}),
     ...(r.streaming_provider ? { provider: String(r.streaming_provider) } : {}),
+    ...(r.review_title_id ? { targetTitleId: String(r.review_title_id), targetTitle: r.review_title_name ? String(r.review_title_name) : null } : {}),
   }));
 
   let nextCursor: string | null = null;

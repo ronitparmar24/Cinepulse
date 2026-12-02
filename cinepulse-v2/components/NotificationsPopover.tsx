@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
-import { Trophy, Bell, BellRing, Check, Heart, MessageCircle, PlayCircle, UserPlus, UserCheck, CheckCircle2, X } from 'lucide-react';
+import { Trophy, Bell, BellRing, Heart, MessageCircle, PlayCircle, UserPlus, Star, ListChecks, ChevronRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import type { NotificationRecord } from '@/lib/types';
 import { api } from './client';
 import { useApp } from './Context';
@@ -15,18 +16,24 @@ export function NotificationsBell({
   const [open, setOpen] = useState(false);
   // The pop-up plays a short shrink-back-into-the-bell before it unmounts.
   const [closing, setClosing] = useState(false);
-  // "Mark all read" fades every row to its read state one after another.
-  const [marking, setMarking] = useState<Set<number> | null>(null);
+  // Ids that were unread when the pop-up opened. Opening marks everything seen (like Instagram),
+  // but these stay highlighted under "New" until the pop-up closes.
+  const [fresh, setFresh] = useState<Set<number>>(new Set());
   // Bumped whenever the unread count goes up, so the badge pulses once for new arrivals.
   const [badgePulse, setBadgePulse] = useState(0);
   const lastCount = useRef(0);
   const closeTimer = useRef<number | undefined>(undefined);
-  const markTimer = useRef<number | undefined>(undefined);
+  const loadedAt = useRef(0);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Older notifications, a page at a time ("Show earlier").
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const { openTitle } = useApp();
+  const router = useRouter();
 
   const setUnreadCount = useCallback((next: number | ((prev: number) => number)) => {
     setUnreadCountState((prev) => {
@@ -49,7 +56,6 @@ export function NotificationsBell({
 
   useEffect(() => () => {
     window.clearTimeout(closeTimer.current);
-    window.clearTimeout(markTimer.current);
   }, []);
 
   const close = useCallback((returnFocus = false) => {
@@ -57,6 +63,7 @@ export function NotificationsBell({
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       setOpen(false);
+      setFresh(new Set());
       return;
     }
     setClosing(true);
@@ -64,6 +71,7 @@ export function NotificationsBell({
     closeTimer.current = window.setTimeout(() => {
       setOpen(false);
       setClosing(false);
+      setFresh(new Set());
     }, 170);
   }, []);
 
@@ -129,19 +137,56 @@ export function NotificationsBell({
     }
   }, [open, closing, close]);
 
-  // Load notification history
-  const loadNotifications = useCallback(async () => {
-    if (!currentUser) return;
-    setLoading(true);
+  // Load notification history. A list already on hand shows at once and refreshes quietly.
+  const loadNotifications = useCallback(async (): Promise<NotificationRecord[] | null> => {
+    if (!currentUser) return null;
+    if (!loadedAt.current) setLoading(true);
+    setLoadFailed(false);
     try {
-      const res = await api<{ items: NotificationRecord[] }>('/notifications');
-      setNotifications(res.items || []);
+      const res = await api<{ items: NotificationRecord[]; nextCursor?: string | null }>('/notifications?limit=30');
+      const items = res.items || [];
+      loadedAt.current = Date.now();
+      setNotifications(items);
+      setNextCursor(res.nextCursor ?? null);
+      return items;
     } catch {
-      setNotifications([]);
+      setLoadFailed(true);
+      return null;
     } finally {
       setLoading(false);
     }
   }, [currentUser]);
+
+  const loadEarlier = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await api<{ items: NotificationRecord[]; nextCursor?: string | null }>(`/notifications?limit=30&cursor=${encodeURIComponent(nextCursor)}`);
+      setNotifications((prev) => {
+        const ids = new Set(prev.map((n) => n.id));
+        return [...prev, ...(res.items || []).filter((n) => !ids.has(n.id))];
+      });
+      setNextCursor(res.nextCursor ?? null);
+    } catch {} finally {
+      setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore]);
+
+  // Hovering or focusing the bell fetches ahead, so the pop-up opens already filled.
+  const prefetch = useCallback(() => {
+    if (Date.now() - loadedAt.current > 20_000 || lastCount.current > 0) void loadNotifications();
+  }, [loadNotifications]);
+
+  // Opening the pop-up counts as seeing everything in it.
+  const markSeen = useCallback(async (items: NotificationRecord[]) => {
+    const unread = items.filter((n) => !n.readAt).map((n) => n.id);
+    if (!unread.length) return;
+    setFresh((prev) => new Set([...prev, ...unread]));
+    setUnreadCount(0);
+    const now = new Date().toISOString();
+    setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
+    try { await api('/notifications/read', 'POST'); } catch {}
+  }, [setUnreadCount]);
 
   function handleToggleOpen() {
     if (closing) {
@@ -150,30 +195,19 @@ export function NotificationsBell({
       setClosing(false);
     } else if (!open) {
       setOpen(true);
-      void loadNotifications();
+      // Mark what's already on screen right away, then whatever the refresh brings.
+      void markSeen(notifications);
+      void loadNotifications().then((items) => { if (items) void markSeen(items); });
     } else {
       close();
     }
   }
 
-  async function handleMarkAllRead() {
-    try {
-      await api('/notifications/read', 'POST');
-      setUnreadCount(0);
-      setMarking(new Set(notifications.filter((n) => !n.readAt).map((n) => n.id)));
-      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
-      window.clearTimeout(markTimer.current);
-      markTimer.current = window.setTimeout(() => setMarking(null), 1100);
-    } catch {}
-  }
-
   async function handleAcceptFollow(followerId: string, notificationId: number) {
     try {
       await api(`/follows/requests/${followerId}/accept`, 'POST');
-      // Mark notification read
       await api('/notifications/read', 'POST', { ids: [notificationId] });
-      setNotifications((prev) => prev.map((n) => n.id === notificationId ? { ...n, readAt: new Date().toISOString(), type: 'followed_you' as any } : n));
-      setUnreadCount((c) => Math.max(0, c - 1));
+      setNotifications((prev) => prev.map((n) => n.id === notificationId ? { ...n, readAt: new Date().toISOString(), type: 'followed_you' } : n));
     } catch {}
   }
 
@@ -182,11 +216,96 @@ export function NotificationsBell({
       await api(`/follows/requests/${followerId}/decline`, 'POST');
       await api('/notifications/read', 'POST', { ids: [notificationId] });
       setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
-      setUnreadCount((c) => Math.max(0, c - 1));
     } catch {}
   }
 
+  /** Where a tap on a notification goes: the title it's about, else the person who did it. */
+  function destination(n: NotificationRecord): (() => void) | null {
+    const alertTitleId = n.title?.id || (n.type === 'release_day' ? n.targetId : n.type === 'now_streaming' ? String(n.targetId || '').split('|')[0] : null);
+    if ((n.type === 'release_day' || n.type === 'now_streaming') && alertTitleId) return () => openTitle(alertTitleId);
+    if (n.targetTitleId && ['liked_review', 'commented', 'replied', 'friend_review', 'mention'].includes(n.type)) {
+      const id = n.targetTitleId;
+      return () => openTitle(id, 'reviews');
+    }
+    const username = n.actor?.username || n.actorUsername;
+    if (username && n.type !== 'milestone' && n.type !== 'taste_recommendation') return () => router.push(`/u/${encodeURIComponent(username)}`);
+    return null;
+  }
+
   if (!currentUser) return null;
+
+  const newOnes = notifications.filter((n) => fresh.has(n.id));
+  const earlier = notifications.filter((n) => !fresh.has(n.id));
+
+  const renderRow = (n: NotificationRecord, index: number) => {
+    const actorName = n.actor?.displayName || n.actor?.username || n.actorDisplayName || 'Someone';
+    const isNew = fresh.has(n.id);
+    const go = destination(n);
+    const isTitleAlert = n.type === 'release_day' || n.type === 'now_streaming';
+    const of = (word: string) => (n.targetTitle ? <> {word} <em>{n.targetTitle}</em></> : null);
+    let text: React.ReactNode;
+    switch (n.type) {
+      case 'milestone': text = <b>{milestoneText(n.targetId)}</b>; break;
+      case 'release_day': text = <><b>{n.title?.title || 'A title you’re waiting for'}</b> is out today.</>; break;
+      case 'now_streaming': text = <><b>{n.title?.title || 'A title on your watchlist'}</b> is now on {n.provider || 'one of your services'}.</>; break;
+      case 'taste_recommendation': text = <><b>Taste match:</b> a film that fits your taste is in cinemas now.</>; break;
+      case 'follow_request': text = <><b>{actorName}</b> asked to follow you.</>; break;
+      case 'followed_you': text = <><b>{actorName}</b> started following you.</>; break;
+      case 'liked_review': text = <><b>{actorName}</b> liked your review{of('of')}.</>; break;
+      case 'liked_list': text = <><b>{actorName}</b> liked your list.</>; break;
+      case 'commented': text = <><b>{actorName}</b> commented on your review{of('of')}.</>; break;
+      case 'replied': text = <><b>{actorName}</b> replied to your comment{of('on')}.</>; break;
+      case 'friend_review': text = <><b>{actorName}</b> reviewed {n.targetTitle ? <em>{n.targetTitle}</em> : 'a film'}.</>; break;
+      case 'mention': text = <><b>{actorName}</b> mentioned you.</>; break;
+      default: text = <><b>{actorName}</b> sent you a notification.</>;
+    }
+    const tone = n.type === 'liked_review' || n.type === 'liked_list' ? 'like'
+      : n.type === 'commented' || n.type === 'replied' || n.type === 'mention' ? 'comment'
+      : n.type === 'friend_review' ? 'review' : 'follow';
+    const Badge = tone === 'like' ? Heart : tone === 'comment' ? MessageCircle : tone === 'review' ? Star : UserPlus;
+    let avatar: React.ReactNode;
+    if (isTitleAlert) {
+      avatar = n.title?.poster
+        ? <img className="nt-poster" src={n.title.poster.replace('/w500/', '/w185/')} alt="" width={36} height={54} />
+        : <span className="nt-icon">{n.type === 'release_day' ? <BellRing size={16} /> : <PlayCircle size={16} />}</span>;
+    } else if (n.type === 'milestone' || n.type === 'taste_recommendation') {
+      avatar = <span className="nt-icon">{n.type === 'milestone' ? <Trophy size={16} /> : <ListChecks size={16} />}</span>;
+    } else {
+      avatar = (
+        <span className="nt-avatar">
+          {n.actor?.avatarUrl ? <img src={n.actor.avatarUrl} alt="" width={40} height={40} loading="lazy" /> : <span>{actorName.trim().charAt(0).toUpperCase() || '?'}</span>}
+          <i className={`nt-badge is-${tone}`}><Badge size={10} fill={tone === 'like' ? 'currentColor' : 'none'} /></i>
+        </span>
+      );
+    }
+    const body = (
+      <>
+        {avatar}
+        <span className="nt-text">
+          {text} <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString()}>{timeAgo(n.createdAt)}</time>
+        </span>
+        {go && <ChevronRight size={15} className="nt-go" aria-hidden="true" />}
+      </>
+    );
+    return (
+      <li key={n.id} className={`notif-item nt-row${isNew ? ' is-unread' : ''}`} style={{ '--i': Math.min(index, 10) } as React.CSSProperties}>
+        {isNew && <span className="notif-unread-dot" aria-hidden="true" />}
+        {go ? (
+          <button type="button" className="nt-main" onClick={() => { close(); go(); }}>
+            {isNew && <span className="sr-only">New: </span>}{body}
+          </button>
+        ) : (
+          <div className="nt-main">{body}</div>
+        )}
+        {n.type === 'follow_request' && (
+          <div className="nt-actions">
+            <button type="button" className="button primary" onClick={() => handleAcceptFollow(n.actorId, n.id)}>Confirm</button>
+            <button type="button" className="button secondary" onClick={() => handleDeclineFollow(n.actorId, n.id)}>Delete</button>
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div style={{ position: 'relative' }} ref={popoverRef}>
@@ -194,6 +313,8 @@ export function NotificationsBell({
         ref={bellRef}
         className={`icon notif-bell${open && !closing ? ' is-open' : ''}`}
         onClick={handleToggleOpen}
+        onPointerEnter={prefetch}
+        onFocus={prefetch}
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-haspopup="dialog"
         aria-expanded={open && !closing}
@@ -202,28 +323,12 @@ export function NotificationsBell({
       >
         <Bell size={19} />
         {unreadCount > 0 && (
-          <span key={badgePulse} className="notif-badge" aria-hidden="true" style={{
-            position: 'absolute',
-            top: '-3px',
-            right: '-3px',
-            background: '#10b981',
-            color: '#0b0e12',
-            fontSize: '12px',
-            fontWeight: 800,
-            width: '18px',
-            height: '18px',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 0 10px rgba(16, 185, 129, 0.6)',
-          }}>
+          <span key={badgePulse} className="notif-badge" aria-hidden="true">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Popover Dropdown */}
       {open && (
         <div
           id="notifications-popover"
@@ -231,172 +336,77 @@ export function NotificationsBell({
           aria-label="Notifications"
           className={`glass notif-pop${closing ? ' is-closing' : ''}`}
           style={{
-          position: 'absolute',
-          top: '46px',
-          right: `${place?.right ?? 0}px`,
-          width: `${place?.width ?? 360}px`,
-          maxWidth: 'calc(100vw - 24px)',
-          // Still grows out of the bell when it is shifted off the bell's edge.
-          transformOrigin: `calc(100% - ${19 - (place?.right ?? 0)}px) -12px`,
-          maxHeight: 'min(480px, calc(100dvh - 140px))',
-          borderRadius: '16px',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          background: 'rgba(15, 21, 30, 0.96)',
-          backdropFilter: 'blur(20px)',
-          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
-          zIndex: 1000,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}>
-          {/* Header */}
-          <div style={{
-            padding: '14px 18px',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}>
-            <strong style={{ fontSize: '15px' }}>Notifications</strong>
-            {unreadCount > 0 && (
-              <button
-                className="text-link"
-                style={{ fontSize: '12px', color: '#b3f3d5' }}
-                onClick={handleMarkAllRead}
-              >
-                Mark all read
-              </button>
-            )}
+            position: 'absolute',
+            top: '46px',
+            right: `${place?.right ?? 0}px`,
+            width: `${place?.width ?? 360}px`,
+            maxWidth: 'calc(100vw - 24px)',
+            // Still grows out of the bell when it is shifted off the bell's edge.
+            transformOrigin: `calc(100% - ${19 - (place?.right ?? 0)}px) -12px`,
+            maxHeight: 'min(520px, calc(100dvh - 140px))',
+          }}
+        >
+          <div className="nt-head">
+            <strong>Notifications</strong>
+            {newOnes.length > 0 && <span className="nt-count">{newOnes.length} new</span>}
           </div>
 
-          {/* List */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '8px' }}>
-            {loading ? (
-              <p style={{ textAlign: 'center', color: '#94a3b8', padding: '30px 0', fontSize: '13px' }}>
-                Checking notifications…
-              </p>
-            ) : notifications.length === 0 ? (
-              <p style={{ textAlign: 'center', color: '#94a3b8', padding: '30px 0', fontSize: '13px' }}>
-                You're all caught up! No notifications yet.
-              </p>
-            ) : (
-              <div className={`notif-list${marking ? ' is-marking' : ''}`} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {notifications.map((n, index) => {
-                  const actorName = n.actor?.displayName || n.actor?.username || n.actorDisplayName || 'Someone';
-                  const isUnread = !n.readAt;
-
-                  return (
-                    <div
-                      key={n.id}
-                      className={`notif-item${isUnread ? ' is-unread' : ''}`}
-                      style={{
-                        '--i': Math.min(index, 10),
-                        position: 'relative',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '6px',
-                      } as React.CSSProperties}
-                    >
-                      {(isUnread || marking?.has(n.id)) && <span className={`notif-unread-dot${isUnread ? '' : ' is-leaving'}`} aria-hidden="true" />}
-                      {isUnread && <span className="sr-only">Unread: </span>}
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                        {/* Icon based on type */}
-                        <div style={{
-                          width: '28px',
-                          height: '28px',
-                          borderRadius: '50%',
-                          background: n.type === 'liked_review' ? 'rgba(239, 68, 68, 0.2)' : n.type === 'commented' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          color: n.type === 'liked_review' ? '#f87171' : n.type === 'commented' ? '#38bdf8' : '#34d399',
-                        }}>
-                          {n.type === 'liked_review' ? <Heart size={14} fill="#f87171" /> : n.type === 'commented' ? <MessageCircle size={14} /> : n.type === 'release_day' ? <BellRing size={14} /> : n.type === 'now_streaming' ? <PlayCircle size={14} /> : n.type === 'milestone' ? <Trophy size={14} /> : <UserPlus size={14} />}
-                        </div>
-
-                        <div style={{ flex: 1, fontSize: '13px', lineHeight: 1.4 }}>
-                          {n.type === 'milestone' ? (
-                            <div><strong style={{ color: '#fff' }}>{milestoneText(n.targetId)}</strong></div>
-                          ) : n.type === 'release_day' ? (
-                            <button
-                              type="button"
-                              className="notif-release"
-                              onClick={() => { setOpen(false); if (n.title?.id || n.targetId) openTitle(n.title?.id || String(n.targetId)); }}
-                            >
-                              {n.title?.poster && <img src={n.title.poster} alt="" width={34} height={51} />}
-                              <span><strong style={{ color: '#fff' }}>{n.title?.title || 'A title you’re waiting for'}</strong> is out today. <span style={{ color: '#b3f3d5' }}>Open it →</span></span>
-                            </button>
-                          ) : n.type === 'now_streaming' ? (
-                            <button
-                              type="button"
-                              className="notif-release"
-                              onClick={() => { setOpen(false); const id = n.title?.id || String(n.targetId || '').split('|')[0]; if (id) openTitle(id); }}
-                            >
-                              {n.title?.poster && <img src={n.title.poster} alt="" width={34} height={51} />}
-                              <span><strong style={{ color: '#fff' }}>{n.title?.title || 'A title on your watchlist'}</strong> is now on {n.provider || 'one of your services'}. <span style={{ color: '#b3f3d5' }}>Open it →</span></span>
-                            </button>
-                          ) : n.type === 'taste_recommendation' ? (
-                            <div>
-                              <strong style={{ color: 'var(--neon-mint)' }}>Taste Match:</strong> A film matching your taste is now in theaters!
-                            </div>
-                          ) : n.type === 'follow_request' ? (
-                            <div>
-                              <strong style={{ color: '#fff' }}>{actorName}</strong> requested to follow your private profile.
-                            </div>
-                          ) : n.type === 'followed_you' ? (
-                            <div>
-                              <strong style={{ color: '#fff' }}>{actorName}</strong> started following you.
-                            </div>
-                          ) : n.type === 'liked_review' ? (
-                            <div>
-                              <strong style={{ color: '#fff' }}>{actorName}</strong> liked your review.
-                            </div>
-                          ) : n.type === 'commented' ? (
-                            <div>
-                              <strong style={{ color: '#fff' }}>{actorName}</strong> commented on your post.
-                            </div>
-                          ) : (
-                            <div>
-                              Notification from <strong style={{ color: '#fff' }}>{actorName}</strong>.
-                            </div>
-                          )}
-
-                          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                            {new Date(n.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })} at {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Follow Request inline actions */}
-                      {n.type === 'follow_request' && (
-                        <div style={{ display: 'flex', gap: '8px', marginLeft: '38px', marginTop: '4px' }}>
-                          <button
-                            className="button primary"
-                            style={{ fontSize: '12px', padding: '4px 10px', height: 'auto' }}
-                            onClick={() => handleAcceptFollow(n.actorId, n.id)}
-                          >
-                            Accept
-                          </button>
-                          <button
-                            className="button secondary"
-                            style={{ fontSize: '12px', padding: '4px 10px', height: 'auto' }}
-                            onClick={() => handleDeclineFollow(n.actorId, n.id)}
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+          <div className="nt-scroll">
+            {loading && !notifications.length ? (
+              <ul className="nt-skel" aria-busy="true" aria-label="Loading notifications">
+                {[0, 1, 2, 3].map((i) => <li key={i} style={{ '--i': i } as React.CSSProperties}><span /><span /></li>)}
+              </ul>
+            ) : loadFailed && !notifications.length ? (
+              <div className="nt-empty">
+                <Bell size={22} aria-hidden="true" />
+                <b>Couldn’t load notifications</b>
+                <button type="button" className="button secondary nt-retry" onClick={() => void loadNotifications().then((items) => { if (items) void markSeen(items); })}>Try again</button>
               </div>
+            ) : notifications.length === 0 ? (
+              <div className="nt-empty">
+                <Bell size={22} aria-hidden="true" />
+                <b>You’re all caught up</b>
+                <small>Follows, likes and comments will show up here.</small>
+              </div>
+            ) : (
+              <>
+                {newOnes.length > 0 && (
+                  <section>
+                    <h3 className="nt-section">New</h3>
+                    <ul className="notif-list nt-list">{newOnes.map((n, i) => renderRow(n, i))}</ul>
+                  </section>
+                )}
+                {earlier.length > 0 && (
+                  <section>
+                    {newOnes.length > 0 && <h3 className="nt-section">Earlier</h3>}
+                    <ul className="notif-list nt-list">{earlier.map((n, i) => renderRow(n, newOnes.length + i))}</ul>
+                  </section>
+                )}
+                {nextCursor && (
+                  <button type="button" className="nt-more" onClick={() => void loadEarlier()} disabled={loadingMore}>
+                    {loadingMore ? 'Loading…' : 'Show earlier'}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
       )}
     </div>
   );
+}
+
+/** "now", "5m", "3h", "2d", "4w", then a date, the way Instagram shows it. */
+function timeAgo(iso: string): string {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return '';
+  const m = Math.floor(ms / 60_000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d`;
+  if (d < 35) return `${Math.floor(d / 7)}w`;
+  return new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
 }

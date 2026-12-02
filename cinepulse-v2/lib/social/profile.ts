@@ -827,6 +827,30 @@ export async function computeTopGenres(userId: string, limit = 3): Promise<strin
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([g]) => g);
 }
 
+/**
+ * Just the follower / following numbers, for pages that keep them live (polled every few seconds),
+ * so they don't rebuild the whole profile each time. Counts only real, accepted follows.
+ */
+export async function getFollowCounts(
+  targetUsername: string,
+  viewerId: string | null,
+): Promise<{ followerCount: number; followingCount: number } | null> {
+  const user = await getUserByUsername(targetUsername);
+  if (!user) return null;
+  const d = db();
+  if (viewerId && viewerId !== user.id) {
+    const blocked = await d.get('SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?', user.id, viewerId);
+    if (blocked) return null;
+  }
+  const row = (await d.get(
+    `SELECT
+       (SELECT COUNT(*) FROM follows WHERE followee_id = ? AND status = 'accepted') AS followers,
+       (SELECT COUNT(*) FROM follows WHERE follower_id = ? AND status = 'accepted') AS following`,
+    user.id, user.id,
+  )) as { followers: number | string; following: number | string } | undefined;
+  return { followerCount: Number(row?.followers || 0), followingCount: Number(row?.following || 0) };
+}
+
 export async function getPublicProfile(
   targetUsername: string,
   viewerId: string | null

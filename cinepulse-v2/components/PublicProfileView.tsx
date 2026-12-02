@@ -17,6 +17,7 @@ import { DEMO_PROFILE_BANNER } from '@/lib/demoLabel';
 import { ReviewSocial } from './ReviewThread';
 import { FavouriteFour, FavouritesEditor, ProfileBanner } from './ProfileFavourites';
 import { CountUp, ProgressRing, RingAvatar, SlidingTabs, nameHue, stagger, useInView, type SlidingTab } from './SocialMotion';
+import { useLiveFollowCounts } from './hooks/useLiveFollowCounts';
 import './profile.css';
 
 // Fetched the first time they are opened.
@@ -139,6 +140,20 @@ export function PublicProfileView({
     return () => { alive = false; };
   }, [tab, profile, username, loadedTabs]);
 
+  // Follower / following numbers stay live (Instagram-style): someone follows, the count ticks up
+  // within seconds without a reload. Only real, accepted follows are counted.
+  const liveFor = profile && !profile.isBlocked && !profile.isViewerBlocked ? (profile.username || username) : null;
+  const { counts: liveCounts, refresh: refreshCounts } = useLiveFollowCounts(liveFor);
+  const [followBump, setFollowBump] = useState(0);
+  useEffect(() => {
+    if (!liveCounts) return;
+    setProfile((prev) => {
+      if (!prev || (prev.followerCount === liveCounts.followerCount && prev.followingCount === liveCounts.followingCount)) return prev;
+      if (prev.followerCount !== liveCounts.followerCount) setFollowBump((k) => k + 1);
+      return { ...prev, followerCount: liveCounts.followerCount, followingCount: liveCounts.followingCount };
+    });
+  }, [liveCounts]);
+
   const version = useMemo(() => (profile ? cardVersion(profile) : '1'), [profile]);
 
   // Follow / Unfollow
@@ -170,6 +185,7 @@ export function PublicProfileView({
         } : null);
         showToast(isAccepted ? `You are now following @${username}!` : `Follow request sent to @${username}.`);
       }
+      void refreshCounts();
     } catch (e: any) {
       showToast(e.message || 'Follow action failed');
     } finally {
@@ -390,6 +406,7 @@ export function PublicProfileView({
         {/* Stat chips with count-up */}
         <div className="pp2-chips">
           <button type="button" className="pp2-chip sx-in" style={stagger(0, 60)} onClick={() => openFollowersModal('followers')}>
+            {followBump > 0 && <i key={followBump} className="pp2-chip-bump" aria-hidden="true" />}
             <b><CountUp value={profile.followerCount || 0} /></b>
             <small>Followers</small>
           </button>

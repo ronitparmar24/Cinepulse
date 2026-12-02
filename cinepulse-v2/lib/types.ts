@@ -368,6 +368,8 @@ export interface NotificationRecord {
   targetType?: string | null;
   targetId?: string | null;
   targetTitle?: string | null;
+  /** For review likes / comments / friend reviews: the reviewed title, so the row can open it. */
+  targetTitleId?: string | null;
   /** For release-day and now-streaming alerts: the title concerned. */
   title?: { id: string; title: string; poster: string | null };
   /** For now-streaming alerts: the member's service the title landed on, e.g. "Netflix". */

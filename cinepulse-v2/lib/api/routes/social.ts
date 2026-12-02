@@ -45,6 +45,7 @@ import {
   getPinnedLists,
   getPredictionSummarySetting,
   getUsernameStatus,
+  getFollowCounts,
   getPublicProfile,
   getYearInReview,
   pinList,
@@ -88,6 +89,11 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
       const res = await getPublicProfile(username, viewerId);
       if (res.error && res.status) return json({ error: res.error }, res.status);
       return json(res.profile);
+    }
+    if (parts[2] === 'counts') {
+      const counts = await getFollowCounts(username, viewerId);
+      if (!counts) return json({ error: 'User not found' }, 404);
+      return json(counts);
     }
     if (parts[2] === 'watchlist') {
       const res = await getUserWatchlist(username, viewerId, Number(query.get('limit')) || 20, query.get('cursor'));

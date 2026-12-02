@@ -9071,10 +9071,15 @@ button.ovx-cast-card:focus-visible img { filter: none; transform: scale(1.09); }
   display: flex;
   gap: 4px;
   overflow-x: auto;
+  /* Never scrollable up/down: the big rank numbers hang below each card, and a sideways rail with
+     only overflow-x set also scrolls vertically, so the mouse wheel nudged it and cut the posters. */
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding: 14px 4px 20px;
+  /* Room above for the hover lift + tilt, below for the numbers; the margins keep the old spacing. */
+  padding: 24px 4px 30px;
+  margin: -10px 0 -10px;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent);
   mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent);
 }

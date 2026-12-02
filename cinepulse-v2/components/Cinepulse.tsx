@@ -23,7 +23,8 @@ import { usePointerFx } from './hooks/usePointerFx';
 import { BackToTop } from './BackToTop';
 import './polish.css';
 import './chrome.css';
-import { FooterInstall, InstallPrompt } from './InstallPrompt';
+import { InstallPrompt } from './InstallPrompt';
+import { DownloadStage } from './DownloadStage';
 import { useKeyboardShortcuts } from './KeyboardShortcuts';
 import { OPEN_WRAPPED_EVENT, openWrapped, wrappedYear } from '@/lib/wrappedClient';
 
@@ -483,14 +484,14 @@ export default function Cinepulse({
       </section>
 
       <footer className="site-footer">
+        <DownloadStage toast={toast} />
         <div className="footer-top">
           <div className="footer-brand">
             <Logo />
-            <p>For the love of what’s next. Discover it, save it, and call it before the credits — with every number showing its evidence.</p>
+            <p>For the love of what’s next. Discover it, save it, and call it before the credits.</p>
             <button type="button" className="footer-kbd" onClick={() => setShortcutsOpen(true)}>
               <Keyboard size={14} aria-hidden="true" /> Keyboard shortcuts <kbd>?</kbd>
             </button>
-            <FooterInstall toast={toast} />
           </div>
           <nav className="footer-cols" aria-label="Footer">
             {FOOTER_LINKS.map((col) => (
