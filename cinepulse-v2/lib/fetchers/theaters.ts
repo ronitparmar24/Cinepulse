@@ -11,6 +11,20 @@ export interface NearbyTheater {
   website?: string | null;
   lat: number;
   lon: number;
+  /** OpenStreetMap opening_hours, as mapped (e.g. "Mo-Su 10:00-24:00"), when present. */
+  openingHours?: string | null;
+  /** Number of screens, when mapped. */
+  screens?: number | null;
+}
+
+/** Hours and screen count from OSM tags (only when mapped; never guessed). */
+function venueExtras(tags?: Record<string, string>): Pick<NearbyTheater, 'openingHours' | 'screens'> {
+  const hours = tags?.opening_hours?.trim();
+  const screens = Number.parseInt(tags?.screen || tags?.screens || '', 10);
+  return {
+    openingHours: hours && hours.length <= 80 ? hours : null,
+    screens: Number.isFinite(screens) && screens > 0 && screens < 40 ? screens : null,
+  };
 }
 
 interface CityCoord {
@@ -398,6 +412,7 @@ async function fetchNominatimCinemas(
       website: normalizeWebsite(el.extratags?.website || el.extratags?.url),
       lat,
       lon,
+      ...venueExtras(el.extratags),
     });
   }
 
@@ -452,6 +467,7 @@ async function fetchOverpassCinemas(
       website: normalizeWebsite(el.tags?.website || el.tags?.url),
       lat: lat!,
       lon: lon!,
+      ...venueExtras(el.tags),
     });
   }
 
@@ -476,6 +492,8 @@ function mergeAndDeduplicateTheaters(lists: NearbyTheater[][]): NearbyTheater[] 
           ...cur,
           chain: cur.chain || item.chain,
           website: cur.website || item.website,
+          openingHours: cur.openingHours || item.openingHours,
+          screens: cur.screens || item.screens,
           address: item.address.length > cur.address.length ? item.address : cur.address,
         };
       }
@@ -741,7 +759,7 @@ export async function findNearbyTheaters(
     }
   }
 
-  const cacheKey = `theaters:v4:${targetLat.toFixed(2)}:${targetLon.toFixed(2)}`;
+  const cacheKey = `theaters:v5:${targetLat.toFixed(2)}:${targetLon.toFixed(2)}`;
   const cachedEntry = (await cacheGet<{ cityLabel?: string; countryCode?: string; theaters: NearbyTheater[] }>(cacheKey));
   if (cachedEntry && Array.isArray(cachedEntry.theaters) && cachedEntry.theaters.length > 0) {
     const resolvedLabel =
