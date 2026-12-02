@@ -23,7 +23,7 @@ import { usePointerFx } from './hooks/usePointerFx';
 import { BackToTop } from './BackToTop';
 import './polish.css';
 import './chrome.css';
-import { InstallPrompt } from './InstallPrompt';
+import { FooterInstall, InstallPrompt } from './InstallPrompt';
 import { useKeyboardShortcuts } from './KeyboardShortcuts';
 import { OPEN_WRAPPED_EVENT, openWrapped, wrappedYear } from '@/lib/wrappedClient';
 
@@ -490,6 +490,7 @@ export default function Cinepulse({
             <button type="button" className="footer-kbd" onClick={() => setShortcutsOpen(true)}>
               <Keyboard size={14} aria-hidden="true" /> Keyboard shortcuts <kbd>?</kbd>
             </button>
+            <FooterInstall toast={toast} />
           </div>
           <nav className="footer-cols" aria-label="Footer">
             {FOOTER_LINKS.map((col) => (
