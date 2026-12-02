@@ -200,3 +200,140 @@ export async function getUnifiedScoreCard(
 
   return result;
 }
+
+// ─── Split card: a shared part (cacheable for everyone) and a live, per-viewer part ──────────
+//
+// The shared part is the same for every visitor (ratings, box-office range, streaming), so it is
+// cached on the server and the CDN. The live part (community calls, your taste match, your own
+// call) is per viewer and changes the moment anyone makes a call, so it is never cached. Before
+// the split, one per-viewer response was cached publicly, so the community count could lag by up
+// to an hour and one visitor's taste match could be served to another.
+
+export type ScoreCardShared = Omit<ScoreCardData, 'tasteMatch' | 'communityPulse'> & {
+  boxOfficeForecast: ScoreCardData['boxOfficeForecast'] & { pending?: boolean };
+};
+
+export interface ScoreCardLive {
+  titleId: string;
+  tasteMatch: ScoreCardData['tasteMatch'];
+  communityPulse: ScoreCardData['communityPulse'] & {
+    /** Calls needed before the split is shown (the reveal threshold). */
+    needed: number;
+    /** Your own call on this title, if you've made one. */
+    myCall: 'hit' | 'flop' | null;
+    /** When no person has called it yet but the AI crew has: its lean, labelled as AI. */
+    crewLean: { hit: number; flop: number } | null;
+    /** Whether calls are still open (closed once the title is out). */
+    open: boolean;
+  };
+}
+
+function settleWithin<T>(p: Promise<T>, ms: number): Promise<{ ok: true; value: T } | { ok: false }> {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve({ ok: false }), ms);
+    p.then((value) => { clearTimeout(t); resolve({ ok: true, value }); }, () => { clearTimeout(t); resolve({ ok: false }); });
+  });
+}
+
+const sharedMemory = new Map<string, { data: ScoreCardShared; expiresAt: number }>();
+const SHARED_KEY = (id: string) => `score_card_shared:v1:${id}`;
+
+/**
+ * The shared part. Each slow piece has a time limit so the card never waits seconds for one of
+ * them: a forecast still being computed shows as "calculating" (and that version is cached only
+ * briefly, so the next view picks up the finished one).
+ */
+export async function getScoreCardShared(titleId: string): Promise<ScoreCardShared> {
+  const now = Date.now();
+  const hit = sharedMemory.get(titleId);
+  if (hit && hit.expiresAt > now) return hit.data;
+  try {
+    const cached = await cacheGet<ScoreCardShared>(SHARED_KEY(titleId));
+    if (cached) {
+      sharedMemory.set(titleId, { data: cached, expiresAt: now + 5 * 60_000 });
+      return cached;
+    }
+  } catch {}
+
+  const title = await sharedTitle(titleId);
+  const omdbLookup = title.imdbId
+    ? getOmdbRatings(title.imdbId, { isReleased: title.status === 'released' })
+    : getOmdbRatingsByTitle(title.title, title.releaseDate ? parseInt(title.releaseDate.slice(0, 4), 10) : undefined, { isReleased: title.status === 'released' });
+  const [providersR, predictionR, omdbR] = await Promise.all([
+    settleWithin(watchProviders(titleId), 4000),
+    title.mediaType === 'tv' ? Promise.resolve({ ok: false as const }) : settleWithin(getPrediction(titleId, title), 4500),
+    settleWithin(omdbLookup, 3000),
+  ]);
+
+  const prediction = predictionR.ok ? predictionR.value : null;
+  const p10 = prediction ? prediction.p10RevenueUsd ?? (prediction.revenueRange ? prediction.revenueRange[0] : null) : null;
+  const p90 = prediction ? prediction.p90RevenueUsd ?? (prediction.revenueRange ? prediction.revenueRange[1] : null) : null;
+  const abstained = prediction ? prediction.hitProbability === 0 && prediction.flopProbability === 0 : false;
+  const rawOmdb = omdbR.ok ? omdbR.value : null;
+  const omdb: ScoreCardShared['omdb'] = rawOmdb && (rawOmdb.imdbRating !== null || rawOmdb.rottenTomatoesPct !== null || rawOmdb.metascore !== null || rawOmdb.rated || rawOmdb.awards)
+    ? { available: true, imdbRating: rawOmdb.imdbRating, imdbId: rawOmdb.imdbId, rottenTomatoesPct: rawOmdb.rottenTomatoesPct, metascore: rawOmdb.metascore, rated: rawOmdb.rated, awards: rawOmdb.awards, boxOffice: rawOmdb.boxOffice }
+    : null;
+  const providers = providersR.ok ? providersR.value : { flatrate: [], rent: [], buy: [], link: null };
+  const pending = title.mediaType !== 'tv' && !predictionR.ok;
+
+  const data: ScoreCardShared = {
+    titleId,
+    title,
+    criticsTmdb: {
+      voteAverage: title.voteAverage ?? 0,
+      voteCount: title.voteCount,
+      formattedScore: title.voteAverage !== null && title.voteAverage !== undefined ? `${title.voteAverage.toFixed(1)} / 10` : 'Unrated',
+    },
+    omdb,
+    boxOfficeForecast: {
+      available: title.mediaType !== 'tv' && !!prediction && !abstained,
+      pending,
+      predictedGrossRange: formatBoxOfficeRange(p10, p90),
+      pointEstimate: prediction ? prediction.p50RevenueUsd ?? prediction.revenueEstimate ?? 0 : 0,
+      confidenceLevel: prediction?.confidence ?? 'low',
+      category: !prediction ? 'Moderate' : prediction.hitProbability >= 65 ? 'Hit' : prediction.hitProbability <= 35 ? 'Flop' : 'Moderate',
+    },
+    streaming: { flatrate: providers.flatrate || [], rent: providers.rent || [], buy: providers.buy || [], link: providers.link },
+  };
+
+  // Anything that timed out is retried soon; a complete card is kept for 30 minutes.
+  const ttl = pending || !providersR.ok || !omdbR.ok ? 2 * 60_000 : SCORE_CARD_CACHE_TTL_MS;
+  sharedMemory.set(titleId, { data, expiresAt: Date.now() + Math.min(ttl, 5 * 60_000) });
+  try { await cacheSet(SHARED_KEY(titleId), data, ttl); } catch {}
+  return data;
+}
+
+/** The live, per-viewer part: never cached, it's a couple of indexed reads. */
+export async function getScoreCardLive(titleId: string, viewer?: User | null): Promise<ScoreCardLive> {
+  const title = await sharedTitle(titleId);
+  const [pulse, taste] = await Promise.all([
+    getPulse(titleId, viewer || null),
+    calculateTitleTasteMatch(viewer?.id || null, title),
+  ]);
+  const needed = SCORE_THRESHOLDS.MIN_COMMUNITY_CALLS_FOR_PULSE;
+  const totalCalls = pulse.count || 0;
+  const available = totalCalls >= needed;
+  const hitRatio = pulse.hitShare ?? (totalCalls > 0 ? Math.round((pulse.hit / totalCalls) * 100) : null);
+  const myChoice = pulse.myForecast?.choice;
+  return {
+    titleId,
+    tasteMatch: {
+      available: taste.available,
+      matchScore: taste.score,
+      reason: taste.reason,
+      sampleSize: taste.ratedCount,
+      requiredSampleSize: SCORE_THRESHOLDS.MIN_RATINGS_FOR_TASTE_MATCH,
+    },
+    communityPulse: {
+      available,
+      totalCalls,
+      hitPercentage: available ? hitRatio : null,
+      flopPercentage: available && hitRatio !== null ? 100 - hitRatio : null,
+      statusText: available && hitRatio !== null ? `${hitRatio}% Call Hit` : 'Not enough calls yet',
+      needed,
+      myCall: myChoice === 'hit' || myChoice === 'flop' ? myChoice : null,
+      crewLean: totalCalls === 0 && (pulse.aiCount || 0) > 0 ? { hit: pulse.aiHit || 0, flop: pulse.aiFlop || 0 } : null,
+      open: pulse.forecastOpen,
+    },
+  };
+}

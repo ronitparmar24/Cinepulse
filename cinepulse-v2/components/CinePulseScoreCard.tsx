@@ -1,431 +1,269 @@
-import { useEffect, useState } from 'react';
-import { Sparkles, Users, Star, TrendingUp, Tv2, AlertCircle } from 'lucide-react';
-import type { ScoreCardData } from '@/lib/scoreCard';
+'use client';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Activity, AlertCircle, Check, Sparkles, Star, Trophy, TrendingUp, Tv2, Users } from 'lucide-react';
+import type { ScoreCardLive, ScoreCardShared } from '@/lib/scoreCard';
 import { api } from './client';
 import { useReducedMotion } from './hooks/useReducedMotion';
+import './score-card.css';
 
-function AnimatedCounter({ target, decimals = 0, suffix = '', duration = 650 }: { target: number; decimals?: number; suffix?: string; duration?: number }) {
-  const prefersReduced = useReducedMotion();
-  const [val, setVal] = useState(prefersReduced ? target : 0);
+/** Fired by the Prediction desk after a call is saved, so the card's live part refreshes at once. */
+export const CALL_SAVED_EVENT = 'cinepulse:call-saved';
 
-  // No "already animated" ref guard: under StrictMode the first run's cleanup
-  // cancels the frame and a guarded second run never restarts it, leaving the
-  // tile stuck at 0 (e.g. "IMDb 0.0" for a 6.8 title). The deps already stop reruns.
-  useEffect(() => {
-    if (prefersReduced) {
-      setVal(target);
-      return;
+// The shared part is the same for everyone, so a recent copy is reused across modal opens.
+const SHARED_TTL = 20 * 60_000;
+const sharedMemory = new Map<string, { data: ScoreCardShared; at: number }>();
+const liveMemory = new Map<string, ScoreCardLive>();
+
+function readShared(id: string): ScoreCardShared | null {
+  const m = sharedMemory.get(id);
+  if (m && Date.now() - m.at < SHARED_TTL) return m.data;
+  try {
+    const raw = sessionStorage.getItem(`cp_sc2_${id}`);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { data: ScoreCardShared; at: number };
+      if (Date.now() - parsed.at < SHARED_TTL) { sharedMemory.set(id, parsed); return parsed.data; }
     }
-
-    const start = performance.now();
-    let frameId: number;
-
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      const progress = Math.min(1, elapsed / duration);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setVal(Number((ease * target).toFixed(decimals)));
-      if (progress < 1) {
-        frameId = requestAnimationFrame(tick);
-      }
-    };
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [target, decimals, duration, prefersReduced]);
-
-  return <>{decimals > 0 ? val.toFixed(decimals) : Math.round(val)}{suffix}</>;
-}
-
-function AnimatedPulseMeter({ target }: { target: number }) {
-  return <span className="metric mono amber"><AnimatedCounter target={target} suffix="%" /></span>;
-}
-
-// Client-side in-memory cache for ultra-fast instant modal transitions
-interface ClientCacheEntry {
-  data: ScoreCardData;
-  timestamp: number;
-}
-
-const clientScoreCardMemory = new Map<string, ClientCacheEntry>();
-const CLIENT_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes in client memory
-
-function getClientCached(titleId: string): ScoreCardData | null {
-  const now = Date.now();
-  const inMem = clientScoreCardMemory.get(titleId);
-  if (inMem && now - inMem.timestamp < CLIENT_CACHE_TTL_MS) {
-    return inMem.data;
-  }
-
-  if (typeof window !== 'undefined' && window.sessionStorage) {
-    try {
-      const raw = window.sessionStorage.getItem(`cp_sc_${titleId}`);
-      if (raw) {
-        const parsed: ClientCacheEntry = JSON.parse(raw);
-        if (now - parsed.timestamp < CLIENT_CACHE_TTL_MS) {
-          clientScoreCardMemory.set(titleId, parsed);
-          return parsed.data;
-        }
-      }
-    } catch {
-      // storage quota or serialization error fallback
-    }
-  }
+  } catch {}
   return null;
 }
-
-function setClientCached(titleId: string, data: ScoreCardData): void {
-  const entry: ClientCacheEntry = { data, timestamp: Date.now() };
-  clientScoreCardMemory.set(titleId, entry);
-  if (typeof window !== 'undefined' && window.sessionStorage) {
-    try {
-      window.sessionStorage.setItem(`cp_sc_${titleId}`, JSON.stringify(entry));
-    } catch {
-      // ignore
-    }
-  }
+function writeShared(id: string, data: ScoreCardShared) {
+  const entry = { data, at: Date.now() };
+  sharedMemory.set(id, entry);
+  try { sessionStorage.setItem(`cp_sc2_${id}`, JSON.stringify(entry)); } catch {}
 }
 
-export function CinePulseScoreCard({ titleId, mediaType }: { titleId: string; mediaType?: 'movie' | 'tv' }) {
-  const cached = getClientCached(titleId);
-  const [data, setData] = useState<ScoreCardData | null>(cached);
-  const [loading, setLoading] = useState(!cached);
-  const [error, setError] = useState<string | null>(null);
-  const [stepIndex, setStepIndex] = useState(0);
-  const prefersReduced = useReducedMotion();
-
-  // Box office is theatrical: series never get a box-office forecast tile.
-  const isSeries = (data?.title?.mediaType ?? mediaType ?? (titleId.startsWith('tv-') ? 'tv' : 'movie')) === 'tv';
-
-  const LOADING_STEPS = [
-    'Querying TMDB verified catalog & live telemetry…',
-    isSeries ? 'Reading season & episode metadata…' : 'Calibrating P10–P90 Box-Office predictive models…',
-    'Aggregating community forecast telemetry & consensus…',
-    'Scanning regional streaming & theatrical availability…',
-  ];
-
+function Counter({ value, decimals = 0, suffix = '' }: { value: number; decimals?: number; suffix?: string }) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(reduced ? value : 0);
   useEffect(() => {
-    if (!loading || prefersReduced) return;
-    const interval = setInterval(() => {
-      setStepIndex(prev => (prev + 1) % LOADING_STEPS.length);
-    }, 1500);
-    return () => clearInterval(interval);
-  }, [loading, prefersReduced]);
+    if (reduced) { setShown(value); return; }
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / 750);
+      setShown(value * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, reduced]);
+  return <>{shown.toFixed(decimals)}{suffix}</>;
+}
 
-  const loadData = () => {
-    const existing = getClientCached(titleId);
-    if (existing) {
-      setData(existing);
-      setLoading(false);
-      // If cached entry is fresh (< 2 mins old), skip background network call completely
-      const memEntry = clientScoreCardMemory.get(titleId);
-      if (memEntry && Date.now() - memEntry.timestamp < 2 * 60 * 1000) {
-        return () => {};
-      }
-    } else {
-      setLoading(true);
-    }
-
-    const controller = new AbortController();
-    setError(null);
-    api<ScoreCardData>(`/score-card/${titleId}`, 'GET', undefined, controller.signal)
-      .then(res => {
-        setData(res);
-        setClientCached(titleId, res);
-        setLoading(false);
-      })
-      .catch((err: any) => {
-        if (err?.name === 'AbortError') return;
-        if (!existing) {
-          setError(err?.message || 'Failed to sync score card telemetry');
-        }
-        setLoading(false);
-      });
-    return () => controller.abort();
-  };
-
-  useEffect(() => {
-    return loadData();
-  }, [titleId]);
-
-  if (loading) {
-    return (
-      <div className="cinepulse-score-card-container score-card-loading-container" role="status" aria-live="polite" aria-busy="true">
-        <div className="score-card-skeleton glass">
-          {/* Dynamic Live Status Bar */}
-          <div className="score-card-skel-header">
-            <div className="skel-header-left">
-              <span className="skel-live-radar" aria-hidden="true">
-                <span className="skel-radar-ring" />
-                <span className="skel-radar-dot" />
-              </span>
-              <span className="skel-header-title">CALIBRATING CINEPULSE INTELLIGENCE</span>
-              <span className="skel-divider" aria-hidden="true">·</span>
-              <span className="skel-header-step" key={stepIndex}>
-                {LOADING_STEPS[stepIndex]}
-              </span>
-            </div>
-            <div className="skel-header-right">
-              <Sparkles size={12} className="skel-sparkle mint" />
-              <span className="skel-badge">{isSeries ? 'TMDB & COMMUNITY' : 'TMDB & BOX OFFICE ML'}</span>
-            </div>
-          </div>
-
-          {/* Structured Skeleton Pills Grid */}
-          <div className="score-card-skel-grid">
-            {/* 1. Box Office Forecast (films only) */}
-            {!isSeries && (
-            <div className="score-pill score-pill-skeleton">
-              <div className="score-pill-header">
-                <TrendingUp size={13} className="pill-icon mint pulse-subtle" />
-                <span className="pill-label">BOX-OFFICE FORECAST</span>
-              </div>
-              <div className="score-pill-val">
-                <div className="skel-bar skel-metric-bar shimmer" style={{ width: '110px' }} />
-              </div>
-              <div className="skel-bar skel-sub-bar shimmer" style={{ width: '80%' }} />
-            </div>
-            )}
-
-            {/* 2. Community Pulse */}
-            <div className="score-pill score-pill-skeleton">
-              <div className="score-pill-header">
-                <Users size={13} className="pill-icon amber pulse-subtle" />
-                <span className="pill-label">COMMUNITY PULSE</span>
-              </div>
-              <div className="score-pill-val">
-                <div className="skel-bar skel-metric-bar shimmer" style={{ width: '64px' }} />
-                <div className="skel-tag-placeholder shimmer" />
-              </div>
-              <div className="skel-bar skel-sub-bar shimmer" style={{ width: '70%' }} />
-            </div>
-
-            {/* 3. TMDB Rating */}
-            <div className="score-pill score-pill-skeleton">
-              <div className="score-pill-header">
-                <Star size={13} className="pill-icon coral pulse-subtle" />
-                <span className="pill-label">TMDB RATING</span>
-              </div>
-              <div className="score-pill-val">
-                <div className="skel-bar skel-metric-bar shimmer" style={{ width: '58px' }} />
-                <span className="skel-sub-text mono">/ 10</span>
-              </div>
-              <div className="skel-bar skel-sub-bar shimmer" style={{ width: '60%' }} />
-            </div>
-
-            {/* 4. Where to Stream */}
-            <div className="score-pill score-pill-skeleton">
-              <div className="score-pill-header">
-                <Tv2 size={13} className="pill-icon text-muted pulse-subtle" />
-                <span className="pill-label">WHERE TO STREAM</span>
-              </div>
-              <div className="streaming-provider-list">
-                <div className="skel-stream-badge shimmer" />
-                <div className="skel-stream-badge shimmer" />
-                <div className="skel-stream-badge shimmer" />
-              </div>
-              <div className="skel-bar skel-sub-bar shimmer" style={{ width: '65%' }} />
-            </div>
-          </div>
-
-          {/* Bottom Laser Scanner Track */}
-          <div className="skel-scan-track" aria-hidden="true">
-            <div className="skel-scan-beam" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error && !data) {
-    return (
-      <div className="cinepulse-score-card-container">
-        <div className="score-card-error-state glass">
-          <div className="score-card-error-content">
-            <AlertCircle size={15} className="coral" />
-            <span>{isSeries ? 'TMDB intelligence temporarily unavailable.' : 'TMDB and Box-Office intelligence temporarily unavailable.'}</span>
-          </div>
-          <button type="button" className="button secondary small health-retry" onClick={loadData}>
-            Retry Calibration
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!data) return null;
-
-  const { tasteMatch, communityPulse, criticsTmdb, omdb, boxOfficeForecast, streaming } = data;
-
-  const rtScore = omdb?.rottenTomatoesPct;
-  const imdbScore = omdb?.imdbRating;
-  const metaScore = omdb?.metascore;
-
+/** A small score ring that fills to `pct` (0–100). */
+function Ring({ pct, color, children, label }: { pct: number; color: string; children: ReactNode; label: string }) {
+  const r = 19;
+  const c = 2 * Math.PI * r;
   return (
-    <div className="cinepulse-score-card-container">
-      <div className="cinepulse-score-card glass">
-        {/* 1. Taste Match: strictly hidden if < 5 ratings */}
-        {tasteMatch.available && tasteMatch.matchScore !== null && (
-          <div className="score-pill taste-match-pill ovx-spot" style={{ '--i': 0 } as React.CSSProperties}>
-            <div className="score-pill-header">
-              <Sparkles size={13} className="pill-icon mint" />
-              <span className="pill-label">YOUR TASTE MATCH</span>
-            </div>
-            <div className="score-pill-val">
-              <span className="metric mono mint"><AnimatedCounter target={tasteMatch.matchScore} suffix="%" /></span>
-            </div>
-            <span className="pill-sub">Calibrated to your {tasteMatch.sampleSize} ratings</span>
-          </div>
-        )}
+    <div className="sc2-ring" title={label}>
+      <svg viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="23" cy="23" r={r} className="sc2-ring-track" />
+        <circle cx="23" cy="23" r={r} className="sc2-ring-fill" style={{ stroke: color, strokeDasharray: c, '--off': c * (1 - Math.max(0, Math.min(100, pct)) / 100) } as CSSProperties} />
+      </svg>
+      <b>{children}</b>
+      <small>{label}</small>
+    </div>
+  );
+}
 
-        {/* 2. Box-Office Forecast: films only; always predicted range, never single-point */}
-        {!isSeries && (
-        <div className="score-pill box-office-pill ovx-spot" style={{ '--i': 1 } as React.CSSProperties}>
-          <div className="score-pill-header">
-            <TrendingUp size={13} className="pill-icon mint" />
-            <span className="pill-label">BOX-OFFICE FORECAST</span>
-          </div>
-          <div className="score-pill-val">
-            <span className="metric mono">{boxOfficeForecast.predictedGrossRange}</span>
-          </div>
-          <span className="pill-sub mono">
-            P10–P90 Range · {boxOfficeForecast.confidenceLevel}
-          </span>
-        </div>
-        )}
-
-        {/* 3. Community Pulse: percentage only if >= 10 calls, else 'Not enough calls yet' */}
-        <div className="score-pill community-pulse-pill ovx-spot" style={{ '--i': 2 } as React.CSSProperties}>
-          <div className="score-pill-header">
-            <Users size={13} className="pill-icon amber" />
-            <span className="pill-label">COMMUNITY PULSE</span>
-          </div>
-          <div className="score-pill-val">
-            {communityPulse.available && communityPulse.hitPercentage !== null ? (
-              <div className="pulse-meter-container">
-                <AnimatedPulseMeter target={communityPulse.hitPercentage} />
-                <span className="hit-tag">HIT</span>
-              </div>
-            ) : (
-              <span className="metric mono muted-text" style={{ fontSize: 13 }}>
-                {communityPulse.statusText}
-              </span>
-            )}
-          </div>
-          <span className="pill-sub">
-            {communityPulse.totalCalls > 0
-              ? `${communityPulse.totalCalls} community calls`
-              : 'Be the first to forecast'}
-          </span>
-        </div>
-
-        {/* 4. Rotten Tomatoes (OMDb Verified) */}
-        {rtScore !== null && rtScore !== undefined ? (
-          <div className="score-pill rt-pill ovx-spot" style={{ '--i': 3 } as React.CSSProperties}>
-            <div className="score-pill-header">
-              <span style={{ fontSize: 13, lineHeight: 1 }}>🍅</span>
-              <span className="pill-label">ROTTEN TOMATOES</span>
-            </div>
-            <div className="score-pill-val">
-              <span className="metric mono" style={{ color: rtScore >= 60 ? '#f43f5e' : '#10b981' }}><AnimatedCounter target={rtScore} suffix="%" /></span>
-              <span className="hit-tag" style={{ background: rtScore >= 75 ? 'rgba(244,63,94,0.18)' : 'rgba(255,255,255,0.08)', color: rtScore >= 60 ? '#f43f5e' : '#94a3b8' }}>
-                {rtScore >= 75 ? 'CERTIFIED' : rtScore >= 60 ? 'FRESH' : 'ROTTEN'}
-              </span>
-            </div>
-            <span className="pill-sub">Verified Tomatometer</span>
-          </div>
-        ) : null}
-
-        {/* 5. IMDb Rating (OMDb Verified) */}
-        {typeof imdbScore === 'number' && imdbScore > 0 ? (
-          <div className="score-pill imdb-pill ovx-spot" style={{ '--i': 4 } as React.CSSProperties}>
-            <div className="score-pill-header">
-              <Star size={13} className="pill-icon" style={{ color: '#f5c518' }} />
-              <span className="pill-label">IMDb RATING</span>
-            </div>
-            <div className="score-pill-val">
-              <span className="metric mono" style={{ color: '#f5c518' }}><AnimatedCounter target={imdbScore} decimals={1} /></span>
-              <span style={{ fontSize: 12, color: '#94a3b8' }}>/ 10</span>
-            </div>
-            <span className="pill-sub">Global Audience Benchmark</span>
-          </div>
-        ) : null}
-
-        {/* 6. Metascore (OMDb Verified) */}
-        {metaScore !== null && metaScore !== undefined ? (
-          <div className="score-pill meta-pill ovx-spot" style={{ '--i': 5 } as React.CSSProperties}>
-            <div className="score-pill-header">
-              <span style={{ fontSize: 12, fontWeight: 900, background: metaScore >= 60 ? '#10b981' : metaScore >= 40 ? '#f59e0b' : '#ef4444', color: '#000', padding: '0 4px', borderRadius: 2 }}>M</span>
-              <span className="pill-label">METASCORE</span>
-            </div>
-            <div className="score-pill-val">
-              <span className="metric mono" style={{ color: metaScore >= 60 ? '#10b981' : metaScore >= 40 ? '#f59e0b' : '#ef4444' }}><AnimatedCounter target={metaScore} /></span>
-              <span style={{ fontSize: 12, color: '#94a3b8' }}>/ 100</span>
-            </div>
-            <span className="pill-sub">Critical Metacritic Score</span>
-          </div>
-        ) : null}
-
-        {/* 7. TMDB Users Score */}
-        <div className="score-pill critics-pill ovx-spot" style={{ '--i': 6 } as React.CSSProperties}>
-          <div className="score-pill-header">
-            <Star size={13} className="pill-icon coral" />
-            <span className="pill-label">TMDB RATING</span>
-          </div>
-          <div className="score-pill-val">
-            {criticsTmdb.voteCount > 0 ? (
-              <span className="metric mono">{criticsTmdb.formattedScore}</span>
-            ) : (
-              <span className="metric mono muted-text" style={{ fontSize: 13 }}>Not rated yet</span>
-            )}
-          </div>
-          <span className="pill-sub">
-            {criticsTmdb.voteCount > 0 ? `${criticsTmdb.voteCount.toLocaleString()} votes` : 'Opens to ratings on release'}
-          </span>
-        </div>
-
-        {/* 8. Streaming Providers */}
-        <div className="score-pill streaming-pill ovx-spot" style={{ '--i': 7 } as React.CSSProperties}>
-          <div className="score-pill-header">
-            <Tv2 size={13} className="pill-icon" />
-            <span className="pill-label">WHERE TO STREAM</span>
-          </div>
-          <div className="streaming-provider-list">
-            {streaming.flatrate && streaming.flatrate.length > 0 ? (
-              streaming.flatrate.slice(0, 3).map(p => (
-                <div key={p.providerId} className="stream-badge-mini" title={p.providerName}>
-                  {p.logoPath ? (
-                    <img src={p.logoPath} alt={p.providerName} loading="lazy" />
-                  ) : (
-                    <span>{p.providerName.slice(0, 3)}</span>
-                  )}
-                </div>
-              ))
-            ) : (
-              <span className="metric mono muted-text" style={{ fontSize: 12 }}>Theatrical / TBA</span>
-            )}
-          </div>
-          <span className="pill-sub">
-            {streaming.flatrate.length > 0 ? `${streaming.flatrate[0].providerName}` : 'Check options'}
-          </span>
-        </div>
-      </div>
-
-      {/* Auxiliary Badges: Parental Rating & Accolades/Awards */}
-      {(omdb?.rated || omdb?.awards) && (
-        <div className="score-card-aux-row">
-          {omdb.rated && omdb.rated !== 'N/A' && (
-            <span className="aux-tag aux-rated" title="Content Maturity Rating">
-              <strong>CERTIFICATION</strong> {omdb.rated}
-            </span>
-          )}
-          {omdb.awards && omdb.awards !== 'N/A' && (
-            <span className="aux-tag aux-awards" title={omdb.awards}>
-              🏆 {omdb.awards}
-            </span>
-          )}
-        </div>
+function Tile({ icon, label, tone, i, wide, loading, children, foot }: {
+  icon: ReactNode; label: string; tone: string; i: number; wide?: boolean; loading?: boolean; children?: ReactNode; foot?: ReactNode;
+}) {
+  return (
+    <div className={`sc2-tile ovx-spot is-${tone}${wide ? ' is-wide' : ''}${loading ? ' is-loading' : ''}`} style={{ '--i': i } as CSSProperties}>
+      <span className="sc2-label"><span className="sc2-ico" aria-hidden="true">{icon}</span>{label}</span>
+      {loading ? (
+        <div className="sc2-skel" aria-hidden="true"><i /><i /></div>
+      ) : (
+        <>
+          <div className="sc2-body">{children}</div>
+          {foot && <span className="sc2-foot">{foot}</span>}
+        </>
       )}
     </div>
+  );
+}
+
+export function CinePulseScoreCard({ titleId, mediaType, onCall }: {
+  titleId: string;
+  mediaType?: 'movie' | 'tv';
+  /** Opens the Prediction desk (where calls are made). */
+  onCall?: () => void;
+}) {
+  const [shared, setShared] = useState<ScoreCardShared | null>(() => (typeof window === 'undefined' ? null : readShared(titleId)));
+  const [live, setLive] = useState<ScoreCardLive | null>(() => liveMemory.get(titleId) ?? null);
+  const [sharedError, setSharedError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const isSeries = (shared?.title?.mediaType ?? mediaType ?? (titleId.startsWith('tv-') ? 'tv' : 'movie')) === 'tv';
+
+  // Shared part: cached copy at once, network only when it's missing or old.
+  useEffect(() => {
+    const cached = readShared(titleId);
+    setShared(cached);
+    setSharedError(false);
+    if (cached && !cached.boxOfficeForecast.pending) return;
+    const controller = new AbortController();
+    api<ScoreCardShared>(`/score-card/${titleId}`, 'GET', undefined, controller.signal)
+      .then((d) => { writeShared(titleId, d); setShared(d); })
+      .catch((e: { name?: string }) => { if (e?.name !== 'AbortError' && !cached) setSharedError(true); });
+    return () => controller.abort();
+  }, [titleId, retry]);
+
+  // Live part: always fresh; again after you make a call and when the tab comes back.
+  const liveCtl = useRef<AbortController | null>(null);
+  const loadLive = useCallback(() => {
+    liveCtl.current?.abort();
+    const controller = new AbortController();
+    liveCtl.current = controller;
+    api<ScoreCardLive>(`/score-card/${titleId}/live`, 'GET', undefined, controller.signal)
+      .then((d) => { liveMemory.set(titleId, d); setLive(d); })
+      .catch(() => {});
+  }, [titleId]);
+  useEffect(() => {
+    setLive(liveMemory.get(titleId) ?? null);
+    loadLive();
+    const onSaved = (e: Event) => { if ((e as CustomEvent<{ titleId?: string }>).detail?.titleId === titleId) loadLive(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') loadLive(); };
+    window.addEventListener(CALL_SAVED_EVENT, onSaved);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { liveCtl.current?.abort(); window.removeEventListener(CALL_SAVED_EVENT, onSaved); document.removeEventListener('visibilitychange', onVisible); };
+  }, [titleId, loadLive]);
+
+  if (sharedError && !shared) {
+    return (
+      <div className="sc2 sc2-error">
+        <AlertCircle size={15} aria-hidden="true" />
+        <span>Ratings and forecast are unavailable right now.</span>
+        <button type="button" onClick={() => setRetry((n) => n + 1)}>Try again</button>
+      </div>
+    );
+  }
+
+  const loadingShared = !shared;
+  const pulse = live?.communityPulse;
+  const taste = live?.tasteMatch;
+  const omdb = shared?.omdb;
+  const tmdb = shared?.criticsTmdb;
+  const bo = shared?.boxOfficeForecast;
+  // One entry per service: "Netflix Standard with Ads" is folded into "Netflix".
+  const providers = (shared?.streaming.flatrate ?? []).filter((p, k, all) =>
+    !all.slice(0, k).some((q) => p.providerName.toLowerCase().startsWith(q.providerName.toLowerCase())));
+  const rentBuy = [...new Set([...(shared?.streaming.rent ?? []), ...(shared?.streaming.buy ?? [])].map((p) => p.providerName))];
+
+  const ratings: Array<{ key: string; pct: number; color: string; value: ReactNode; label: string }> = [];
+  if (tmdb && tmdb.voteCount > 0 && tmdb.voteAverage > 0) ratings.push({ key: 'tmdb', pct: tmdb.voteAverage * 10, color: '#6ee7b7', value: <Counter value={tmdb.voteAverage} decimals={1} />, label: 'TMDB' });
+  if (typeof omdb?.imdbRating === 'number' && omdb.imdbRating > 0) ratings.push({ key: 'imdb', pct: omdb.imdbRating * 10, color: '#f5c518', value: <Counter value={omdb.imdbRating} decimals={1} />, label: 'IMDb' });
+  if (typeof omdb?.rottenTomatoesPct === 'number') ratings.push({ key: 'rt', pct: omdb.rottenTomatoesPct, color: omdb.rottenTomatoesPct >= 60 ? '#fb7185' : '#a3e635', value: <Counter value={omdb.rottenTomatoesPct} suffix="%" />, label: 'Tomatometer' });
+  if (typeof omdb?.metascore === 'number') ratings.push({ key: 'meta', pct: omdb.metascore, color: omdb.metascore >= 60 ? '#34d399' : omdb.metascore >= 40 ? '#fbbf24' : '#f87171', value: <Counter value={omdb.metascore} />, label: 'Metascore' });
+
+  // Box office: where the most likely gross sits inside the P10–P90 range.
+  const rangeDot = (() => {
+    const m = bo?.predictedGrossRange.match(/\$?([\d.]+)\s*([KMB])?.*?\$?([\d.]+)\s*([KMB])?/i);
+    if (!m || !bo?.pointEstimate) return 50;
+    const unit = (u?: string) => (u?.toUpperCase() === 'B' ? 1e9 : u?.toUpperCase() === 'K' ? 1e3 : 1e6);
+    const lo = Number(m[1]) * unit(m[2] || m[4]);
+    const hi = Number(m[3]) * unit(m[4]);
+    return hi > lo ? Math.max(4, Math.min(96, ((bo.pointEstimate - lo) / (hi - lo)) * 100)) : 50;
+  })();
+
+  let i = 0;
+  return (
+    <section className="sc2" aria-label="CinePulse at a glance" aria-busy={loadingShared || !live}>
+      <header className="sc2-head">
+        <span className={`sc2-dot${loadingShared || !live ? ' is-busy' : ''}`} aria-hidden="true" />
+        <span className="sc2-title">At a glance</span>
+        <span className="sc2-src">{isSeries ? 'TMDB · OMDb · community' : 'TMDB · OMDb · CinePulse model · community'}</span>
+      </header>
+
+      <div className="sc2-grid">
+        {taste?.available && taste.matchScore !== null && (
+          <Tile icon={<Sparkles size={13} />} label="Your taste match" tone="mint" i={i++} foot={`From your ${taste.sampleSize} ratings`}>
+            <span className="sc2-big"><Counter value={taste.matchScore} suffix="%" /></span>
+          </Tile>
+        )}
+
+        {!isSeries && (
+          <Tile icon={<TrendingUp size={13} />} label="Box office" tone="mint" i={i++} loading={loadingShared}
+            foot={bo?.available ? `Likely range · ${bo.confidenceLevel} confidence` : bo?.pending ? 'The model is still working on this one' : 'Not enough signal for a range yet'}>
+            {bo?.available ? (
+              <>
+                <span className="sc2-big sc2-range">{bo.predictedGrossRange}</span>
+                <span className="sc2-rangebar" aria-hidden="true"><i style={{ '--at': `${rangeDot}%` } as CSSProperties} /></span>
+              </>
+            ) : bo?.pending ? (
+              <span className="sc2-calc">Calculating<i /><i /><i /></span>
+            ) : (
+              <span className="sc2-muted">No forecast</span>
+            )}
+          </Tile>
+        )}
+
+        <Tile icon={<Users size={13} />} label="Community" tone="amber" i={i++} loading={!live}>
+          {pulse && (pulse.available && pulse.hitPercentage !== null ? (
+            <>
+              <span className="sc2-big"><Counter value={pulse.hitPercentage} suffix="%" /> <em>say hit</em></span>
+              <span className="sc2-split" aria-label={`${pulse.hitPercentage}% hit, ${100 - pulse.hitPercentage}% flop`}>
+                <i style={{ '--w': `${pulse.hitPercentage}%` } as CSSProperties} />
+              </span>
+              <span className="sc2-foot">{pulse.totalCalls.toLocaleString()} calls{pulse.myCall ? <> · <b className={`sc2-mine is-${pulse.myCall}`}>You: {pulse.myCall}</b></> : null}</span>
+            </>
+          ) : !pulse.open ? (
+            <>
+              <span className="sc2-muted">Calls closed</span>
+              <span className="sc2-foot">{pulse.totalCalls ? `${pulse.totalCalls} call${pulse.totalCalls === 1 ? '' : 's'} before release` : 'No calls were made before release'}{pulse.myCall ? <> · <b className={`sc2-mine is-${pulse.myCall}`}>You: {pulse.myCall}</b></> : null}</span>
+            </>
+          ) : (
+            <>
+              <span className="sc2-big">{pulse.totalCalls}<em>/ {pulse.needed} calls</em></span>
+              <span className="sc2-dots" aria-label={`${pulse.totalCalls} of ${pulse.needed} calls`}>
+                {Array.from({ length: pulse.needed }, (_, k) => <i key={k} className={k < pulse.totalCalls ? 'is-on' : ''} style={{ '--k': k } as CSSProperties} />)}
+              </span>
+              {pulse.myCall ? (
+                <span className="sc2-foot"><b className={`sc2-mine is-${pulse.myCall}`}><Check size={11} /> You called {pulse.myCall}</b> · split shows at {pulse.needed}</span>
+              ) : onCall ? (
+                <button type="button" className="sc2-cta" onClick={onCall}><Activity size={13} /> {pulse.totalCalls ? 'Add your call' : 'Make the first call'}</button>
+              ) : (
+                <span className="sc2-foot">The split shows at {pulse.needed} calls</span>
+              )}
+              {pulse.crewLean && <span className="sc2-crew">AI crew leans {pulse.crewLean.hit} hit · {pulse.crewLean.flop} flop</span>}
+            </>
+          ))}
+        </Tile>
+
+        <Tile icon={<Star size={13} />} label="Ratings" tone="gold" i={i++} wide={ratings.length > 2} loading={loadingShared}
+          foot={ratings.length ? undefined : 'Ratings open once it’s released'}>
+          {ratings.length ? (
+            <div className="sc2-rings">{ratings.map((r) => <Ring key={r.key} pct={r.pct} color={r.color} label={r.label}>{r.value}</Ring>)}</div>
+          ) : (
+            <span className="sc2-muted">Not rated yet</span>
+          )}
+        </Tile>
+
+        <Tile icon={<Tv2 size={13} />} label="Watch on" tone="sky" i={i++} loading={loadingShared}
+          foot={providers.length ? providers.slice(0, 2).map((p) => p.providerName).join(' · ') + (providers.length > 2 ? ` +${providers.length - 2}` : '')
+            : rentBuy.length ? rentBuy.slice(0, 2).join(' · ') + (rentBuy.length > 2 ? ` +${rentBuy.length - 2}` : '')
+            : shared?.title.status === 'released' ? 'Nothing listed in your region' : 'Not announced yet'}>
+          {providers.length ? (
+            <div className="sc2-logos">
+              {providers.slice(0, 4).map((p, k) => (
+                <span key={p.providerId} style={{ '--k': k } as CSSProperties} title={p.providerName}>
+                  {p.logoPath ? <img src={p.logoPath} alt={p.providerName} loading="lazy" /> : p.providerName.slice(0, 2)}
+                </span>
+              ))}
+              {providers.length > 4 && <span className="sc2-more">+{providers.length - 4}</span>}
+            </div>
+          ) : (
+            <span className="sc2-muted">{rentBuy.length ? 'Rent or buy' : shared?.title.status === 'released' ? 'Not streaming' : shared?.title.status === 'upcoming' ? 'Coming soon' : 'TBA'}</span>
+          )}
+        </Tile>
+      </div>
+
+      {(omdb?.rated && omdb.rated !== 'N/A') || (omdb?.awards && omdb.awards !== 'N/A') ? (
+        <div className="sc2-aux">
+          {omdb?.rated && omdb.rated !== 'N/A' && <span className="sc2-chip"><b>Rated</b> {omdb.rated}</span>}
+          {omdb?.awards && omdb.awards !== 'N/A' && <span className="sc2-chip is-award" title={omdb.awards}><Trophy size={12} /> {omdb.awards}</span>}
+        </div>
+      ) : null}
+    </section>
   );
 }

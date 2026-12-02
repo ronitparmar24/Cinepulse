@@ -10,6 +10,7 @@
  * Styles: prediction-desk.css (pdb- classes).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { CALL_SAVED_EVENT } from './CinePulseScoreCard';
 import {
   ArrowRight, Calendar, Check, ChevronDown, Clapperboard, Flame, Layers, ListChecks, LockKeyhole,
   MessageSquare, Minus, Newspaper, PlaySquare, Star, TrendingDown, TrendingUp, Tv,
@@ -487,6 +488,8 @@ function YourCall({ title, pulse, model, pick, onSaved }: { title: Title; pulse:
     setError('');
     try {
       await api(`/pulse/${title.id}`, 'POST', { choice, confidence, reason });
+      // The title page's "At a glance" card refreshes its community count right away.
+      window.dispatchEvent(new CustomEvent(CALL_SAVED_EVENT, { detail: { titleId: title.id } }));
       setStamped(true);
       toast('Your call is saved. It will be scored after release.');
       onSaved();

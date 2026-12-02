@@ -15,7 +15,7 @@ import { getPrediction } from '../../prediction';
 import { getPulse, myForecasts, putForecast } from '../../pulse';
 import { getCrowdVsEngine, getLeaderboard, getYouVsEngine } from '../../pulse/adjudication';
 import { getForecastReceiptById, getPublicReceipts } from '../../receipts';
-import { getUnifiedScoreCard } from '../../scoreCard';
+import { getScoreCardLive, getScoreCardShared } from '../../scoreCard';
 import type { ApiContext } from '../http';
 import { body, json, param } from '../http';
 
@@ -78,12 +78,17 @@ export async function handleForecasts({ request, parts, method, query }: ApiCont
   }
 
   // ─── CinePulse v4 Unified Endpoints ─────────────────────────────────────────
+  // The score card in two parts: the shared one (same for everyone, CDN-cached) and the live,
+  // per-viewer one (community calls, your taste match and call; never cached).
   if (parts[0] === 'score-card' && parts.length === 2 && method === 'GET') {
     const id = param(parts, 1, 'id');
-    const viewer = await currentUser(request);
-    return json(await getUnifiedScoreCard(id, viewer), 200, {
-      'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=86400',
+    return json(await getScoreCardShared(id), 200, {
+      'Cache-Control': 'public, max-age=120, s-maxage=900, stale-while-revalidate=86400',
     });
+  }
+  if (parts[0] === 'score-card' && parts.length === 3 && parts[2] === 'live' && method === 'GET') {
+    const id = param(parts, 1, 'id');
+    return json(await getScoreCardLive(id, await currentUser(request)), 200, { 'Cache-Control': 'private, no-store' });
   }
 
   if (parts[0] === 'contrarian' && method === 'GET') {
