@@ -84,9 +84,26 @@ const numberTypes = {
   numeric: { to: 1700, from: [1700], serialize: (x: unknown) => String(x), parse: (x: string) => Number(x) },
 };
 
-function pgQueryable(sql: Sql | postgres.TransactionSql<Record<string, never>>): Queryable {
-  const q = (text: string, params: unknown[]) =>
-    sql.unsafe(toPostgresPlaceholders(text), params.map(bindValue) as never[], { prepare: false });
+/**
+ * `limitMs` bounds each query, including time spent waiting for a free pool connection. When it
+ * runs out the query is cancelled on the server and the call fails, so one stalled connection
+ * fails a request in seconds instead of holding it until the platform's 300 s limit.
+ */
+function pgQueryable(sql: Sql | postgres.TransactionSql<Record<string, never>>, limitMs?: number): Queryable {
+  const q = (text: string, params: unknown[]) => {
+    const query = sql.unsafe(toPostgresPlaceholders(text), params.map(bindValue) as never[], { prepare: false });
+    if (!limitMs) return query;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      query,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          void Promise.resolve(query.cancel()).catch(() => {});
+          reject(new Error(`Database query timed out after ${limitMs / 1000}s`));
+        }, limitMs);
+      }),
+    ]).finally(() => clearTimeout(timer));
+  };
   return {
     async get(text, ...params) {
       const rows = await q(text, params);
@@ -135,7 +152,9 @@ export function postgresDatabase(options: PostgresOptions): Database {
     types: numberTypes as never,
   }) as unknown as Sql;
 
-  const base = pgQueryable(sql);
+  // Request queries are bounded; housekeeping (bootstrap) may legitimately run longer.
+  const base = pgQueryable(sql, 20_000);
+  const unbounded = pgQueryable(sql);
   let readyPromise: Promise<void> | null = null;
   let database: Database;
   // What bootstrap sees: the same pool, without waiting on `ready()` (it runs inside it).
@@ -208,10 +227,10 @@ export function postgresDatabase(options: PostgresOptions): Database {
   };
   bootstrapView = {
     ...database,
-    get: base.get,
-    all: base.all,
-    run: base.run,
-    exec: base.exec,
+    get: unbounded.get,
+    all: unbounded.all,
+    run: unbounded.run,
+    exec: unbounded.exec,
     async transaction(fn) {
       if (txScope.getStore()) return fn();
       return (await sql.begin((tx) => txScope.run(pgQueryable(tx as never), fn))) as never;
