@@ -114,6 +114,14 @@ export interface PostgresOptions {
   bootstrap?: (db: Database) => Promise<void>;
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 export function postgresDatabase(options: PostgresOptions): Database {
   const schema = options.schema;
   if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error(`DATABASE_SCHEMA "${schema}" is not a valid schema name`);
@@ -133,17 +141,46 @@ export function postgresDatabase(options: PostgresOptions): Database {
   // What bootstrap sees: the same pool, without waiting on `ready()` (it runs inside it).
   let bootstrapView: Database;
 
+  // Requests wait for migrations only (normally a single read, see migratePostgres), and never
+  // for long: a stuck start fails in seconds and the next request retries, instead of every
+  // request on the instance hanging until the platform's 300 s limit.
   const ready = () => {
     if (!readyPromise) {
-      readyPromise = (async () => {
-        await migratePostgres(sql, schema, options.migrationsDir ?? join(process.cwd(), 'migrations', 'pg'));
-        if (options.bootstrap) await options.bootstrap(bootstrapView);
-      })().catch((error) => {
+      readyPromise = withTimeout(
+        migratePostgres(sql, schema, options.migrationsDir ?? join(process.cwd(), 'migrations', 'pg')),
+        25_000,
+        'Database start-up timed out',
+      ).then(() => {
+        if (options.bootstrap) void runBootstrap();
+      }).catch((error) => {
         readyPromise = null; // let the next request retry
         throw error;
       });
     }
     return readyPromise;
+  };
+
+  // Housekeeping (cache cleanup, backfills, seed checks) runs in the background, at most once per
+  // 15 minutes across instances. It used to run on every cold start before any request was
+  // served, so a deploy that started dozens of instances ran it dozens of times at once.
+  let bootstrapStarted = false;
+  const runBootstrap = async () => {
+    if (bootstrapStarted || !options.bootstrap) return;
+    bootstrapStarted = true;
+    try {
+      const key = `bootstrap:${schema}`;
+      const nowMs = Date.now();
+      const claimed = await base.run(
+        `INSERT INTO api_cache(cache_key, value, expires_at) VALUES (?, '1', ?)
+         ON CONFLICT(cache_key) DO UPDATE SET value = '1', expires_at = excluded.expires_at
+         WHERE api_cache.expires_at < ?`,
+        key, nowMs + 15 * 60_000, nowMs,
+      );
+      if (!claimed.changes) return; // another instance ran it recently
+      await options.bootstrap(bootstrapView);
+    } catch (error) {
+      console.warn('[CINEPULSE DB] background bootstrap failed:', error instanceof Error ? error.message : error);
+    }
   };
 
   const scoped = <K extends keyof Queryable>(key: K) =>
@@ -194,6 +231,15 @@ export async function migratePostgres(sql: Sql, schema: string, dir: string): Pr
         .filter((f) => f.endsWith('.sql'))
         .sort()
     : [];
+  // Fast path: when every migration is already recorded (almost always), skip the advisory lock,
+  // which otherwise makes every cold start wait its turn behind the others.
+  try {
+    const rows = await sql.unsafe(`SELECT name FROM ${schema}.schema_migrations`);
+    const recorded = new Set(rows.map((r) => String((r as unknown as { name: string }).name)));
+    if (files.every((f) => recorded.has(f))) return applied;
+  } catch {
+    // First run (no table yet): fall through to the locked path.
+  }
   await sql.begin(async (tx) => {
     await tx.unsafe(`SELECT pg_advisory_xact_lock(hashtext('cinepulse-migrations:${schema}'))`);
     await tx.unsafe(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
