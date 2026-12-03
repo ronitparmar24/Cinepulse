@@ -1,267 +1,547 @@
 'use client';
+/**
+ * Admin console (admins only): Overview, Members, Content, Audit log, Activity.
+ * Class names use the `cpa-` prefix: names starting with `ad-` are hidden by ad blockers and
+ * Edge's tracking prevention, which is why the first version showed only its number cards.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  Activity, ArrowLeft, Bot, Download, Flag, KeyRound, Laptop, Mail, MessageSquare, Pause, Play, RefreshCw,
-  Shield, Smartphone, Tablet, TrendingUp, UserPlus, Users, Zap,
+  Activity, ArrowLeft, Ban, Bot, Download, Eye, EyeOff, FileText, Flag, KeyRound, Laptop, LogOut, Mail, MessageSquare,
+  Pause, Play, RefreshCw, Search, Shield, ShieldCheck, Smartphone, Tablet, TrendingUp, UserCheck, UserPlus, Users, X, Zap,
 } from 'lucide-react';
 import { api } from '@/components/client';
-import './admin-dash.css';
+import './admin-console.css';
 
+// ─── Types ───────────────────────────────────────────────────────────────────
 interface Overview {
-  generatedAt: string;
-  partial?: string[];
-  kpis: {
-    members: number; newToday: number; newWeek: number; liveNow: number; liveSignedIn: number; liveInApp: number;
-    visitorsToday: number; installs: number; installsWeek: number; forecasts24h: number; reviews24h: number; follows24h: number;
-  };
+  generatedAt: string; partial?: string[];
+  kpis: { members: number; newToday: number; newWeek: number; liveNow: number; liveSignedIn: number; liveInApp: number; visitorsToday: number; installs: number; installsWeek: number; forecasts24h: number; reviews24h: number; follows24h: number };
   trend: Array<{ day: string; visitors: number; signups: number }>;
-  live: Array<{ visitor: string; name: string | null; username: string | null; avatarUrl: string | null; path: string; view: string | null; device: string; platform: string | null; inApp: boolean; since: number; lastSeen: number; pings: number; active: boolean }>;
-  installs: Array<{ visitor: string; name: string | null; username: string | null; platform: string | null; device: string; source: string; installedAt: number; lastOpen: number; opens: number }>;
+  live: Array<{ visitor: string; userId: string | null; name: string | null; username: string | null; avatarUrl: string | null; path: string; view: string | null; device: string; platform: string | null; inApp: boolean; since: number; lastSeen: number; active: boolean }>;
+  installs: Array<{ visitor: string; userId: string | null; name: string | null; username: string | null; platform: string | null; device: string; source: string; installedAt: number; opens: number }>;
   signups: Array<{ id: string; name: string; username: string | null; email: string; createdAt: string; google: boolean }>;
-  audit: Array<{ id: string; category: string; action: string; actor: string | null; target: string | null; detail: Record<string, unknown>; at: string }>;
-  activity: Array<{ type: string; username: string | null; meta: Record<string, unknown>; at: string }>;
+  audit: AuditItem[];
   activityCounts: Array<{ type: string; n: number }>;
 }
+interface AuditItem { id: string; category: string; action: string; actor: string | null; target: string | null; detail?: Record<string, unknown>; at: string }
+interface Member { id: string; name: string; username: string | null; email: string; avatarUrl: string | null; createdAt: string; google: boolean; suspended: boolean; reviews: number; calls: number; followers: number; lastSeen: number | null; admin: boolean }
+interface MemberDetail {
+  id: string; name: string; username: string | null; email: string; avatarUrl: string | null; bio: string; region: string | null; createdAt: string; visibility: string; google: boolean; isAi: boolean; isDemo: boolean; admin: boolean;
+  suspended: { at: string; reason: string | null } | null;
+  counts: { reviews: number; calls: number; library: number; followers: number; following: number; sessions: number };
+  reviews: Array<{ id: string; titleId: string; titleName: string; rating: number | null; kind: string; body: string; hidden: boolean; createdAt: string }>;
+  calls: Array<{ titleId: string; choice: string; confidence: number; createdAt: string }>;
+  audit: AuditItem[];
+  devices: Array<{ device: string; platform: string | null; inApp: boolean; view: string | null; firstSeen: number; lastSeen: number; pings: number }>;
+  installs: Array<{ platform: string | null; device: string; source: string; installedAt: number; opens: number }>;
+}
+interface ContentItem { id: string; userId: string; name: string; username: string | null; isAi: boolean; body: string; hidden: boolean; createdAt: string; reports: number; titleName: string | null; rating: number | null; kind: string | null; deleted: boolean }
+interface EventItem { id: string; type: string; userId: string | null; username: string | null; meta: Record<string, unknown>; at: string }
+type Tab = 'overview' | 'members' | 'content' | 'audit' | 'activity';
 
-const REFRESH_MS = 15_000;
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 const toMs = (v: string | number) => (typeof v === 'number' ? v : Date.parse(v.includes('T') ? v : v.replace(' ', 'T') + 'Z'));
-function ago(v: string | number): string {
+function ago(v: string | number | null): string {
+  if (v === null) return 'never';
   const s = Math.max(0, Math.round((Date.now() - toMs(v)) / 1000));
   if (s < 45) return 'just now';
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;
   return `${Math.round(s / 86400)}d ago`;
 }
-function span(fromMs: number, toMsV: number): string {
-  const m = Math.max(1, Math.round((toMsV - fromMs) / 60000));
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`;
-}
+const dateOf = (v: string | number) => new Date(toMs(v)).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const span = (a: number, b: number) => { const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+function useDebounced<T>(value: T, ms = 300): T {
+  const [v, setV] = useState(value);
+  useEffect(() => { const t = window.setTimeout(() => setV(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
+  return v;
+}
 
 function DeviceIcon({ device }: { device: string }) {
   return device === 'phone' ? <Smartphone size={14} /> : device === 'tablet' ? <Tablet size={14} /> : <Laptop size={14} />;
 }
-
-function Who({ name, username, visitor, avatarUrl }: { name: string | null; username: string | null; visitor: string; avatarUrl?: string | null }) {
-  return (
-    <span className="ad-who">
-      <span className="ad-ava">{avatarUrl ? <img src={avatarUrl} alt="" /> : (name || 'G').charAt(0).toUpperCase()}</span>
-      <span>
-        {username ? <a href={`/u/${username}`} target="_blank" rel="noreferrer">{name || username}</a> : <b>Guest</b>}
-        <small>{username ? `@${username}` : `#${visitor}`}</small>
-      </span>
-    </span>
-  );
+function Avatar({ name, src }: { name: string | null; src?: string | null }) {
+  return <span className="cpa-ava">{src ? <img src={src} alt="" /> : (name || 'G').trim().charAt(0).toUpperCase()}</span>;
 }
-
-function Card({ title, icon, children, extra, className = '' }: { title: string; icon: ReactNode; children: ReactNode; extra?: ReactNode; className?: string }) {
+function Who({ name, username, sub, src, onOpen }: { name: string | null; username: string | null; sub?: string; src?: string | null; onOpen?: () => void }) {
+  const inner = (
+    <>
+      <Avatar name={name} src={src} />
+      <span className="cpa-who-txt"><b>{username || name ? name || username : 'Guest'}</b><small>{sub ?? (username ? `@${username}` : 'Anonymous visitor')}</small></span>
+    </>
+  );
+  return onOpen ? <button type="button" className="cpa-who is-link" onClick={onOpen}>{inner}</button> : <span className="cpa-who">{inner}</span>;
+}
+function Card({ title, icon, children, extra, wide }: { title: string; icon: ReactNode; children: ReactNode; extra?: ReactNode; wide?: boolean }) {
   return (
-    <section className={`ad-card ${className}`}>
+    <section className={`cpa-card${wide ? ' is-wide' : ''}`}>
       <header><h2>{icon}{title}</h2>{extra}</header>
       {children}
     </section>
   );
 }
+function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: Array<[T, string]> }) {
+  return (
+    <div className="cpa-seg" role="group">
+      {options.map(([k, l]) => <button key={k} type="button" className={value === k ? 'is-on' : ''} onClick={() => onChange(k)} aria-pressed={value === k}>{l}</button>)}
+    </div>
+  );
+}
+/** A button that asks "Sure?" on the first click and acts on the second. */
+function ConfirmButton({ children, onConfirm, tone = 'danger', disabled }: { children: ReactNode; onConfirm: () => void | Promise<void>; tone?: 'danger' | 'ok'; disabled?: boolean }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = window.setTimeout(() => setArmed(false), 3500); return () => window.clearTimeout(t); }, [armed]);
+  return (
+    <button type="button" className={`cpa-btn is-${tone}${armed ? ' is-armed' : ''}`} disabled={disabled} onClick={() => { if (armed) { setArmed(false); void onConfirm(); } else setArmed(true); }}>
+      {armed ? 'Click again to confirm' : children}
+    </button>
+  );
+}
 
 function Trend({ data }: { data: Overview['trend'] }) {
+  const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => Math.max(d.visitors, d.signups)));
   const w = 1000, h = 190, pad = 20;
   const step = (w - pad * 2) / Math.max(1, data.length - 1);
+  const bw = Math.min(28, step * 0.6);
   const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
   const line = data.map((d, i) => `${i ? 'L' : 'M'}${pad + i * step},${y(d.signups)}`).join(' ');
+  const hd = hover !== null ? data[hover] : null;
   return (
-    <div className="ad-trend">
-      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Visitors and sign-ups over the last 14 days">
+    <div className="cpa-trend" onMouseLeave={() => setHover(null)}>
+      {hd && (
+        <div className="cpa-tip" style={{ left: `${((pad + hover! * step) / w) * 100}%` }}>
+          <b>{new Date(hd.day + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })}</b>
+          <span><i className="is-bar" /> {hd.visitors} visitors</span>
+          <span><i className="is-line" /> {hd.signups} sign-ups</span>
+        </div>
+      )}
+      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Visitors and sign-ups per day">
         {data.map((d, i) => {
           const bh = (d.visitors / max) * (h - pad * 2);
-          return <rect key={d.day} className="ad-bar" x={pad + i * step - 14} y={h - pad - bh} width={28} height={Math.max(1, bh)} rx={4} style={{ '--i': i } as CSSProperties}><title>{`${d.day}: ${d.visitors} visitors, ${d.signups} sign-ups`}</title></rect>;
+          return (
+            <g key={d.day} onMouseEnter={() => setHover(i)}>
+              <rect className="cpa-hit" x={pad + i * step - step / 2} y={0} width={step} height={h} />
+              <rect className={`cpa-bar${hover === i ? ' is-hot' : ''}`} x={pad + i * step - bw / 2} y={h - pad - bh} width={bw} height={Math.max(1, bh)} rx={4} style={{ '--i': i } as CSSProperties} />
+            </g>
+          );
         })}
-        <path className="ad-line" d={line} />
-        {data.map((d, i) => <circle key={d.day} className="ad-dot" cx={pad + i * step} cy={y(d.signups)} r={3} />)}
+        <path className="cpa-line" d={line} />
+        {data.map((d, i) => <circle key={d.day} className={`cpa-dot${hover === i ? ' is-hot' : ''}`} cx={pad + i * step} cy={y(d.signups)} r={hover === i ? 5 : 3} />)}
       </svg>
-      <div className="ad-trend-axis"><span>{data[0]?.day.slice(5)}</span><span>Today</span></div>
-      <div className="ad-legend"><span><i className="is-bar" /> Visitors</span><span><i className="is-line" /> Sign-ups</span></div>
+      <div className="cpa-axis"><span>{data[0]?.day.slice(5)}</span><span>Today</span></div>
     </div>
   );
 }
 
-export default function AdminDashboard() {
+// ─── Member drawer ───────────────────────────────────────────────────────────
+function MemberDrawer({ id, onClose, onChanged, toast }: { id: string; onClose: () => void; onChanged: () => void; toast: (t: string) => void }) {
+  const [m, setM] = useState<MemberDetail | null>(null);
+  const [err, setErr] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { api<MemberDetail>(`/admin/members/${encodeURIComponent(id)}`).then(setM).catch((e) => setErr((e as Error).message)); }, [id]);
+  useEffect(() => { setM(null); setErr(''); load(); }, [load]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+
+  const act = async (path: string, body?: unknown, done?: string) => {
+    setBusy(true);
+    try { await api(`/admin/members/${encodeURIComponent(id)}/${path}`, 'POST', body); toast(done || 'Done'); load(); onChanged(); }
+    catch (e) { toast((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const hideReview = async (rid: string, hidden: boolean) => {
+    try { await api('/admin/content/hide', 'POST', { type: 'review', id: rid, hidden }); toast(hidden ? 'Review hidden' : 'Review restored'); load(); } catch (e) { toast((e as Error).message); }
+  };
+
+  return (
+    <div className="cpa-drawer-wrap" role="dialog" aria-label="Member details" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <aside className="cpa-drawer">
+        <button type="button" className="cpa-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        {err ? <p className="cpa-empty">{err}</p> : !m ? <div className="cpa-skel" style={{ height: 260 }} /> : (
+          <>
+            <header className="cpa-dhead">
+              <Avatar name={m.name} src={m.avatarUrl} />
+              <div>
+                <h3>{m.name}</h3>
+                <p>{m.username ? <a href={`/u/${m.username}`} target="_blank" rel="noreferrer">@{m.username}</a> : 'No username'} · {m.email}</p>
+                <div className="cpa-badges">
+                  {m.admin && <span className="cpa-tag is-admin">Admin</span>}
+                  {m.isAi && <span className="cpa-tag is-event">AI persona</span>}
+                  {m.isDemo && <span className="cpa-tag is-event">Demo</span>}
+                  {m.suspended ? <span className="cpa-tag is-danger">Suspended</span> : <span className="cpa-tag is-ok">Active</span>}
+                  <span className="cpa-tag">{m.google ? 'Google' : 'Email'} sign-in</span>
+                  <span className="cpa-tag">Joined {dateOf(m.createdAt)}</span>
+                </div>
+              </div>
+            </header>
+            {m.suspended && <p className="cpa-warn">Suspended {ago(m.suspended.at)}{m.suspended.reason ? `: ${m.suspended.reason}` : ''}.</p>}
+            {m.bio && <p className="cpa-bio">{m.bio}</p>}
+            <div className="cpa-stats">
+              {Object.entries(m.counts).map(([k, v]) => <span key={k}><b>{v}</b>{k === 'sessions' ? 'active sessions' : k}</span>)}
+            </div>
+
+            {!m.admin && (
+              <div className="cpa-actions">
+                {m.suspended ? (
+                  <ConfirmButton tone="ok" disabled={busy} onConfirm={() => act('unsuspend', undefined, 'Suspension lifted')}><UserCheck size={14} /> Lift suspension</ConfirmButton>
+                ) : (
+                  <>
+                    <input className="cpa-input" placeholder="Reason (optional, logged)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+                    <ConfirmButton disabled={busy} onConfirm={() => act('suspend', { reason }, 'Member suspended and signed out')}><Ban size={14} /> Suspend</ConfirmButton>
+                  </>
+                )}
+                <ConfirmButton tone="ok" disabled={busy || m.counts.sessions === 0} onConfirm={() => act('signout', undefined, 'Signed out of every device')}><LogOut size={14} /> Sign out everywhere</ConfirmButton>
+              </div>
+            )}
+
+            <h4>Devices</h4>
+            {m.devices.length ? <ul className="cpa-mini">{m.devices.map((d, i) => <li key={i}><span className="cpa-dev"><DeviceIcon device={d.device} /> {d.platform || label(d.device)}{d.inApp && <em>App</em>}</span><small>last seen {ago(d.lastSeen)} · on {d.view ? label(d.view) : 'site'}</small></li>)}</ul> : <p className="cpa-empty">No visits recorded since tracking began.</p>}
+            {m.installs.length > 0 && (<><h4>App installs</h4><ul className="cpa-mini">{m.installs.map((x, i) => <li key={i}><span className="cpa-dev"><DeviceIcon device={x.device} /> {x.platform || label(x.device)}</span><small>{ago(x.installedAt)} · {x.opens} opens</small></li>)}</ul></>)}
+
+            <h4>Reviews</h4>
+            {m.reviews.length ? <ul className="cpa-mini">{m.reviews.map((r) => (
+              <li key={r.id} className={r.hidden ? 'is-hidden' : ''}>
+                <div><b>{r.titleName}</b>{r.rating ? ` · ${r.rating}★` : ''} <small>{ago(r.createdAt)}</small><p>{r.body}</p></div>
+                <button type="button" className="cpa-icon-btn" onClick={() => void hideReview(r.id, !r.hidden)} title={r.hidden ? 'Restore' : 'Hide'}>{r.hidden ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+              </li>
+            ))}</ul> : <p className="cpa-empty">No reviews.</p>}
+
+            <h4>Recent calls</h4>
+            {m.calls.length ? <ul className="cpa-mini">{m.calls.map((c, i) => <li key={i}><span><b className={c.choice === 'hit' ? 'is-hit' : 'is-flop'}>{label(c.choice)}</b> · <code>{c.titleId}</code> · {c.confidence}%</span><small>{ago(c.createdAt)}</small></li>)}</ul> : <p className="cpa-empty">No calls.</p>}
+
+            <h4>Audit trail</h4>
+            {m.audit.length ? <ul className="cpa-mini">{m.audit.map((a) => <li key={a.id}><span><span className={`cpa-tag is-${a.category}`}>{a.category}</span> {label(a.action)}{a.actor && a.category === 'admin' ? <small> by {a.actor}</small> : null}</span><small>{dateOf(a.at)}</small></li>)}</ul> : <p className="cpa-empty">Nothing logged for this member yet.</p>}
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+function OverviewTab({ data, days, setDays, openMember, goTab }: { data: Overview | null; days: number; setDays: (d: number) => void; openMember: (id: string) => void; goTab: (t: Tab) => void }) {
+  const k = data?.kpis;
+  const kpis: Array<{ key: string; label: string; value?: number; sub: string; icon: ReactNode; tone: string; to?: Tab; live?: boolean }> = [
+    { key: 'live', label: 'Live now', value: k?.liveNow, sub: k ? `${k.liveSignedIn} signed in · ${k.liveInApp} in the app` : '', icon: <Zap size={15} />, tone: 'mint', live: true },
+    { key: 'today', label: 'Visitors today', value: k?.visitorsToday, sub: 'Unique browsers', icon: <Activity size={15} />, tone: 'sky', to: 'activity' },
+    { key: 'members', label: 'Members', value: k?.members, sub: k ? `+${k.newToday} today · +${k.newWeek} this week` : '', icon: <Users size={15} />, tone: 'violet', to: 'members' },
+    { key: 'installs', label: 'App installs', value: k?.installs, sub: k ? `+${k.installsWeek} this week` : '', icon: <Download size={15} />, tone: 'amber' },
+    { key: 'calls', label: 'Calls (24h)', value: k?.forecasts24h, sub: 'Hit / flop forecasts', icon: <TrendingUp size={15} />, tone: 'mint', to: 'activity' },
+    { key: 'reviews', label: 'Reviews (24h)', value: k?.reviews24h, sub: `${k?.follows24h ?? 0} new follows`, icon: <MessageSquare size={15} />, tone: 'rose', to: 'content' },
+  ];
+  return (
+    <>
+      <div className="cpa-kpis">
+        {kpis.map((x, i) => {
+          const body = (<><span className="cpa-kpi-label">{x.live && <i className="cpa-pulse" aria-hidden="true" />}{x.icon}{x.label}</span><b>{x.value === undefined ? '–' : x.value.toLocaleString()}</b><small>{x.sub}</small></>);
+          return x.to
+            ? <button key={x.key} type="button" className={`cpa-kpi is-${x.tone} is-link`} style={{ '--i': i } as CSSProperties} onClick={() => goTab(x.to!)}>{body}</button>
+            : <div key={x.key} className={`cpa-kpi is-${x.tone}`} style={{ '--i': i } as CSSProperties}>{body}</div>;
+        })}
+      </div>
+      <div className="cpa-grid">
+        <Card title="Visitors and sign-ups" icon={<TrendingUp size={15} />} wide extra={<Seg value={String(days) as '7' | '14' | '30'} onChange={(v) => setDays(Number(v))} options={[['7', '7 days'], ['14', '14 days'], ['30', '30 days']]} />}>
+          {data ? <Trend data={data.trend} /> : <div className="cpa-skel" />}
+        </Card>
+        <Card title="Live now" icon={<Zap size={15} />} wide extra={<span className="cpa-count">{data?.live.filter((l) => l.active).length ?? 0} active · last 15 min</span>}>
+          {!data ? <div className="cpa-skel" /> : data.live.length === 0 ? <p className="cpa-empty">No one on the site in the last 15 minutes.</p> : (
+            <div className="cpa-table-wrap"><table className="cpa-table">
+              <thead><tr><th>Who</th><th>Where</th><th>Device</th><th>On site</th><th>Seen</th></tr></thead>
+              <tbody>{data.live.map((l) => (
+                <tr key={l.visitor + l.since} className={l.active ? 'is-active' : ''}>
+                  <td><Who name={l.name} username={l.username} src={l.avatarUrl} sub={l.username ? `@${l.username}` : `Guest #${l.visitor}`} onOpen={l.userId ? () => openMember(l.userId!) : undefined} /></td>
+                  <td><code>{l.view ? label(l.view) : l.path}</code></td>
+                  <td><span className="cpa-dev"><DeviceIcon device={l.device} /> {l.platform || label(l.device)}{l.inApp && <em>App</em>}</span></td>
+                  <td>{span(l.since, l.lastSeen)}</td>
+                  <td>{l.active ? <span className="cpa-on"><i /> Now</span> : ago(l.lastSeen)}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </Card>
+        <Card title="App installs" icon={<Download size={15} />} extra={<span className="cpa-count">{data?.kpis.installs ?? 0} total</span>}>
+          {!data ? <div className="cpa-skel" /> : data.installs.length === 0 ? <p className="cpa-empty">No installs yet. They appear when someone installs CinePulse or opens the installed app.</p> : (
+            <ul className="cpa-list">{data.installs.map((a) => (
+              <li key={a.visitor + a.installedAt}><Who name={a.name} username={a.username} sub={a.username ? `@${a.username}` : `Guest #${a.visitor}`} onOpen={a.userId ? () => openMember(a.userId!) : undefined} /><span className="cpa-meta"><span className="cpa-dev"><DeviceIcon device={a.device} /> {a.platform || label(a.device)}</span><small>{ago(a.installedAt)} · {a.opens} open{a.opens === 1 ? '' : 's'}</small></span></li>
+            ))}</ul>
+          )}
+        </Card>
+        <Card title="Newest members" icon={<UserPlus size={15} />} extra={<button type="button" className="cpa-link" onClick={() => goTab('members')}>All members →</button>}>
+          {!data ? <div className="cpa-skel" /> : (
+            <ul className="cpa-list">{data.signups.slice(0, 10).map((u) => (
+              <li key={u.id}><Who name={u.name} username={u.username} onOpen={() => openMember(u.id)} /><span className="cpa-meta"><small className="cpa-email">{u.email}</small><small>{u.google ? 'Google' : 'Email'} · {ago(u.createdAt)}</small></span></li>
+            ))}</ul>
+          )}
+        </Card>
+        <Card title="Latest audit entries" icon={<KeyRound size={15} />} wide extra={<button type="button" className="cpa-link" onClick={() => goTab('audit')}>Full audit log →</button>}>
+          {!data ? <div className="cpa-skel" /> : <AuditRows items={data.audit.slice(0, 8)} />}
+        </Card>
+      </div>
+    </>
+  );
+}
+
+function AuditRows({ items, onActor }: { items: AuditItem[]; onActor?: (a: AuditItem) => void }) {
+  if (!items.length) return <p className="cpa-empty">Nothing logged yet.</p>;
+  return (
+    <ul className="cpa-audit">{items.map((a) => (
+      <li key={a.id}>
+        <span className={`cpa-tag is-${a.category}`}>{a.category === 'admin' ? 'Admin' : 'Account'}</span>
+        <b>{label(a.action)}</b>
+        <span className="cpa-audit-who">{onActor && a.target?.startsWith('user:') ? <button type="button" className="cpa-link" onClick={() => onActor(a)}>{a.actor || 'Unknown'}</button> : a.actor || 'Unknown'}{a.target ? <> → <code>{a.target}</code></> : null}{a.detail && Object.keys(a.detail).length ? <small> {Object.entries(a.detail).map(([k, v]) => `${k}: ${String(v)}`).join(' · ')}</small> : null}</span>
+        <time title={dateOf(a.at)}>{ago(a.at)}</time>
+      </li>
+    ))}</ul>
+  );
+}
+
+function MembersTab({ openMember, refreshKey }: { openMember: (id: string) => void; refreshKey: number }) {
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<'new' | 'active' | 'reviews' | 'followers'>('new');
+  const [status, setStatus] = useState<'all' | 'suspended' | 'google'>('all');
+  const [rows, setRows] = useState<Member[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [more, setMore] = useState(false);
+  const dq = useDebounced(q);
+  const load = useCallback(async (offset = 0) => {
+    const r = await api<{ members: Member[]; total: number; hasMore: boolean }>(`/admin/members?q=${encodeURIComponent(dq)}&sort=${sort}&status=${status}&offset=${offset}`);
+    setRows((prev) => (offset ? [...(prev ?? []), ...r.members] : r.members));
+    setTotal(r.total); setMore(r.hasMore);
+  }, [dq, sort, status]);
+  useEffect(() => { void load(0); }, [load, refreshKey]);
+  return (
+    <Card title={`Members (${total.toLocaleString()})`} icon={<Users size={15} />} wide extra={
+      <div className="cpa-filters">
+        <label className="cpa-search"><Search size={14} /><input placeholder="Name, @username or email" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <Seg value={status} onChange={setStatus} options={[['all', 'All'], ['suspended', 'Suspended'], ['google', 'Google']]} />
+        <select className="cpa-select" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort members">
+          <option value="new">Newest</option><option value="active">Recently active</option><option value="reviews">Most reviews</option><option value="followers">Most followers</option>
+        </select>
+      </div>
+    }>
+      {!rows ? <div className="cpa-skel" /> : rows.length === 0 ? <p className="cpa-empty">No members match.</p> : (
+        <div className="cpa-table-wrap"><table className="cpa-table is-click">
+          <thead><tr><th>Member</th><th>Email</th><th>Reviews</th><th>Calls</th><th>Followers</th><th>Last seen</th><th>Joined</th><th>Status</th></tr></thead>
+          <tbody>{rows.map((m) => (
+            <tr key={m.id} onClick={() => openMember(m.id)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') openMember(m.id); }}>
+              <td><Who name={m.name} username={m.username} src={m.avatarUrl} /></td>
+              <td className="cpa-email">{m.email}</td><td>{m.reviews}</td><td>{m.calls}</td><td>{m.followers}</td>
+              <td>{ago(m.lastSeen)}</td><td>{ago(m.createdAt)}</td>
+              <td>{m.admin ? <span className="cpa-tag is-admin">Admin</span> : m.suspended ? <span className="cpa-tag is-danger">Suspended</span> : <span className="cpa-tag is-ok">Active</span>}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {more && <button type="button" className="cpa-more" onClick={() => void load(rows?.length ?? 0)}>Load more</button>}
+    </Card>
+  );
+}
+
+function ContentTab({ openMember, toast }: { openMember: (id: string) => void; toast: (t: string) => void }) {
+  const [type, setType] = useState<'reviews' | 'comments'>('reviews');
+  const [state, setState] = useState<'all' | 'visible' | 'hidden'>('all');
+  const [q, setQ] = useState('');
+  const dq = useDebounced(q);
+  const [items, setItems] = useState<ContentItem[] | null>(null);
+  const [more, setMore] = useState(false);
+  const load = useCallback(async (offset = 0) => {
+    const r = await api<{ items: ContentItem[]; hasMore: boolean }>(`/admin/content?type=${type}&state=${state}&q=${encodeURIComponent(dq)}&offset=${offset}`);
+    setItems((prev) => (offset ? [...(prev ?? []), ...r.items] : r.items)); setMore(r.hasMore);
+  }, [type, state, dq]);
+  useEffect(() => { setItems(null); void load(0); }, [load]);
+  const toggle = async (it: ContentItem) => {
+    try {
+      await api('/admin/content/hide', 'POST', { type: type === 'reviews' ? 'review' : 'comment', id: it.id, hidden: !it.hidden });
+      setItems((list) => list?.map((x) => (x.id === it.id ? { ...x, hidden: !x.hidden } : x)) ?? null);
+      toast(it.hidden ? 'Restored' : 'Hidden from everyone');
+    } catch (e) { toast((e as Error).message); }
+  };
+  return (
+    <Card title="Content" icon={<FileText size={15} />} wide extra={
+      <div className="cpa-filters">
+        <Seg value={type} onChange={setType} options={[['reviews', 'Reviews'], ['comments', 'Comments']]} />
+        <Seg value={state} onChange={setState} options={[['all', 'All'], ['visible', 'Visible'], ['hidden', 'Hidden']]} />
+        <label className="cpa-search"><Search size={14} /><input placeholder="Search text" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      </div>
+    }>
+      {!items ? <div className="cpa-skel" /> : items.length === 0 ? <p className="cpa-empty">Nothing here.</p> : (
+        <ul className="cpa-content">{items.map((it) => (
+          <li key={it.id} className={it.hidden ? 'is-hidden' : ''}>
+            <div className="cpa-content-head">
+              <Who name={it.name} username={it.username} onOpen={() => openMember(it.userId)} sub={`${it.username ? `@${it.username} · ` : ''}${ago(it.createdAt)}`} />
+              <div className="cpa-badges">
+                {it.isAi && <span className="cpa-tag is-event">AI</span>}
+                {it.reports > 0 && <span className="cpa-tag is-danger">{it.reports} report{it.reports === 1 ? '' : 's'}</span>}
+                {it.hidden && <span className="cpa-tag">Hidden</span>}
+                {it.deleted && <span className="cpa-tag">Deleted by author</span>}
+              </div>
+            </div>
+            {(it.titleName || it.kind) && <small className="cpa-content-on">{it.titleName ? `${it.titleName}${it.rating ? ` · ${it.rating}★` : ''}` : ''}{it.kind ? ` · ${label(it.kind)}` : ''}</small>}
+            <p>{it.body}</p>
+            <button type="button" className={`cpa-btn ${it.hidden ? 'is-ok' : 'is-danger'}`} onClick={() => void toggle(it)}>{it.hidden ? <><Eye size={14} /> Restore</> : <><EyeOff size={14} /> Hide</>}</button>
+          </li>
+        ))}</ul>
+      )}
+      {more && <button type="button" className="cpa-more" onClick={() => void load(items?.length ?? 0)}>Load more</button>}
+    </Card>
+  );
+}
+
+function AuditTab({ openMember }: { openMember: (id: string) => void }) {
+  const [category, setCategory] = useState<'all' | 'account' | 'admin'>('all');
+  const [q, setQ] = useState('');
+  const dq = useDebounced(q);
+  const [items, setItems] = useState<AuditItem[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const qs = `category=${category}&q=${encodeURIComponent(dq)}`;
+  const load = useCallback(async (before?: string) => {
+    const r = await api<{ items: AuditItem[]; nextBefore: string | null }>(`/admin/audit?${qs}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
+    setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
+  }, [qs]);
+  useEffect(() => { setItems(null); void load(); }, [load]);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch(`/api/admin/audit/export.csv?${qs}`, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Export failed');
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url; a.download = `cinepulse-audit-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    } finally { setExporting(false); }
+  };
+  return (
+    <Card title="Audit log" icon={<KeyRound size={15} />} wide extra={
+      <div className="cpa-filters">
+        <Seg value={category} onChange={setCategory} options={[['all', 'All'], ['account', 'Sign-ins'], ['admin', 'Admin actions']]} />
+        <label className="cpa-search"><Search size={14} /><input placeholder="Action, email or target" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <button type="button" className="cpa-btn is-ok" onClick={() => void exportCsv()} disabled={exporting}><Download size={14} /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
+      </div>
+    }>
+      {!items ? <div className="cpa-skel" /> : <AuditRows items={items} onActor={(a) => openMember(a.target!.slice(5))} />}
+      {next && <button type="button" className="cpa-more" onClick={() => void load(next)}>Load older</button>}
+    </Card>
+  );
+}
+
+function ActivityTab({ counts, openMember }: { counts: Overview['activityCounts']; openMember: (id: string) => void }) {
+  const [type, setType] = useState('');
+  const [items, setItems] = useState<EventItem[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const load = useCallback(async (before?: string) => {
+    const r = await api<{ items: EventItem[]; nextBefore: string | null }>(`/admin/activity?type=${encodeURIComponent(type)}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
+    setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
+  }, [type]);
+  useEffect(() => { setItems(null); void load(); }, [load]);
+  return (
+    <Card title="Activity" icon={<Activity size={15} />} wide extra={
+      <div className="cpa-chips">
+        <button type="button" className={!type ? 'is-on' : ''} onClick={() => setType('')}>All</button>
+        {counts.map((c) => <button key={c.type} type="button" className={type === c.type ? 'is-on' : ''} onClick={() => setType(c.type)}>{label(c.type)} <b>{c.n}</b></button>)}
+      </div>
+    }>
+      {!items ? <div className="cpa-skel" /> : items.length === 0 ? <p className="cpa-empty">No activity.</p> : (
+        <ul className="cpa-audit">{items.map((e) => (
+          <li key={e.id}>
+            <span className="cpa-tag is-event">Event</span>
+            <b>{label(e.type)}</b>
+            <span className="cpa-audit-who">{e.userId && e.username ? <button type="button" className="cpa-link" onClick={() => openMember(e.userId!)}>@{e.username}</button> : 'Guest'}{typeof e.meta.titleId === 'string' ? <> · <code>{e.meta.titleId}</code></> : null}{typeof e.meta.query === 'string' ? <> · “{String(e.meta.query).slice(0, 40)}”</> : null}</span>
+            <time title={dateOf(e.at)}>{ago(e.at)}</time>
+          </li>
+        ))}</ul>
+      )}
+      {next && <button type="button" className="cpa-more" onClick={() => void load(next)}>Load older</button>}
+    </Card>
+  );
+}
+
+// ─── Page ────────────────────────────────────────────────────────────────────
+export default function AdminConsole() {
+  const [tab, setTab] = useState<Tab>('overview');
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState('');
   const [auto, setAuto] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [auditFilter, setAuditFilter] = useState<'all' | 'account' | 'admin'>('all');
+  const [days, setDays] = useState(14);
+  const [member, setMember] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [toastText, setToastText] = useState('');
+  const inFlight = useRef(false);
   const [, setTick] = useState(0);
 
-  const inFlight = useRef(false);
+  const toast = useCallback((t: string) => { setToastText(t); window.setTimeout(() => setToastText((cur) => (cur === t ? '' : cur)), 3200); }, []);
   const load = useCallback(async () => {
-    if (inFlight.current) return; // a slow load never stacks up behind the auto-refresh
-    inFlight.current = true;
-    setBusy(true);
-    try {
-      setData(await api<Overview>('/admin/overview'));
-      setError('');
-    } catch (e) {
-      setError((e as Error).message || 'Admin access required');
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }, []);
-
+    if (inFlight.current) return;
+    inFlight.current = true; setBusy(true);
+    try { setData(await api<Overview>(`/admin/overview?days=${days}`)); setError(''); }
+    catch (e) { setError((e as Error).message || 'Admin access required'); }
+    finally { inFlight.current = false; setBusy(false); }
+  }, [days]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (!auto) return;
-    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, REFRESH_MS);
+    if (!auto || tab !== 'overview') return;
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 15_000);
     return () => window.clearInterval(t);
-  }, [auto, load]);
-  useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 5000); return () => window.clearInterval(t); }, []);
+  }, [auto, load, tab]);
+  useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 10_000); return () => window.clearInterval(t); }, []);
 
-  const audit = useMemo(() => (data?.audit ?? []).filter((a) => auditFilter === 'all' || a.category === auditFilter), [data, auditFilter]);
+  const tabs = useMemo<Array<[Tab, string, ReactNode]>>(() => [
+    ['overview', 'Overview', <Zap key="o" size={14} />], ['members', 'Members', <Users key="m" size={14} />], ['content', 'Content', <FileText key="c" size={14} />],
+    ['audit', 'Audit log', <KeyRound key="a" size={14} />], ['activity', 'Activity', <Activity key="v" size={14} />],
+  ], []);
 
   if (error && !data) {
     return (
-      <main className="ad-page">
-        <div className="ad-denied">
+      <main className="cpa-page">
+        <div className="cpa-denied">
           <Shield size={28} />
           <h1>Admin only</h1>
-          <p>{error.includes('Admin') || error.includes('Authentication') ? 'Sign in with an admin account to see the dashboard.' : error}</p>
-          <Link href="/" className="ad-btn"><ArrowLeft size={15} /> Back to CinePulse</Link>
+          <p>{/Admin|Authentication/.test(error) ? 'Sign in with an admin account to open the console.' : error}</p>
+          <Link href="/" className="cpa-btn is-ok"><ArrowLeft size={15} /> Back to CinePulse</Link>
         </div>
       </main>
     );
   }
 
-  const k = data?.kpis;
-  const kpis: Array<{ key: string; label: string; value: number | undefined; sub: string; icon: ReactNode; tone: string; live?: boolean }> = [
-    { key: 'live', label: 'Live now', value: k?.liveNow, sub: k ? `${k.liveSignedIn} signed in · ${k.liveInApp} in the app` : '', icon: <Zap size={15} />, tone: 'mint', live: true },
-    { key: 'today', label: 'Visitors today', value: k?.visitorsToday, sub: 'Unique browsers', icon: <Activity size={15} />, tone: 'sky' },
-    { key: 'members', label: 'Members', value: k?.members, sub: k ? `+${k.newToday} today · +${k.newWeek} this week` : '', icon: <Users size={15} />, tone: 'violet' },
-    { key: 'installs', label: 'App installs', value: k?.installs, sub: k ? `+${k.installsWeek} this week` : '', icon: <Download size={15} />, tone: 'amber' },
-    { key: 'calls', label: 'Calls (24h)', value: k?.forecasts24h, sub: 'Hit / flop forecasts', icon: <TrendingUp size={15} />, tone: 'mint' },
-    { key: 'reviews', label: 'Reviews (24h)', value: k?.reviews24h, sub: `${k?.follows24h ?? 0} new follows`, icon: <MessageSquare size={15} />, tone: 'rose' },
-  ];
-
   return (
-    <main className="ad-page">
-      <header className="ad-head">
+    <main className="cpa-page">
+      <header className="cpa-head">
         <div>
-          <Link href="/" className="ad-back"><ArrowLeft size={14} /> CinePulse</Link>
-          <h1><Shield size={22} /> Admin dashboard</h1>
-          <p>{data ? <>Updated {ago(data.generatedAt)}{auto ? ' · refreshes every 15 s' : ' · paused'}</> : 'Loading…'}</p>
-          {data?.partial?.length ? <p className="ad-partial">Some sections didn’t load in time ({data.partial.join(', ')}). They’ll fill in on the next refresh.</p> : null}
+          <Link href="/" className="cpa-back"><ArrowLeft size={14} /> CinePulse</Link>
+          <h1><ShieldCheck size={22} /> Admin console</h1>
+          <p>{data ? <>Updated {ago(data.generatedAt)}{tab === 'overview' ? (auto ? ' · live, every 15 s' : ' · paused') : ''}</> : 'Loading…'}</p>
+          {data?.partial?.length ? <p className="cpa-partial">Some sections didn’t load in time ({data.partial.join(', ')}); they fill in on the next refresh.</p> : null}
         </div>
-        <div className="ad-head-actions">
-          <button type="button" className="ad-btn is-ghost" onClick={() => setAuto((v) => !v)}>{auto ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Resume</>}</button>
-          <button type="button" className="ad-btn" onClick={() => void load()} disabled={busy}><RefreshCw size={14} className={busy ? 'is-spin' : ''} /> Refresh</button>
+        <div className="cpa-head-actions">
+          {tab === 'overview' && <button type="button" className="cpa-btn" onClick={() => setAuto((v) => !v)}>{auto ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Resume</>}</button>}
+          <button type="button" className="cpa-btn is-ok" onClick={() => { void load(); setRefreshKey((n) => n + 1); }} disabled={busy}><RefreshCw size={14} className={busy ? 'is-spin' : ''} /> Refresh</button>
         </div>
       </header>
 
-      <nav className="ad-tools" aria-label="Admin tools">
-        <Link href="/admin/reports"><Flag size={14} /> Moderation</Link>
-        <Link href="/admin/announce"><Mail size={14} /> Announcements</Link>
-        <Link href="/admin/demo-crowd"><Users size={14} /> Demo crowd</Link>
-        <Link href="/admin/ai-community"><Bot size={14} /> AI community</Link>
+      <nav className="cpa-tabs" role="tablist" aria-label="Admin sections">
+        {tabs.map(([id, l, icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>{icon}{l}</button>)}
+        <span className="cpa-tabs-gap" />
+        <Link href="/admin/reports" className="cpa-tool"><Flag size={13} /> Reports</Link>
+        <Link href="/admin/announce" className="cpa-tool"><Mail size={13} /> Announce</Link>
+        <Link href="/admin/demo-crowd" className="cpa-tool"><Users size={13} /> Demo crowd</Link>
+        <Link href="/admin/ai-community" className="cpa-tool"><Bot size={13} /> AI community</Link>
       </nav>
 
-      <div className="ad-kpis">
-        {kpis.map((x, i) => (
-          <div key={x.key} className={`ad-kpi is-${x.tone}`} style={{ '--i': i } as CSSProperties}>
-            <span className="ad-kpi-label">{x.live && <i className="ad-pulse" aria-hidden="true" />}{x.icon}{x.label}</span>
-            <b>{x.value === undefined ? '–' : x.value.toLocaleString()}</b>
-            <small>{x.sub}</small>
-          </div>
-        ))}
+      <div className="cpa-panel" key={tab}>
+        {tab === 'overview' && <OverviewTab data={data} days={days} setDays={setDays} openMember={setMember} goTab={setTab} />}
+        {tab === 'members' && <MembersTab openMember={setMember} refreshKey={refreshKey} />}
+        {tab === 'content' && <ContentTab openMember={setMember} toast={toast} />}
+        {tab === 'audit' && <AuditTab openMember={setMember} />}
+        {tab === 'activity' && <ActivityTab counts={data?.activityCounts ?? []} openMember={setMember} />}
       </div>
 
-      <div className="ad-grid">
-        <Card title="Last 14 days" icon={<TrendingUp size={15} />} className="is-wide">
-          {data ? <Trend data={data.trend} /> : <div className="ad-skel" />}
-        </Card>
-
-        <Card title="Live now" icon={<Zap size={15} />} className="is-wide" extra={<span className="ad-count">{data?.live.filter((l) => l.active).length ?? 0} active · last 15 min shown</span>}>
-          {!data ? <div className="ad-skel" /> : data.live.length === 0 ? <p className="ad-empty">No one on the site in the last 15 minutes.</p> : (
-            <div className="ad-table-wrap"><table className="ad-table">
-              <thead><tr><th>Who</th><th>Where</th><th>Device</th><th>On site</th><th>Seen</th></tr></thead>
-              <tbody>
-                {data.live.map((l) => (
-                  <tr key={l.visitor + l.since} className={l.active ? 'is-active' : ''}>
-                    <td><Who name={l.name} username={l.username} visitor={l.visitor} avatarUrl={l.avatarUrl} /></td>
-                    <td><code>{l.view ? label(l.view) : l.path}</code></td>
-                    <td><span className="ad-dev"><DeviceIcon device={l.device} /> {l.platform || label(l.device)}{l.inApp && <em>App</em>}</span></td>
-                    <td>{span(l.since, l.lastSeen)}</td>
-                    <td>{l.active ? <span className="ad-on"><i /> Now</span> : ago(l.lastSeen)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-          )}
-        </Card>
-
-        <Card title="App installs" icon={<Download size={15} />} extra={<span className="ad-count">{data?.kpis.installs ?? 0} total</span>}>
-          {!data ? <div className="ad-skel" /> : data.installs.length === 0 ? <p className="ad-empty">No installs recorded yet. They show up when someone installs CinePulse or opens the installed app.</p> : (
-            <ul className="ad-list">
-              {data.installs.map((a) => (
-                <li key={a.visitor + a.installedAt}>
-                  <Who name={a.name} username={a.username} visitor={a.visitor} />
-                  <span className="ad-meta"><span className="ad-dev"><DeviceIcon device={a.device} /> {a.platform || label(a.device)}</span><small>{ago(a.installedAt)} · {a.opens} open{a.opens === 1 ? '' : 's'}</small></span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Newest members" icon={<UserPlus size={15} />}>
-          {!data ? <div className="ad-skel" /> : (
-            <ul className="ad-list">
-              {data.signups.map((u) => (
-                <li key={u.id}>
-                  <Who name={u.name} username={u.username} visitor={u.id.slice(0, 6)} />
-                  <span className="ad-meta"><small className="ad-email">{u.email}</small><small>{u.google ? 'Google' : 'Email'} · {ago(u.createdAt)}</small></span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Audit log" icon={<KeyRound size={15} />} className="is-wide" extra={
-          <div className="ad-seg" role="group" aria-label="Filter audit log">
-            {(['all', 'account', 'admin'] as const).map((f) => <button key={f} type="button" className={auditFilter === f ? 'is-on' : ''} onClick={() => setAuditFilter(f)}>{f === 'all' ? 'All' : f === 'account' ? 'Sign-ins' : 'Admin actions'}</button>)}
-          </div>
-        }>
-          {!data ? <div className="ad-skel" /> : audit.length === 0 ? <p className="ad-empty">Nothing logged yet. Sign-ins and admin actions appear here from now on.</p> : (
-            <ul className="ad-audit">
-              {audit.map((a) => (
-                <li key={a.id}>
-                  <span className={`ad-tag is-${a.category}`}>{a.category === 'admin' ? 'Admin' : 'Account'}</span>
-                  <b>{label(a.action)}</b>
-                  <span className="ad-audit-who">{a.actor || 'Unknown'}{a.target ? <> → <code>{a.target}</code></> : null}</span>
-                  <time>{ago(a.at)}</time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Recent activity" icon={<Activity size={15} />} className="is-wide" extra={
-          <div className="ad-chips">{data?.activityCounts.slice(0, 6).map((c) => <span key={c.type}>{label(c.type)} <b>{c.n}</b></span>)}</div>
-        }>
-          {!data ? <div className="ad-skel" /> : data.activity.length === 0 ? <p className="ad-empty">No activity yet.</p> : (
-            <ul className="ad-audit">
-              {data.activity.map((e, i) => (
-                <li key={i}>
-                  <span className="ad-tag is-event">Event</span>
-                  <b>{label(e.type)}</b>
-                  <span className="ad-audit-who">{e.username ? `@${e.username}` : 'Guest'}{typeof e.meta.titleId === 'string' ? <> · <code>{e.meta.titleId}</code></> : null}</span>
-                  <time>{ago(e.at)}</time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-      <p className="ad-foot">Visitors are counted by a random id stored on their device; guests stay anonymous. Presence older than 30 days and audit entries older than 180 days are removed automatically.</p>
+      {member && <MemberDrawer id={member} onClose={() => setMember(null)} onChanged={() => setRefreshKey((n) => n + 1)} toast={toast} />}
+      {toastText && <div className="cpa-toast" role="status">{toastText}</div>}
+      <p className="cpa-foot">Every admin action here is recorded in the audit log. Visitors are counted by a random id on their device; guests stay anonymous.</p>
     </main>
   );
 }

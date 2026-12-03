@@ -69,7 +69,8 @@ const num = (v: unknown) => Number(v || 0);
 
 let lastPrune = 0;
 
-export async function getAdminOverview() {
+export async function getAdminOverview(rangeDays = 14) {
+  const span = [7, 14, 30].includes(rangeDays) ? rangeDays : 14;
   const d = db();
   const t = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -115,11 +116,11 @@ export async function getAdminOverview() {
     ['members', 'new24', 'new7', 'live', 'live_signed', 'live_app', 'today', 'installs', 'installs7', 'forecasts24', 'reviews24', 'follows24'].map(one);
 
   const [liveRows, installRows, signupRows, auditRows, eventRows, eventCounts, visitorDays, signupDays] = await Promise.all([
-    timed('live', d.all(`SELECT p.visitor_id, p.path, p.view, p.device, p.platform, p.standalone, p.first_seen, p.last_seen, p.pings,
+    timed('live', d.all(`SELECT p.visitor_id, p.user_id, p.path, p.view, p.device, p.platform, p.standalone, p.first_seen, p.last_seen, p.pings,
                   u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name, u.avatar_url
            FROM presence p LEFT JOIN users u ON u.id = p.user_id
            WHERE p.last_seen >= ? ORDER BY p.last_seen DESC LIMIT 100`, t - 15 * 60_000), [] as any[]),
-    timed('installs', d.all(`SELECT a.visitor_id, a.platform, a.device, a.source, a.installed_at, a.last_open, a.opens, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name
+    timed('installs', d.all(`SELECT a.visitor_id, a.user_id, a.platform, a.device, a.source, a.installed_at, a.last_open, a.opens, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name
            FROM app_installs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.installed_at DESC LIMIT 60`), [] as any[]),
     timed('signups', d.all(`SELECT u.id, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name, u.email, u.created_at, u.password_hash LIKE 'oauth:%' AS oauth
            FROM users u WHERE ${real} ORDER BY u.created_at DESC LIMIT 120`), [] as any[]),
@@ -127,14 +128,14 @@ export async function getAdminOverview() {
     timed('events', d.all(`SELECT e.event_type, e.metadata_json, e.created_at, u.username FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
            ORDER BY e.created_at DESC LIMIT 60`), [] as any[]),
     timed('eventCounts', d.all('SELECT event_type, COUNT(*) AS n FROM analytics_events WHERE created_at >= ? GROUP BY event_type ORDER BY n DESC LIMIT 12', iso(t - 86_400_000).replace('T', ' ').slice(0, 19)), [] as any[]),
-    timed('visitorDays', d.all('SELECT day, COUNT(*) AS n FROM visitor_days WHERE day >= ? GROUP BY day ORDER BY day', day(t - 13 * 86_400_000)), [] as any[]),
-    timed('signupDays', d.all(`SELECT SUBSTR(u.created_at, 1, 10) AS day, COUNT(*) AS n FROM users u WHERE ${real} AND u.created_at >= ? GROUP BY SUBSTR(u.created_at, 1, 10) ORDER BY day`, iso(t - 13 * 86_400_000).slice(0, 10)), [] as any[]),
+    timed('visitorDays', d.all('SELECT day, COUNT(*) AS n FROM visitor_days WHERE day >= ? GROUP BY day ORDER BY day', day(t - (span - 1) * 86_400_000)), [] as any[]),
+    timed('signupDays', d.all(`SELECT SUBSTR(u.created_at, 1, 10) AS day, COUNT(*) AS n FROM users u WHERE ${real} AND u.created_at >= ? GROUP BY SUBSTR(u.created_at, 1, 10) ORDER BY day`, iso(t - (span - 1) * 86_400_000).slice(0, 10)), [] as any[]),
   ]) as Array<any[]>;
 
   const total = Date.now() - t;
   if (total > 4000 || failed.length) console.warn('[admin-overview] slow or partial', JSON.stringify({ total, timings, failed }));
 
-  const days = Array.from({ length: 14 }, (_, i) => day(t - (13 - i) * 86_400_000));
+  const days = Array.from({ length: span }, (_, i) => day(t - (span - 1 - i) * 86_400_000));
   const byDay = (rows: any[]) => new Map(rows.map((r) => [String(r.day), num(r.n)]));
   const v = byDay(visitorDays);
   const s = byDay(signupDays);
@@ -150,12 +151,12 @@ export async function getAdminOverview() {
     },
     trend: days.map((dd) => ({ day: dd, visitors: v.get(dd) ?? 0, signups: s.get(dd) ?? 0 })),
     live: liveRows.map((r) => ({
-      visitor: String(r.visitor_id).slice(0, 6), name: r.name || null, username: r.username || null, avatarUrl: r.avatar_url || null,
+      visitor: String(r.visitor_id).slice(0, 6), userId: r.user_id || null, name: r.name || null, username: r.username || null, avatarUrl: r.avatar_url || null,
       path: r.path || '/', view: r.view || null, device: r.device || 'desktop', platform: r.platform || null, inApp: num(r.standalone) === 1,
       since: num(r.first_seen), lastSeen: num(r.last_seen), pings: num(r.pings), active: num(r.last_seen) >= t - LIVE_WINDOW_MS,
     })),
     installs: installRows.map((r) => ({
-      visitor: String(r.visitor_id).slice(0, 6), name: r.name || null, username: r.username || null, platform: r.platform || null,
+      visitor: String(r.visitor_id).slice(0, 6), userId: r.user_id || null, name: r.name || null, username: r.username || null, platform: r.platform || null,
       device: r.device || 'desktop', source: r.source, installedAt: num(r.installed_at), lastOpen: num(r.last_open), opens: num(r.opens),
     })),
     // Test / placeholder addresses are left out of the newest-members list.

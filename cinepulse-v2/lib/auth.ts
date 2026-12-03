@@ -111,6 +111,8 @@ export async function currentUser(request: Request): Promise<User | null> {
       try {
         const { data: { user }, error } = await supabase.auth.getUser();
         if (user && !error) {
+          const suspended = await db().get<{ suspended_at: string | null }>('SELECT suspended_at FROM users WHERE id = ?', user.id).catch(() => null);
+          if (suspended?.suspended_at) return null;
           const meta = user.user_metadata || {};
           const isGoogle = user.app_metadata?.provider === 'google' || user.identities?.some(i => i.provider === 'google');
           return {
@@ -135,6 +137,8 @@ export async function currentUser(request: Request): Promise<User | null> {
         (await db().run('DELETE FROM sessions WHERE token_hash=?', hashToken(token)));
         return null;
       }
+      // A suspended member is signed out everywhere until an admin lifts the suspension.
+      if (row.suspended_at) return null;
       return userRow(row);
     }
   } catch {}
@@ -522,6 +526,8 @@ export async function createSession(userId: string): Promise<string> {
   // password or deliverable email, and this makes sure no route can ever sign one in.
   const target = await db().get<{ is_demo: number | null }>('SELECT is_demo FROM users WHERE id = ?', userId);
   if (Number(target?.is_demo) === 1) throw forbidden('Demo members cannot sign in');
+  const status = await db().get<{ suspended_at: string | null }>('SELECT suspended_at FROM users WHERE id = ?', userId);
+  if (status?.suspended_at) throw forbidden('This account is suspended. Contact the CinePulse team if you think this is a mistake.');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
   // Opaque random token; only its SHA-256 hash is stored.
   const token = randomBytes(32).toString('base64url');

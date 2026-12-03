@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 29;
+export const CURRENT_SCHEMA_VERSION = 30;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -850,6 +850,14 @@ function migrate(d: DatabaseSync): void {
       `);
       d.exec('PRAGMA user_version = 29');
       version = 29;
+    }
+    if (version < 30) {
+      // v30: member suspension (admin console). Mirrors migrations/pg/0020.
+      if (!hasColumn(d, 'users', 'suspended_at')) d.exec('ALTER TABLE users ADD COLUMN suspended_at TEXT');
+      if (!hasColumn(d, 'users', 'suspended_reason')) d.exec('ALTER TABLE users ADD COLUMN suspended_reason TEXT');
+      d.exec('CREATE INDEX IF NOT EXISTS idx_reviews_hidden ON reviews(hidden_at)');
+      d.exec('PRAGMA user_version = 30');
+      version = 30;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

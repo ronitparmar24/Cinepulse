@@ -8,7 +8,7 @@ import { resolvePendingCalls } from '../../cron/resolveCalls';
 import { snapshotUpcomingTitles } from '../../cron/snapshotHype';
 import { requireAdmin } from '../../auth/guards';
 import type { ApiContext } from '../http';
-import { body, json } from '../http';
+import { body, json, param } from '../http';
 
 async function runReminders() {
   const { runReleaseReminders } = await import('../../reminders');
@@ -110,7 +110,45 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
   if (parts[0] === 'admin' && parts[1] === 'overview' && parts.length === 2 && method === 'GET') {
     await requireAdmin(request);
     const { getAdminOverview } = await import('../../adminInsights');
-    return json(await getAdminOverview(), 200, { 'Cache-Control': 'private, no-store' });
+    return json(await getAdminOverview(Number(query.get('days')) || 14), 200, { 'Cache-Control': 'private, no-store' });
+  }
+
+  // ─── Admin console: members, content, audit log, activity (admins only; every action audited) ───
+  if (parts[0] === 'admin' && ['members', 'content', 'audit', 'activity'].includes(parts[1] ?? '')) {
+    const admin = await requireAdmin(request);
+    const c = await import('../../adminConsole');
+    const noStore = { 'Cache-Control': 'private, no-store' };
+    if (parts[1] === 'members' && parts.length === 2 && method === 'GET') {
+      return json(await c.listMembers({ q: query.get('q'), sort: query.get('sort'), status: query.get('status'), offset: query.get('offset') }), 200, noStore);
+    }
+    if (parts[1] === 'members' && parts.length === 3 && method === 'GET') {
+      const m = await c.memberDetail(param(parts, 2, 'id'));
+      return m ? json(m, 200, noStore) : json({ error: 'Member not found' }, 404);
+    }
+    if (parts[1] === 'members' && parts.length === 4 && method === 'POST') {
+      const id = param(parts, 2, 'id');
+      if (parts[3] === 'suspend') return json(await c.setSuspended(admin, id, true, (await body(request, 1024)).reason), 200, noStore);
+      if (parts[3] === 'unsuspend') return json(await c.setSuspended(admin, id, false), 200, noStore);
+      if (parts[3] === 'signout') return json(await c.signOutEverywhere(admin, id), 200, noStore);
+    }
+    if (parts[1] === 'content' && parts.length === 2 && method === 'GET') {
+      return json(await c.listContent({ type: query.get('type'), q: query.get('q'), state: query.get('state'), offset: query.get('offset') }), 200, noStore);
+    }
+    if (parts[1] === 'content' && parts[2] === 'hide' && method === 'POST') {
+      const b = await body(request, 1024);
+      return json(await c.setHidden(admin, b.type, b.id, !!b.hidden), 200, noStore);
+    }
+    if (parts[1] === 'audit' && parts.length === 2 && method === 'GET') {
+      return json(await c.listAudit({ category: query.get('category'), q: query.get('q'), before: query.get('before') }), 200, noStore);
+    }
+    if (parts[1] === 'audit' && parts[2] === 'export.csv' && method === 'GET') {
+      const { items } = await c.listAudit({ category: query.get('category'), q: query.get('q'), limit: 1000 });
+      await import('../../adminInsights').then((m) => m.recordAudit('admin', 'audit_exported', admin, null, { rows: items.length }));
+      return new Response(c.auditCsv(items), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="cinepulse-audit-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'private, no-store' } });
+    }
+    if (parts[1] === 'activity' && parts.length === 2 && method === 'GET') {
+      return json(await c.listActivity({ type: query.get('type'), before: query.get('before') }), 200, noStore);
+    }
   }
 
   // ─── Demo crowd (admins only): GET status, POST seed / tick / remove ───
