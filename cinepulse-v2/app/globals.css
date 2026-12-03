@@ -11060,3 +11060,13 @@ dialog.modal[data-morph-img] .mini-pred-badge { animation-delay: .3s !important;
 @media (prefers-reduced-motion: reduce) {
   .wx-card, .wx-card.is-fresh, .wx-hidden-veil, .wx-empty, .wx-empty-btn .is-spinning { animation: none !important; transition: none !important; }
 }
+
+/* "The AI Pulse Crew is writing their takes…" (Reviews.tsx) */
+.crew-writing { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 12px 14px; border: 1px dashed rgba(196, 181, 253, 0.3); border-radius: 14px; font-size: 13px; color: #c4b5fd; background: rgba(196, 181, 253, 0.06); animation: crew-in 0.35s ease both; }
+.crew-writing-dots { display: inline-flex; gap: 3px; }
+.crew-writing-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: crew-blink 1.2s ease-in-out infinite; }
+.crew-writing-dots i:nth-child(2) { animation-delay: 0.2s; }
+.crew-writing-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes crew-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes crew-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .crew-writing, .crew-writing-dots i { animation: none; } }

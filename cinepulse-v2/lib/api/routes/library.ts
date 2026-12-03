@@ -197,6 +197,16 @@ export async function handleLibrary({ request, parts, method, query }: ApiContex
     return json({ ok: true });
   }
 
+  // AI Pulse Crew takes for a title, written the first time anyone opens its Community tab
+  // (idempotent and budgeted; see lib/ai/crewReviews.ts).
+  if (parts[0] === 'reviews' && parts.length === 3 && parts[2] === 'crew' && method === 'POST') {
+    const id = param(parts, 1, 'id');
+    if (!/^(movie|tv)-[1-9][0-9]*$/.test(id)) return json({ status: 'skipped', created: 0 });
+    const { titleById } = await import('../../catalog');
+    const { ensureCrewReviews } = await import('../../ai/crewReviews');
+    return json(await ensureCrewReviews(await titleById(id)), 200, { 'Cache-Control': 'private, no-store' });
+  }
+
   // Spoiler explicit reveal
   if (parts[0] === 'reviews' && parts.length === 3 && parts[2] === 'reveal' && method === 'POST') {
     const user = await requireUser(request);

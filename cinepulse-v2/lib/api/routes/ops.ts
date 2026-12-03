@@ -81,8 +81,10 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const result = await runAiTick().finally(() => alerts);
     // Demo crowd: a few labelled sample-member actions a day (capped; a no-op until an admin seeds it).
     const demoCrowd = await import('../../demoCrowdEngine').then((m) => m.runDemoTick()).catch((e: Error) => ({ error: e.message }));
-    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 150_000, crew: true })).catch((e: Error) => ({ error: e.message }));
-    return json({ ...(result as object), reminders, streamingAlerts: await alerts, demoCrowd, predictions });
+    // AI Pulse Crew: labelled takes on a few real trending / in-cinemas / upcoming titles.
+    const crewReviews = await import('../../ai/crewReviews').then((m) => m.crewReviewTick(4)).catch((e: Error) => ({ error: e.message }));
+    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 120_000, crew: true })).catch((e: Error) => ({ error: e.message }));
+    return json({ ...(result as object), reminders, streamingAlerts: await alerts, demoCrowd, crewReviews, predictions });
   }
 
   // ─── Presence heartbeat + app installs (anyone; feeds the admin dashboard) ───
