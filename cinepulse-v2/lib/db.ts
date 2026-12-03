@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 28;
+export const CURRENT_SCHEMA_VERSION = 29;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -839,6 +839,17 @@ function migrate(d: DatabaseSync): void {
       `);
       d.exec('PRAGMA user_version = 28');
       version = 28;
+    }
+    if (version < 29) {
+      // v29: indexes for the admin dashboard's date-ranged reads (mirrors migrations/pg/0019).
+      d.exec(`
+        CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_users_created ON users(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_forecasts_created ON forecasts(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_follows_created ON follows(created_at DESC);
+      `);
+      d.exec('PRAGMA user_version = 29');
+      version = 29;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

@@ -77,20 +77,27 @@ export async function getAdminOverview() {
   await d.run('DELETE FROM audit_log WHERE created_at < ?', iso(t - 180 * 86_400_000)).catch(() => {});
 
   const real = realUsersOnly('u');
-  const [members, new24, new7, live, liveSigned, liveApp, today, installs, installs7, forecasts24, reviews24, follows24] = await Promise.all([
-    d.get(`SELECT COUNT(*) AS n FROM users u WHERE ${real}`),
-    d.get(`SELECT COUNT(*) AS n FROM users u WHERE ${real} AND u.created_at >= ?`, iso(t - 86_400_000)),
-    d.get(`SELECT COUNT(*) AS n FROM users u WHERE ${real} AND u.created_at >= ?`, iso(t - 7 * 86_400_000)),
-    d.get('SELECT COUNT(*) AS n FROM presence WHERE last_seen >= ?', t - LIVE_WINDOW_MS),
-    d.get('SELECT COUNT(*) AS n FROM presence WHERE last_seen >= ? AND user_id IS NOT NULL', t - LIVE_WINDOW_MS),
-    d.get('SELECT COUNT(*) AS n FROM presence WHERE last_seen >= ? AND standalone = 1', t - LIVE_WINDOW_MS),
-    d.get('SELECT COUNT(*) AS n FROM visitor_days WHERE day = ?', day(t)),
-    d.get('SELECT COUNT(*) AS n FROM app_installs'),
-    d.get('SELECT COUNT(*) AS n FROM app_installs WHERE installed_at >= ?', t - 7 * 86_400_000),
-    d.get('SELECT COUNT(*) AS n FROM forecasts f JOIN users u ON u.id = f.user_id WHERE ' + real + ' AND f.created_at >= ?', iso(t - 86_400_000)),
-    d.get('SELECT COUNT(*) AS n FROM reviews r JOIN users u ON u.id = r.user_id WHERE ' + real + ' AND r.created_at >= ?', iso(t - 86_400_000)),
-    d.get("SELECT COUNT(*) AS n FROM follows f JOIN users u ON u.id = f.follower_id WHERE " + real + " AND f.status = 'accepted' AND f.created_at >= ?", iso(t - 86_400_000)),
-  ]) as Array<{ n: number | string } | undefined>;
+  // All headline numbers in one round trip (they used to be twelve queries queued on two connections).
+  const k = (await d.get(
+    `SELECT
+       (SELECT COUNT(*) FROM users u WHERE ${real}) AS members,
+       (SELECT COUNT(*) FROM users u WHERE ${real} AND u.created_at >= ?) AS new24,
+       (SELECT COUNT(*) FROM users u WHERE ${real} AND u.created_at >= ?) AS new7,
+       (SELECT COUNT(*) FROM presence WHERE last_seen >= ?) AS live,
+       (SELECT COUNT(*) FROM presence WHERE last_seen >= ? AND user_id IS NOT NULL) AS live_signed,
+       (SELECT COUNT(*) FROM presence WHERE last_seen >= ? AND standalone = 1) AS live_app,
+       (SELECT COUNT(*) FROM visitor_days WHERE day = ?) AS today,
+       (SELECT COUNT(*) FROM app_installs) AS installs,
+       (SELECT COUNT(*) FROM app_installs WHERE installed_at >= ?) AS installs7,
+       (SELECT COUNT(*) FROM forecasts f JOIN users u ON u.id = f.user_id WHERE ${real} AND f.created_at >= ?) AS forecasts24,
+       (SELECT COUNT(*) FROM reviews r JOIN users u ON u.id = r.user_id WHERE ${real} AND r.created_at >= ?) AS reviews24,
+       (SELECT COUNT(*) FROM follows f JOIN users u ON u.id = f.follower_id WHERE ${real} AND f.status = 'accepted' AND f.created_at >= ?) AS follows24`,
+    iso(t - 86_400_000), iso(t - 7 * 86_400_000), t - LIVE_WINDOW_MS, t - LIVE_WINDOW_MS, t - LIVE_WINDOW_MS, day(t),
+    t - 7 * 86_400_000, iso(t - 86_400_000), iso(t - 86_400_000), iso(t - 86_400_000),
+  )) as Record<string, number | string> | undefined;
+  const one = (key: string) => ({ n: k?.[key] ?? 0 });
+  const [members, new24, new7, live, liveSigned, liveApp, today, installs, installs7, forecasts24, reviews24, follows24] =
+    ['members', 'new24', 'new7', 'live', 'live_signed', 'live_app', 'today', 'installs', 'installs7', 'forecasts24', 'reviews24', 'follows24'].map(one);
 
   const [liveRows, installRows, signupRows, auditRows, eventRows, eventCounts, visitorDays, signupDays] = await Promise.all([
     d.all(`SELECT p.visitor_id, p.path, p.view, p.device, p.platform, p.standalone, p.first_seen, p.last_seen, p.pings,
