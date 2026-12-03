@@ -114,3 +114,4 @@
 @media (prefers-reduced-motion: reduce) {
   .ad-page *, .ad-page *::after { animation: none !important; transition: none !important; }
 }
+.ad-partial { margin-top: 4px !important; color: #fbbf24 !important; }

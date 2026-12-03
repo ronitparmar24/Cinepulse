@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Activity, ArrowLeft, Bot, Download, Flag, KeyRound, Laptop, Mail, MessageSquare, Pause, Play, RefreshCw,
@@ -10,6 +10,7 @@ import './admin-dash.css';
 
 interface Overview {
   generatedAt: string;
+  partial?: string[];
   kpis: {
     members: number; newToday: number; newWeek: number; liveNow: number; liveSignedIn: number; liveInApp: number;
     visitorsToday: number; installs: number; installsWeek: number; forecasts24h: number; reviews24h: number; follows24h: number;
@@ -93,7 +94,10 @@ export default function AdminDashboard() {
   const [auditFilter, setAuditFilter] = useState<'all' | 'account' | 'admin'>('all');
   const [, setTick] = useState(0);
 
+  const inFlight = useRef(false);
   const load = useCallback(async () => {
+    if (inFlight.current) return; // a slow load never stacks up behind the auto-refresh
+    inFlight.current = true;
     setBusy(true);
     try {
       setData(await api<Overview>('/admin/overview'));
@@ -101,6 +105,7 @@ export default function AdminDashboard() {
     } catch (e) {
       setError((e as Error).message || 'Admin access required');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }, []);
@@ -145,6 +150,7 @@ export default function AdminDashboard() {
           <Link href="/" className="ad-back"><ArrowLeft size={14} /> CinePulse</Link>
           <h1><Shield size={22} /> Admin dashboard</h1>
           <p>{data ? <>Updated {ago(data.generatedAt)}{auto ? ' · refreshes every 15 s' : ' · paused'}</> : 'Loading…'}</p>
+          {data?.partial?.length ? <p className="ad-partial">Some sections didn’t load in time ({data.partial.join(', ')}). They’ll fill in on the next refresh.</p> : null}
         </div>
         <div className="ad-head-actions">
           <button type="button" className="ad-btn is-ghost" onClick={() => setAuto((v) => !v)}>{auto ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Resume</>}</button>

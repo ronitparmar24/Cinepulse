@@ -67,18 +67,33 @@ export async function recordAudit(category: 'account' | 'admin', action: string,
 
 const num = (v: unknown) => Number(v || 0);
 
+let lastPrune = 0;
+
 export async function getAdminOverview() {
   const d = db();
   const t = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
-  // Housekeeping (cheap, indexed): old presence rows and old audit entries.
-  await d.run('DELETE FROM presence WHERE last_seen < ?', t - 30 * 86_400_000).catch(() => {});
-  await d.run('DELETE FROM visitor_days WHERE day < ?', day(t - 120 * 86_400_000)).catch(() => {});
-  await d.run('DELETE FROM audit_log WHERE created_at < ?', iso(t - 180 * 86_400_000)).catch(() => {});
+  // Each part is timed and allowed to fail on its own: a slow section shows as empty instead of
+  // taking the whole dashboard down, and slow runs are logged with what was slow.
+  const timings: Record<string, number> = {};
+  const failed: string[] = [];
+  const timed = async <T,>(label: string, p: Promise<T>, fallback: T): Promise<T> => {
+    const s0 = Date.now();
+    try { return await p; } catch { failed.push(label); return fallback; } finally { timings[label] = Date.now() - s0; }
+  };
+  // Housekeeping (cheap, indexed): old presence rows and old audit entries, at most every 10 minutes.
+  if (t - lastPrune > 10 * 60_000) {
+    lastPrune = t;
+    await timed('prune', Promise.all([
+      d.run('DELETE FROM presence WHERE last_seen < ?', t - 30 * 86_400_000),
+      d.run('DELETE FROM visitor_days WHERE day < ?', day(t - 120 * 86_400_000)),
+      d.run('DELETE FROM audit_log WHERE created_at < ?', iso(t - 180 * 86_400_000)),
+    ]).then(() => true), false);
+  }
 
   const real = realUsersOnly('u');
   // All headline numbers in one round trip (they used to be twelve queries queued on two connections).
-  const k = (await d.get(
+  const k = (await timed('kpis', d.get(
     `SELECT
        (SELECT COUNT(*) FROM users u WHERE ${real}) AS members,
        (SELECT COUNT(*) FROM users u WHERE ${real} AND u.created_at >= ?) AS new24,
@@ -94,27 +109,30 @@ export async function getAdminOverview() {
        (SELECT COUNT(*) FROM follows f JOIN users u ON u.id = f.follower_id WHERE ${real} AND f.status = 'accepted' AND f.created_at >= ?) AS follows24`,
     iso(t - 86_400_000), iso(t - 7 * 86_400_000), t - LIVE_WINDOW_MS, t - LIVE_WINDOW_MS, t - LIVE_WINDOW_MS, day(t),
     t - 7 * 86_400_000, iso(t - 86_400_000), iso(t - 86_400_000), iso(t - 86_400_000),
-  )) as Record<string, number | string> | undefined;
+  ), undefined)) as Record<string, number | string> | undefined;
   const one = (key: string) => ({ n: k?.[key] ?? 0 });
   const [members, new24, new7, live, liveSigned, liveApp, today, installs, installs7, forecasts24, reviews24, follows24] =
     ['members', 'new24', 'new7', 'live', 'live_signed', 'live_app', 'today', 'installs', 'installs7', 'forecasts24', 'reviews24', 'follows24'].map(one);
 
   const [liveRows, installRows, signupRows, auditRows, eventRows, eventCounts, visitorDays, signupDays] = await Promise.all([
-    d.all(`SELECT p.visitor_id, p.path, p.view, p.device, p.platform, p.standalone, p.first_seen, p.last_seen, p.pings,
+    timed('live', d.all(`SELECT p.visitor_id, p.path, p.view, p.device, p.platform, p.standalone, p.first_seen, p.last_seen, p.pings,
                   u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name, u.avatar_url
            FROM presence p LEFT JOIN users u ON u.id = p.user_id
-           WHERE p.last_seen >= ? ORDER BY p.last_seen DESC LIMIT 100`, t - 15 * 60_000),
-    d.all(`SELECT a.visitor_id, a.platform, a.device, a.source, a.installed_at, a.last_open, a.opens, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name
-           FROM app_installs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.installed_at DESC LIMIT 60`),
-    d.all(`SELECT u.id, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name, u.email, u.created_at, u.password_hash LIKE 'oauth:%' AS oauth
-           FROM users u WHERE ${real} ORDER BY u.created_at DESC LIMIT 120`),
-    d.all('SELECT id, category, action, actor_email, target, detail_json, created_at FROM audit_log ORDER BY created_at DESC LIMIT 120'),
-    d.all(`SELECT e.event_type, e.metadata_json, e.created_at, u.username FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
-           ORDER BY e.created_at DESC LIMIT 60`),
-    d.all('SELECT event_type, COUNT(*) AS n FROM analytics_events WHERE created_at >= ? GROUP BY event_type ORDER BY n DESC LIMIT 12', iso(t - 86_400_000).replace('T', ' ').slice(0, 19)),
-    d.all('SELECT day, COUNT(*) AS n FROM visitor_days WHERE day >= ? GROUP BY day ORDER BY day', day(t - 13 * 86_400_000)),
-    d.all(`SELECT SUBSTR(u.created_at, 1, 10) AS day, COUNT(*) AS n FROM users u WHERE ${real} AND u.created_at >= ? GROUP BY SUBSTR(u.created_at, 1, 10) ORDER BY day`, iso(t - 13 * 86_400_000).slice(0, 10)),
+           WHERE p.last_seen >= ? ORDER BY p.last_seen DESC LIMIT 100`, t - 15 * 60_000), [] as any[]),
+    timed('installs', d.all(`SELECT a.visitor_id, a.platform, a.device, a.source, a.installed_at, a.last_open, a.opens, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name
+           FROM app_installs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.installed_at DESC LIMIT 60`), [] as any[]),
+    timed('signups', d.all(`SELECT u.id, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name, u.email, u.created_at, u.password_hash LIKE 'oauth:%' AS oauth
+           FROM users u WHERE ${real} ORDER BY u.created_at DESC LIMIT 120`), [] as any[]),
+    timed('audit', d.all('SELECT id, category, action, actor_email, target, detail_json, created_at FROM audit_log ORDER BY created_at DESC LIMIT 120'), [] as any[]),
+    timed('events', d.all(`SELECT e.event_type, e.metadata_json, e.created_at, u.username FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
+           ORDER BY e.created_at DESC LIMIT 60`), [] as any[]),
+    timed('eventCounts', d.all('SELECT event_type, COUNT(*) AS n FROM analytics_events WHERE created_at >= ? GROUP BY event_type ORDER BY n DESC LIMIT 12', iso(t - 86_400_000).replace('T', ' ').slice(0, 19)), [] as any[]),
+    timed('visitorDays', d.all('SELECT day, COUNT(*) AS n FROM visitor_days WHERE day >= ? GROUP BY day ORDER BY day', day(t - 13 * 86_400_000)), [] as any[]),
+    timed('signupDays', d.all(`SELECT SUBSTR(u.created_at, 1, 10) AS day, COUNT(*) AS n FROM users u WHERE ${real} AND u.created_at >= ? GROUP BY SUBSTR(u.created_at, 1, 10) ORDER BY day`, iso(t - 13 * 86_400_000).slice(0, 10)), [] as any[]),
   ]) as Array<any[]>;
+
+  const total = Date.now() - t;
+  if (total > 4000 || failed.length) console.warn('[admin-overview] slow or partial', JSON.stringify({ total, timings, failed }));
 
   const days = Array.from({ length: 14 }, (_, i) => day(t - (13 - i) * 86_400_000));
   const byDay = (rows: any[]) => new Map(rows.map((r) => [String(r.day), num(r.n)]));
@@ -123,6 +141,7 @@ export async function getAdminOverview() {
 
   return {
     generatedAt: iso(t),
+    partial: failed,
     kpis: {
       members: num(members?.n), newToday: num(new24?.n), newWeek: num(new7?.n),
       liveNow: num(live?.n), liveSignedIn: num(liveSigned?.n), liveInApp: num(liveApp?.n),
