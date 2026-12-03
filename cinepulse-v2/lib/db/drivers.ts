@@ -93,9 +93,9 @@ type AnySql = Sql | postgres.TransactionSql<Record<string, never>>;
  * replace its connections (a query on a dead socket never frees its slot, even when cancelled).
  * `source` is the pool (or transaction) to use, read per query so a replaced pool takes effect.
  */
-function pgQueryable(source: AnySql | { live: () => AnySql }, limitMs?: number, onTimeout?: (pool: AnySql) => void): Queryable {
+function pgQueryable(source: AnySql | { live: () => AnySql }, limitMs?: number, onTimeout?: (pool: AnySql) => void, beforeQuery?: () => void): Queryable {
   const current = 'live' in source ? source.live : () => source;
-  const q = (text: string, params: unknown[]) => {
+  const attempt = (text: string, params: unknown[]) => {
     const sql = current();
     const query = sql.unsafe(toPostgresPlaceholders(text), params.map(bindValue) as never[], { prepare: false });
     if (!limitMs) return query;
@@ -111,13 +111,24 @@ function pgQueryable(source: AnySql | { live: () => AnySql }, limitMs?: number, 
       }),
     ]).finally(() => clearTimeout(timer));
   };
+  const q = (text: string, params: unknown[]) => { beforeQuery?.(); return attempt(text, params); };
+  // A read that timed out ran on a dead connection; the pool has just been replaced, so try once
+  // more on a fresh one. Writes are never retried (the first one may have gone through).
+  const read = async (text: string, params: unknown[]) => {
+    try {
+      return await q(text, params);
+    } catch (error) {
+      if (limitMs && error instanceof Error && error.message.startsWith('Database query timed out')) return attempt(text, params);
+      throw error;
+    }
+  };
   return {
     async get(text, ...params) {
-      const rows = await q(text, params);
+      const rows = await read(text, params);
       return rows[0] as never;
     },
     async all(text, ...params) {
-      return (await q(text, params)) as unknown as never[];
+      return (await read(text, params)) as unknown as never[];
     },
     async run(text, ...params) {
       const result = await q(text, params);
@@ -177,9 +188,25 @@ export function postgresDatabase(options: PostgresOptions): Database {
     void old.end({ timeout: 0 }).catch(() => {});
   };
 
-  // Request queries are bounded; housekeeping (bootstrap) may legitimately run longer.
-  const base = pgQueryable({ live: () => sql }, 15_000, resetPool);
-  const unbounded = pgQueryable({ live: () => sql });
+  // Serverless instances are frozen between requests. While frozen, the pooler drops idle
+  // connections, but the idle timer that would have closed them on our side never runs, so on
+  // wake-up the pool still holds them and the first queries hang on dead sockets. After a quiet
+  // spell the pool is therefore replaced before use (new connections are cheap, same region).
+  let lastActivity = 0;
+  const freshAfterIdle = () => {
+    const t = Date.now();
+    if (process.env.VERCEL && lastActivity && t - lastActivity > 10_000) {
+      const old = sql;
+      sql = makePool();
+      void old.end({ timeout: 5 }).catch(() => {});
+    }
+    lastActivity = t;
+  };
+
+  // Request queries are bounded (8 s, plus one retry for reads); housekeeping may run longer.
+  const base = pgQueryable({ live: () => sql }, 8_000, resetPool, freshAfterIdle);
+  // Housekeeping queries count as activity, so a long one never has its pool swapped out mid-run.
+  const unbounded = pgQueryable({ live: () => sql }, undefined, undefined, () => { lastActivity = Date.now(); });
   let readyPromise: Promise<void> | null = null;
   let database: Database;
   // What bootstrap sees: the same pool, without waiting on `ready()` (it runs inside it).
@@ -244,6 +271,7 @@ export function postgresDatabase(options: PostgresOptions): Database {
     async transaction(fn) {
       if (txScope.getStore()) return fn();
       await ready();
+      freshAfterIdle();
       return (await sql.begin((tx) => txScope.run(pgQueryable(tx as never), fn))) as never;
     },
     async close() {
