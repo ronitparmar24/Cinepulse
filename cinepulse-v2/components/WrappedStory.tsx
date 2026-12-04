@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Clapperboard, LoaderCircle, Pause, Play, RotateCcw, Share2, Sparkles, Star, Target, X } from 'lucide-react';
 import type { WrappedSummary } from '@/lib/wrapped';
+import { cinemaStatus } from '@/lib/wrappedStatus';
+import { WrappedObject } from './WrappedObject';
 import { api } from './client';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import './wrapped-story.css';
@@ -106,17 +108,21 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
     };
   }, []);
 
+  const status = useMemo(() => (data && data.hasData ? cinemaStatus(data) : null), [data]);
+
+  // Every slide shares one layout (inspired by story-style recap cards): a small label, one big
+  // word or number, a glossy object, and a first-person line around one bold figure.
   const slides = useMemo<Slide[]>(() => {
     if (!data) return [];
     const w = data;
     if (!w.hasData) {
       return [{
-        key: 'empty', tone: 'mint', body: (
-          <div className="wr-center">
-            <span className="wr-icon"><Clapperboard size={30} /></span>
-            <span className="wr-eyebrow">CinePulse Wrapped {w.year}</span>
-            <h2 className="wr-h">Your story starts with one film</h2>
-            <p className="wr-p">Mark films as watched or log them in your diary, and your {w.year} Wrapped fills itself in.</p>
+        key: 'empty', tone: 'violet', body: (
+          <div className="ws">
+            <span className="ws-label">CinePulse Wrapped {w.year}</span>
+            <h2 className="ws-word">Coming soon</h2>
+            <WrappedObject kind="reel" size={200} />
+            <p className="ws-line">Mark films as watched or log them in your diary, and your {w.year} Wrapped fills itself in.</p>
             <button type="button" className="wr-btn is-primary" onClick={() => { onClose(); onNavigate?.('discover'); }}>Find something to watch</button>
           </div>
         ),
@@ -124,45 +130,58 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
     }
     const out: Slide[] = [];
     out.push({
-      key: 'intro', tone: 'mint', body: (
-        <div className="wr-center">
-          <span className="wr-eyebrow">CinePulse Wrapped</span>
-          <h2 className="wr-h wr-h-xl">{name ? `${name}, your` : 'Your'} {w.year} in film</h2>
-          <p className="wr-p">Everything you watched, rated and called this year — in one minute.</p>
-          <span className="wr-hint">Tap to continue</span>
+      key: 'intro', tone: 'violet', body: (
+        <div className="ws">
+          <span className="ws-label">CinePulse Wrapped</span>
+          <h2 className="ws-word ws-year">{w.year}</h2>
+          <WrappedObject kind="reel" size={230} />
+          <p className="ws-line">{name ? <><b>{name}</b>, this </> : 'This '}was your year in film: everything you watched, rated and called.</p>
+          <span className="wr-hint">Tap to start</span>
         </div>
       ),
     });
     out.push({
-      key: 'count', tone: 'violet', body: (
-        <div className="wr-block">
-          <span className="wr-eyebrow">This year you watched</span>
-          <div className="wr-mega"><Big n={w.filmsWatched} reduced={reduced} /></div>
-          <h2 className="wr-h">{w.filmsWatched === 1 ? 'title' : 'titles'}</h2>
-          <div className="wr-chips">
-            <span>{w.moviesWatched} {w.moviesWatched === 1 ? 'film' : 'films'}</span>
-            <span>{w.seriesWatched} {w.seriesWatched === 1 ? 'series' : 'series'}</span>
-            {w.hoursWatched > 0 && <span>{w.hoursWatched} hours of film</span>}
-          </div>
-          {w.firstWatch && <p className="wr-p">It all started with <b>{w.firstWatch.title}</b> on {new Date(`${w.firstWatch.date}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' })}.</p>}
+      key: 'count', tone: 'indigo', body: (
+        <div className="ws">
+          <span className="ws-label">My year in titles</span>
+          <h2 className="ws-word ws-num"><Big n={w.filmsWatched} reduced={reduced} /></h2>
+          <WrappedObject kind="ticket" size={170} />
+          <p className="ws-line">
+            <b>{w.moviesWatched}</b> {w.moviesWatched === 1 ? 'film' : 'films'} and <b>{w.seriesWatched}</b> series
+            {w.hoursWatched > 0 ? <>, about <b>{w.hoursWatched}</b> hours of film</> : null}.
+            {w.firstWatch ? <> It all started with <b>{w.firstWatch.title}</b>.</> : null}
+          </p>
         </div>
       ),
     });
+    if (status) {
+      out.push({
+        key: 'status', tone: 'magenta', body: (
+          <div className="ws ws-status">
+            <span className="ws-label">My Cinema Status</span>
+            <h2 className="ws-word">{status.title}</h2>
+            <WrappedObject kind={status.object} size={250} />
+            <p className="ws-line">{status.line[0]}<b>{status.line[1]}</b>{status.line[2]}</p>
+          </div>
+        ),
+      });
+    }
     if (w.topGenres.length) {
       const max = w.topGenres[0].count || 1;
       out.push({
         key: 'genres', tone: 'amber', body: (
-          <div className="wr-block">
-            <span className="wr-eyebrow">Your genres</span>
-            <h2 className="wr-h">You kept coming back to <em>{w.topGenres[0].name}</em></h2>
-            <ol className="wr-bars">
+          <div className="ws">
+            <span className="ws-label">My top genre</span>
+            <h2 className="ws-word">{w.topGenres[0].name}</h2>
+            <WrappedObject kind="popcorn" size={140} />
+            <ol className="wr-bars ws-bars">
               {w.topGenres.map((g, i) => (
                 <li key={g.name} style={{ '--w': `${Math.max(18, (g.count / max) * 100)}%`, '--i': i } as React.CSSProperties}>
                   <span>{g.name}</span><b>{g.count}</b><i />
                 </li>
               ))}
             </ol>
-            {w.favoriteDecade && <p className="wr-p">And most of it came from the <b>{w.favoriteDecade}</b>.</p>}
+            <p className="ws-line"><b>{w.genreCount}</b> {w.genreCount === 1 ? 'genre' : 'genres'} in all{w.favoriteDecade ? <>, mostly from the <b>{w.favoriteDecade}</b></> : null}.</p>
           </div>
         ),
       });
@@ -170,36 +189,38 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
     if (w.busiestMonth) {
       const peak = Math.max(1, ...w.months);
       out.push({
-        key: 'months', tone: 'teal', body: (
-          <div className="wr-block">
-            <span className="wr-eyebrow">Your busiest month</span>
-            <h2 className="wr-h"><em>{w.busiestMonth.label}</em> — {w.busiestMonth.count} {w.busiestMonth.count === 1 ? 'title' : 'titles'}</h2>
-            <div className="wr-months" aria-hidden="true">
+        key: 'months', tone: 'blue', body: (
+          <div className="ws">
+            <span className="ws-label">My busiest month</span>
+            <h2 className="ws-word">{w.busiestMonth.label}</h2>
+            <div className="wr-months ws-months" aria-hidden="true">
               {w.months.map((n, i) => (
                 <span key={i} className={i === Number(w.busiestMonth!.month.slice(5)) - 1 ? 'is-peak' : ''} style={{ '--h': `${Math.max(4, (n / peak) * 100)}%`, '--i': i } as React.CSSProperties}>
                   <i /><small>{MONTH_LETTERS[i]}</small>
                 </span>
               ))}
             </div>
+            <p className="ws-line"><b>{w.busiestMonth.count}</b> {w.busiestMonth.count === 1 ? 'title' : 'titles'} that month. The screen was rarely off.</p>
           </div>
         ),
       });
     }
     if (w.topFilms.length) {
+      const rated = w.topFilms.some((f) => f.rating !== null);
       out.push({
         key: 'top', tone: 'rose', body: (
-          <div className="wr-block">
-            <span className="wr-eyebrow">{w.topFilms.some((f) => f.rating !== null) ? 'Your highest rated' : 'Your year in posters'}</span>
-            <h2 className="wr-h">Top {w.topFilms.length === 1 ? 'pick' : w.topFilms.length}</h2>
-            <ol className="wr-posters">
-              {w.topFilms.map((f, i) => (
-                <li key={f.titleId} style={{ '--i': i } as React.CSSProperties}>
-                  <span className="wr-rank">{i + 1}</span>
+          <div className="ws">
+            <span className="ws-label">{rated ? 'My highest rated' : 'My year in posters'}</span>
+            <h2 className="ws-word">Top {w.topFilms.length === 1 ? 'pick' : w.topFilms.length}</h2>
+            <ol className="ws-posters">
+              {w.topFilms.slice(0, 5).map((f, i) => (
+                <li key={f.titleId} style={{ '--i': i, '--n': Math.min(5, w.topFilms.length) } as React.CSSProperties}>
                   {f.poster ? <img src={f.poster} alt="" loading="eager" /> : <span className="wr-poster-fallback">{f.title}</span>}
-                  <span className="wr-poster-meta"><b>{f.title}</b><Stars rating={f.rating} /></span>
+                  <span className="ws-rank">{i + 1}</span>
                 </li>
               ))}
             </ol>
+            <p className="ws-line"><b>{w.topFilms[0].title}</b>{w.topFilms[0].rating !== null ? <> led the year at <Stars rating={w.topFilms[0].rating} /></> : ' topped my year'}.</p>
           </div>
         ),
       });
@@ -208,45 +229,38 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
       const style = w.ratings.style ? STYLE_COPY[w.ratings.style] : null;
       out.push({
         key: 'ratings', tone: 'gold', body: (
-          <div className="wr-center">
-            <span className="wr-eyebrow">How you rate</span>
-            <div className="wr-mega wr-mega-star">{w.ratings.average?.toFixed(1)}<Star size={54} fill="currentColor" /></div>
-            <h2 className="wr-h">{style ? style.label : `Across ${w.ratings.count} ratings`}</h2>
-            {style && <p className="wr-p">{style.text}</p>}
-            <div className="wr-chips">
-              <span>{w.ratings.count} rated</span>
-              {w.ratings.fiveStars > 0 && <span>{w.ratings.fiveStars} five-star {w.ratings.fiveStars === 1 ? 'film' : 'films'}</span>}
-              {w.reviewsWritten > 0 && <span>{w.reviewsWritten} {w.reviewsWritten === 1 ? 'review' : 'reviews'}</span>}
-            </div>
+          <div className="ws">
+            <span className="ws-label">My rating style</span>
+            <h2 className="ws-word">{style ? style.label : `${w.ratings.average?.toFixed(1)}★ average`}</h2>
+            <WrappedObject kind="glasses" size={200} />
+            <p className="ws-line">{style ? `${style.text} ` : ''}<b>{w.ratings.count}</b> ratings, averaging <b>{w.ratings.average?.toFixed(1)}★</b>{w.ratings.fiveStars > 0 ? <>, with <b>{w.ratings.fiveStars}</b> five-star {w.ratings.fiveStars === 1 ? 'pick' : 'picks'}</> : null}.</p>
           </div>
         ),
       });
     }
     out.push({
-      key: 'calls', tone: 'mint', body: w.predictions.calls > 0 ? (
-        <div className="wr-center">
-          <span className="wr-eyebrow">Your opening calls</span>
-          <div className="wr-ring" style={{ '--p': w.predictions.accuracy ?? 0 } as React.CSSProperties}>
-            <span>{w.predictions.accuracy !== null ? `${w.predictions.accuracy}%` : <Target size={40} />}</span>
-          </div>
-          <h2 className="wr-h">{w.predictions.calls} {w.predictions.calls === 1 ? 'call' : 'calls'} made</h2>
-          <p className="wr-p">{w.predictions.resolved > 0
-            ? `${w.predictions.correct} of ${w.predictions.resolved} resolved calls landed. The rest are still playing out.`
-            : 'None have resolved yet — the box office will have its say soon.'}</p>
+      key: 'calls', tone: 'indigo', body: w.predictions.calls > 0 ? (
+        <div className="ws">
+          <span className="ws-label">My opening calls</span>
+          <h2 className="ws-word ws-num">{w.predictions.accuracy !== null ? `${w.predictions.accuracy}%` : w.predictions.calls}</h2>
+          <WrappedObject kind="crystal" size={190} />
+          <p className="ws-line">{w.predictions.resolved > 0
+            ? <><b>{w.predictions.correct}</b> of <b>{w.predictions.resolved}</b> resolved hit-or-flop calls landed, from <b>{w.predictions.calls}</b> made.</>
+            : <><b>{w.predictions.calls}</b> {w.predictions.calls === 1 ? 'call' : 'calls'} made. The box office hasn’t had its say yet.</>}</p>
         </div>
       ) : (
-        <div className="wr-center">
-          <span className="wr-icon"><Target size={30} /></span>
-          <span className="wr-eyebrow">Your opening calls</span>
-          <h2 className="wr-h">No calls yet</h2>
-          <p className="wr-p">Next year, call a film hit or flop before it opens and see how your instincts stack up.</p>
+        <div className="ws">
+          <span className="ws-label">My opening calls</span>
+          <h2 className="ws-word">Next year</h2>
+          <WrappedObject kind="crystal" size={190} />
+          <p className="ws-line">Call a film hit or flop before it opens and see how your instincts stack up.</p>
           <button type="button" className="wr-btn" onClick={() => { onClose(); onNavigate?.('predictions'); }}>Make a call</button>
         </div>
       ),
     });
     out.push({ key: 'finale', tone: 'violet', body: null });
     return out;
-  }, [data, name, reduced, onClose, onNavigate]);
+  }, [data, name, reduced, onClose, onNavigate, status]);
 
   const count = slides.length;
   const last = count - 1;
@@ -300,10 +314,11 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
   };
 
   const finale = data && data.hasData ? (
-    <div className="wr-block">
-      <span className="wr-eyebrow">That was your {data.year}</span>
-      <h2 className="wr-h">Here’s to the next one</h2>
-      <div className="wr-summary">
+    <div className="ws ws-finale">
+      <span className="ws-label">That was my {data.year}</span>
+      <h2 className="ws-word">{status?.title ?? 'Here’s to the next one'}</h2>
+      {status && <WrappedObject kind={status.object} size={150} />}
+      <div className="wr-summary ws-summary">
         <div><small>Titles</small><b>{data.filmsWatched}</b></div>
         <div><small>Hours</small><b>{data.hoursWatched}</b></div>
         <div><small>Top genre</small><b>{data.topGenres[0]?.name ?? '—'}</b></div>
@@ -359,7 +374,10 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
             </section>
           )}
         </div>
-        {count > 1 && <span className="wr-count" aria-hidden="true">{index + 1} / {count}</span>}
+        <footer className="ws-foot" aria-hidden="true">
+          <span className="ws-mark"><i /><i /><i /> cinepulse</span>
+          <span>#CinePulseWrapped</span>
+        </footer>
       </div>
       <button type="button" className="wr-side wr-side-next" onClick={() => go(1)} disabled={index >= last} aria-label="Next"><ChevronRight size={22} /></button>
     </div>

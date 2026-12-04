@@ -1,70 +1,86 @@
 /**
- * The Wrapped share card: a 1080×1920 PNG (phone story size) rendered on the server.
- * Posters are fetched only from TMDB's image host, with a short timeout, and embedded as data
- * URLs so one slow or missing image can never break the card.
+ * The Wrapped share card: a 1080×1920 PNG (phone story size) rendered on the server, in the same
+ * look as the story: dark aurora background, "My Cinema Status" label, the status in big type, an
+ * iridescent film-reel emblem, a first-person line around one bold number, then the top posters
+ * and four headline numbers. Posters are fetched only from TMDB's image host, with a short
+ * timeout, and embedded as data URLs so one slow or missing image can never break the card.
  */
 import { ImageResponse } from 'next/og';
-import type { WrappedSummary } from './wrapped';
+import { cinemaStatus, type WrappedSummary } from './wrapped';
 import { loadFonts, posterData } from './ogAssets';
 
-const STYLE_LABEL = { generous: 'Generous rater', balanced: 'Balanced critic', tough: 'Tough critic' } as const;
+const IRI = 'linear-gradient(135deg, #ff5fc8 0%, #ffb36b 28%, #d9ff7a 50%, #5fe3ff 72%, #9b7bff 100%)';
 
 export async function renderWrappedCard(w: WrappedSummary, name: string): Promise<Response> {
   const fonts = await loadFonts();
   const posters = (await Promise.all(w.topFilms.slice(0, 3).map((f) => posterData(f.poster)))).map((src, i) => ({ src, title: w.topFilms[i]?.title || '' }));
-  const genre = w.topGenres[0]?.name || '—';
-  const style = w.ratings.style ? STYLE_LABEL[w.ratings.style] : w.ratings.average !== null ? `${w.ratings.average} / 5 average` : 'Still deciding';
+  const status = w.hasData ? cinemaStatus(w) : null;
+  const holes = [0, 72, 144, 216, 288].map((a) => {
+    const r = (a * Math.PI) / 180;
+    return { left: 180 + Math.cos(r) * 88 - 38, top: 180 + Math.sin(r) * 88 - 38 };
+  });
   const stat = (label: string, value: string) => (
-    <div style={{ display: 'flex', flexDirection: 'column', padding: '28px 32px', borderRadius: 30, background: 'rgba(255,255,255,0.06)', border: '2px solid rgba(179,243,213,0.16)', width: 454 }}>
-      <span style={{ fontSize: 26, fontWeight: 500, color: '#8fb3a5', letterSpacing: 2, textTransform: 'uppercase' }}>{label}</span>
-      <span style={{ fontSize: value.length > 12 ? 42 : 54, fontWeight: 800, color: '#f4f6f5', marginTop: 6, lineHeight: 1.1 }}>{value}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 220 }}>
+      <span style={{ fontSize: value.length > 9 ? 40 : 56, fontWeight: 800, color: '#fff', lineHeight: 1.05 }}>{value}</span>
+      <span style={{ fontSize: 24, color: 'rgba(255,255,255,0.7)', marginTop: 8 }}>{label}</span>
     </div>
   );
 
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: '88px 72px 76px', color: '#f4f6f5', background: 'linear-gradient(165deg, #0f2a22 0%, #0b1115 45%, #07090c 100%)', fontFamily: fonts.length ? 'Manrope' : 'sans-serif', fontWeight: 500 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <div style={{ display: 'flex', gap: 7, alignItems: 'flex-end' }}>
-            <div style={{ width: 12, height: 30, borderRadius: 6, background: '#b3f3d5' }} />
-            <div style={{ width: 12, height: 44, borderRadius: 6, background: '#b3f3d5' }} />
-            <div style={{ width: 12, height: 36, borderRadius: 6, background: '#b3f3d5' }} />
-          </div>
-          <span style={{ fontSize: 46, fontWeight: 800, letterSpacing: -1 }}>cinepulse</span>
-          <span style={{ fontSize: 46, fontWeight: 800, color: '#b3f3d5', marginLeft: -19 }}>.</span>
+      <div style={{
+        width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '96px 80px 70px', color: '#fff',
+        background: 'radial-gradient(120% 60% at 50% 108%, rgba(192,38,211,0.75), rgba(0,0,0,0) 62%), radial-gradient(90% 50% at 0% -5%, rgba(109,40,217,0.6), rgba(0,0,0,0) 60%), linear-gradient(180deg, #0b0a1a 0%, #07060f 100%)',
+        fontFamily: fonts.length ? 'Manrope' : 'sans-serif',
+      }}>
+        <span style={{ fontSize: 40, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>{`${name ? `${name}'s` : 'My'} Cinema Status · ${w.year}`}</span>
+        <span style={{ fontSize: (status?.title.length ?? 0) > 14 ? 96 : 128, fontWeight: 800, letterSpacing: -4, marginTop: 18, textAlign: 'center', lineHeight: 1 }}>{status?.title ?? 'Wrapped'}</span>
+
+        {/* Iridescent reel emblem */}
+        <div style={{ display: 'flex', position: 'relative', width: 360, height: 360, marginTop: 70 }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: 360, height: 360, borderRadius: 180, background: IRI, border: '10px solid rgba(255,220,250,0.6)', boxShadow: '0 40px 90px rgba(80,20,160,0.6)' }} />
+          {holes.map((h, i) => (
+            <div key={i} style={{ position: 'absolute', left: h.left, top: h.top, width: 76, height: 76, borderRadius: 38, background: 'radial-gradient(circle at 35% 30%, #3b1f7a, #0d0620)', border: '4px solid rgba(255,255,255,0.55)' }} />
+          ))}
+          <div style={{ position: 'absolute', left: 160, top: 160, width: 40, height: 40, borderRadius: 20, background: '#0d0620', border: '4px solid rgba(255,255,255,0.7)' }} />
+          <div style={{ position: 'absolute', left: 70, top: 62, width: 120, height: 44, borderRadius: 60, background: 'rgba(255,255,255,0.55)', transform: 'rotate(-24deg)' }} />
         </div>
 
-        <span style={{ marginTop: 80, fontSize: 36, fontWeight: 800, color: '#b3f3d5', letterSpacing: 6, textTransform: 'uppercase' }}>{`${name}'s ${w.year} Wrapped`}</span>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, marginTop: 30 }}>
-          <span style={{ fontSize: 240, fontWeight: 800, lineHeight: 0.95, letterSpacing: -10 }}>{String(w.filmsWatched)}</span>
-          <span style={{ fontSize: 60, fontWeight: 800, color: '#cfe0d9' }}>{w.filmsWatched === 1 ? 'title watched' : 'titles watched'}</span>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, marginTop: 64 }}>
-          {stat('Hours of film', String(w.hoursWatched))}
-          {stat('Top genre', genre)}
-          {stat('Rating style', style)}
-          {stat('Prediction hits', w.predictions.accuracy !== null ? `${w.predictions.accuracy}%` : `${w.predictions.calls} calls`)}
-        </div>
-
-        {posters.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 64 }}>
-            <span style={{ fontSize: 28, fontWeight: 800, color: '#8fb3a5', letterSpacing: 4, textTransform: 'uppercase' }}>Top of the year</span>
-            <div style={{ display: 'flex', gap: 28, marginTop: 24 }}>
-              {posters.map((p, i) => (
-                <div key={i} style={{ display: 'flex', width: 300, height: 450, borderRadius: 26, overflow: 'hidden', background: '#16211f', border: '2px solid rgba(255,255,255,0.1)', alignItems: 'flex-end' }}>
-                  {p.src
-                    ? <img src={p.src} width={300} height={450} style={{ objectFit: 'cover' }} alt="" />
-                    : <span style={{ fontSize: 34, padding: 24, fontWeight: 800, lineHeight: 1.15 }}>{p.title.slice(0, 40)}</span>}
-                </div>
-              ))}
-            </div>
+        {status && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', maxWidth: 860, marginTop: 70, fontSize: 40, lineHeight: 1.45, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}>
+            <span>{status.line[0]}</span>
+            <span style={{ fontWeight: 800, color: '#fff', margin: '0 10px' }}>{status.line[1]}</span>
+            <span>{status.line[2]}</span>
           </div>
         )}
 
-        <div style={{ display: 'flex', marginTop: 'auto', justifyContent: 'space-between', alignItems: 'center', fontSize: 28, color: '#8fb3a5' }}>
-          <span>Discover it. Save it. Call it.</span>
-          <span style={{ color: '#b3f3d5', fontWeight: 800 }}>#CinePulseWrapped</span>
+        {posters.length > 0 && (
+          <div style={{ display: 'flex', gap: 26, marginTop: 64 }}>
+            {posters.map((p, i) => (
+              <div key={i} style={{ display: 'flex', width: 230, height: 345, borderRadius: 24, overflow: 'hidden', background: '#1a1530', border: '4px solid rgba(255,255,255,0.85)', transform: `rotate(${(i - 1) * 5}deg)`, alignItems: 'flex-end' }}>
+                {p.src
+                  ? <img src={p.src} width={230} height={345} style={{ objectFit: 'cover' }} alt="" />
+                  : <span style={{ fontSize: 28, padding: 20, fontWeight: 800, lineHeight: 1.15 }}>{p.title.slice(0, 40)}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginTop: 64 }}>
+          {stat('titles', String(w.filmsWatched))}
+          {w.hoursWatched > 0 ? stat('hours', String(w.hoursWatched)) : stat('rated', String(w.ratings.count))}
+          {stat('top genre', w.topGenres[0]?.name || '—')}
+          {stat(w.predictions.accuracy !== null ? 'calls landed' : 'calls', w.predictions.accuracy !== null ? `${w.predictions.accuracy}%` : String(w.predictions.calls))}
+        </div>
+
+        <div style={{ display: 'flex', width: '100%', marginTop: 'auto', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+            <div style={{ width: 10, height: 26, borderRadius: 5, background: '#b3f3d5' }} />
+            <div style={{ width: 10, height: 38, borderRadius: 5, background: '#b3f3d5' }} />
+            <div style={{ width: 10, height: 31, borderRadius: 5, background: '#b3f3d5' }} />
+            <span style={{ fontSize: 42, fontWeight: 800, marginLeft: 10, letterSpacing: -1 }}>cinepulse</span>
+          </div>
+          <span style={{ fontSize: 32, fontWeight: 800, color: 'rgba(255,255,255,0.9)' }}>#CinePulseWrapped</span>
         </div>
       </div>
     ),

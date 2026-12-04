@@ -39,6 +39,9 @@ export interface WrappedSummary {
   /** Whole hours of feature films with a known runtime (series are left out: episode counts are unknown). */
   hoursWatched: number;
   topGenres: Array<{ name: string; count: number }>;
+  /** How many different genres / release decades the year covered. */
+  genreCount: number;
+  decadeCount: number;
   favoriteDecade: string | null;
   busiestMonth: { month: string; label: string; count: number } | null;
   months: number[];
@@ -133,6 +136,8 @@ export function summarizeYear(
     seriesWatched: titles.length - movies,
     hoursWatched: Math.round(minutes / 60),
     topGenres: top(genreCounts).slice(0, 3).map(([name, count]) => ({ name, count })),
+    genreCount: genreCounts.size,
+    decadeCount: decadeCounts.size,
     favoriteDecade: top(decadeCounts)[0]?.[0] ?? null,
     busiestMonth: titles.length ? { month: `${year}-${String(busiestIndex + 1).padStart(2, '0')}`, label: MONTHS[busiestIndex], count: months[busiestIndex] } : null,
     months,
@@ -199,3 +204,6 @@ export function wrappedYearAllowed(year: number, now = new Date()): boolean {
   const current = now.getUTCFullYear();
   return Number.isInteger(year) && year >= 2020 && year <= current;
 }
+
+// Cinema Status lives in a database-free module so the story (a browser component) can use it.
+export { cinemaStatus, type CinemaStatus, type StatusObject } from './wrappedStatus';

@@ -124,3 +124,104 @@
 @media (max-width: 700px), (max-height: 640px){.wr { gap: 0; }.wr-side { display: none; }.wr-frame { width: 100%; height: 100dvh; aspect-ratio: auto; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }.wr-stage { padding: 14px 22px 34px; }}
 @media (prefers-reduced-motion: reduce){.wr, .wr-bg i, .wr-slide > * > *, .wr-bars li i, .wr-months i, .wr-posters li, .wr-ring, .wr-hint { animation: none !important; }}
 body:has(.wr) .install-card { display: none; }
+
+/* ── Wrapped 2026 look: story cards with a soft aurora glow, one big word, a glossy object and a
+   first-person line around one bold number (WrappedStory.tsx + WrappedObject.tsx). ─────────── */
+.wr[data-tone='violet'] { --wr-a: #6d28d9; --wr-b: #1e1b4b; --wr-c: #c4b5fd; }
+.wr[data-tone='indigo'] { --wr-a: #4338ca; --wr-b: #0f172a; --wr-c: #a5b4fc; }
+.wr[data-tone='magenta'] { --wr-a: #c026d3; --wr-b: #3b0764; --wr-c: #f0abfc; }
+.wr[data-tone='blue'] { --wr-a: #2563eb; --wr-b: #0c1a3d; --wr-c: #93c5fd; }
+.wr[data-tone='amber'] { --wr-a: #ea580c; --wr-b: #2a0f3d; --wr-c: #fdba74; }
+.wr[data-tone='rose'] { --wr-a: #e11d48; --wr-b: #2b0a2e; --wr-c: #fda4af; }
+.wr[data-tone='gold'] { --wr-a: #a16207; --wr-b: #1f1235; --wr-c: #fde68a; }
+.wr { background: #05040b; }
+.wr .wr-frame {
+  background:
+    radial-gradient(120% 70% at 50% 108%, color-mix(in srgb, var(--wr-a) 70%, transparent), transparent 62%),
+    radial-gradient(90% 55% at 0% -5%, color-mix(in srgb, var(--wr-a) 45%, transparent), transparent 60%),
+    linear-gradient(180deg, #0b0a1a 0%, #07060f 100%);
+  border-color: rgba(196, 181, 253, 0.16);
+  transition: background 0.9s ease;
+}
+.wr .wr-stage { padding: 8px 26px 6px; }
+
+.ws { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 0; text-align: center; }
+.ws-label { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; color: rgba(255, 255, 255, 0.82); }
+.ws-word {
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(34px, 9.5vw, 46px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 6px 40px color-mix(in srgb, var(--wr-a) 70%, transparent);
+}
+.ws-num, .ws-year { font-size: clamp(64px, 19vw, 92px); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.ws-year { background: linear-gradient(95deg, #ff8ad8, #ffd08a 35%, #b8ff9a 60%, #8ae9ff 80%, #b9a2ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ws-line { max-width: 31ch; margin: 2px 0 0; font-size: 15.5px; line-height: 1.55; font-weight: 500; color: rgba(255, 255, 255, 0.88); }
+.ws-line b { font-weight: 900; color: #fff; }
+.ws .wr-stars { color: var(--wr-c); }
+.ws .wr-btn { margin-top: 6px; }
+
+/* The object floats; its sheen moves in the SVG itself. */
+.wo { display: grid; place-items: center; filter: drop-shadow(0 18px 30px rgba(10, 0, 40, 0.65)); animation: wo-in 0.8s cubic-bezier(0.34, 1.45, 0.64, 1) 0.1s both; }
+.wo svg { overflow: visible; }
+.wo-body { transform-origin: 100px 100px; animation: wo-float 4.8s ease-in-out infinite; }
+@keyframes wo-in { from { opacity: 0; transform: scale(0.6) rotate(-12deg); } }
+@keyframes wo-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
+.ws-status .wo { margin: 4px 0; }
+
+.ws-bars { width: 100%; max-width: 320px; gap: 8px; margin: 0; }
+.ws-bars li { height: 40px; border-radius: 12px; font-size: 14px; background: rgba(255, 255, 255, 0.07); }
+.ws-months { width: 100%; height: 150px; }
+.ws-months .is-peak i { background: linear-gradient(180deg, #ff8ad8, #8ae9ff); box-shadow: 0 0 26px rgba(255, 138, 216, 0.5); }
+
+/* Top films: a fanned hand of posters. */
+.ws-posters { position: relative; display: flex; justify-content: center; width: 100%; height: 230px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.ws-posters li {
+  --mid: calc((var(--n) - 1) / 2);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 118px;
+  aspect-ratio: 2 / 3;
+  margin-left: -59px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.9);
+  transform: translateX(calc((var(--i) - var(--mid)) * 46px)) translateY(calc(max(var(--i) - var(--mid), var(--mid) - var(--i)) * 10px)) rotate(calc((var(--i) - var(--mid)) * 8deg));
+  z-index: calc(10 - var(--i));
+  animation: ws-deal 0.6s cubic-bezier(0.34, 1.45, 0.64, 1) calc(0.15s + var(--i) * 0.08s) both;
+}
+.ws-posters li:first-child { z-index: 20; }
+.ws-posters img, .ws-posters .wr-poster-fallback { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.ws-rank { position: absolute; left: 6px; bottom: 4px; font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+@keyframes ws-deal { from { opacity: 0; transform: translateY(40px) scale(0.8) rotate(0deg); } }
+
+.ws-finale { gap: 9px; }
+.ws-summary { width: 100%; }
+.ws-summary div { background: rgba(255, 255, 255, 0.06); border-color: rgba(196, 181, 253, 0.14); text-align: left; }
+
+/* Footer: brand on the left, hashtag on the right (also what the share card carries). */
+.ws-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 22px 16px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.92); }
+.ws-mark { display: inline-flex; align-items: flex-end; gap: 3px; font-size: 16px; letter-spacing: -0.02em; text-transform: lowercase; }
+.ws-mark i { display: inline-block; width: 4px; border-radius: 3px; background: #b3f3d5; }
+.ws-mark i:nth-child(1) { height: 10px; }
+.ws-mark i:nth-child(2) { height: 15px; }
+.ws-mark i:nth-child(3) { height: 12px; margin-right: 5px; }
+
+@media (max-width: 700px), (max-height: 640px) {
+  .wr .wr-stage { padding: 6px 20px 4px; }
+  .ws-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-height: 720px) {
+  .wo { transform: scale(0.82); margin: -16px 0; }
+  .ws-posters { height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wo, .wo-body, .ws-posters li { animation: none !important; }
+}
