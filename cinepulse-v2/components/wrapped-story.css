@@ -225,3 +225,21 @@ body:has(.wr) .install-card { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .wo, .wo-body, .ws-posters li { animation: none !important; }
 }
+
+/* Share sheet: one design in each platform's shape, with live previews. */
+.ws-share { position: absolute; inset: auto 0 0 0; z-index: 5; display: flex; flex-direction: column; gap: 12px; max-height: 88%; overflow-y: auto; padding: 16px 16px 20px; border-radius: 24px 24px 0 0; background: rgba(12, 10, 28, 0.97); border-top: 1px solid rgba(196, 181, 253, 0.2); box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.9); animation: ws-sheet 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ws-share-head { display: flex; align-items: center; justify-content: space-between; }
+.ws-share-head b { font-size: 17px; font-weight: 800; }
+.ws-share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ws-share-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; font: inherit; text-align: left; color: #fff; background: rgba(255, 255, 255, 0.04); cursor: pointer; transition: transform 0.25s cubic-bezier(0.34, 1.45, 0.64, 1), border-color 0.2s ease; }
+.ws-share-tile:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(240, 171, 252, 0.6); }
+.ws-share-tile:disabled { opacity: 0.6; cursor: default; }
+.ws-share-preview { display: grid; place-items: center; width: 100%; height: 118px; margin-bottom: 4px; overflow: hidden; border-radius: 10px; background: rgba(0, 0, 0, 0.35); color: rgba(255, 255, 255, 0.6); }
+.ws-share-preview img { max-width: 100%; max-height: 118px; border-radius: 6px; box-shadow: 0 8px 18px -8px #000; animation: ws-pop 0.35s ease both; }
+.ws-share-tile b { font-size: 14px; font-weight: 800; }
+.ws-share-tile b i { margin-left: 4px; font-style: normal; font-size: 11px; font-weight: 700; color: #f0abfc; }
+.ws-share-tile small { font-size: 11px; line-height: 1.35; color: rgba(255, 255, 255, 0.6); }
+.ws-share .wr-btn { max-width: none; }
+@keyframes ws-sheet { from { transform: translateY(100%); } }
+@keyframes ws-pop { from { opacity: 0; transform: scale(0.92); } }
+@media (prefers-reduced-motion: reduce) { .ws-share, .ws-share-preview img { animation: none !important; } }

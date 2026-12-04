@@ -129,3 +129,14 @@ test('the share card renders a 1080x1920 PNG without any posters', async () => {
   assert.equal(buf.readUInt32BE(16), 1080);
   assert.equal(buf.readUInt32BE(20), 1920);
 });
+
+test('the share card renders every platform shape at its exact size', async () => {
+  const { renderWrappedCard, CARD_SIZES, parseCardFormat } = await import('../lib/wrappedCard');
+  const s = summarizeYear(2026, [w({ titleId: 'a', title: 'A Film', rating: 4, poster: '/assets/local.webp' })], []);
+  for (const format of ['story', 'post', 'square', 'wide'] as const) {
+    const buf = Buffer.from(await (await renderWrappedCard(s, 'Asha', format)).arrayBuffer());
+    assert.equal(buf.readUInt32BE(16), CARD_SIZES[format].width, `${format} width`);
+    assert.equal(buf.readUInt32BE(20), CARD_SIZES[format].height, `${format} height`);
+  }
+  assert.equal(parseCardFormat('nonsense'), 'story');
+});

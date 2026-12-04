@@ -127,9 +127,9 @@ export async function handleLibrary({ request, parts, method, query }: ApiContex
     if (parts.length === 1) return json({ wrapped }, 200, { 'Cache-Control': 'private, no-store' });
     if (!wrapped.hasData) return json({ error: 'Nothing to share for that year yet.' }, 404);
     await enforceImageLimit(request);
-    const { renderWrappedCard } = await import('../../wrappedCard');
+    const { renderWrappedCard, parseCardFormat } = await import('../../wrappedCard');
     const firstName = (user.displayName || user.name || 'My').split(' ')[0].slice(0, 24);
-    return renderWrappedCard(wrapped, firstName);
+    return renderWrappedCard(wrapped, firstName, parseCardFormat(query.get('format')));
   }
 
   // ── Stats (your own library only): GET /api/stats?year=YYYY|all

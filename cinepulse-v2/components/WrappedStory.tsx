@@ -47,15 +47,27 @@ function Stars({ rating }: { rating: number | null }) {
   return <span className="wr-stars" aria-label={`${rating} stars`}>{'★'.repeat(full)}{rating - full >= 0.5 ? '½' : ''}</span>;
 }
 
-async function shareCard(year: number): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const res = await fetch(`/api/wrapped/card?year=${year}`, { credentials: 'same-origin' });
+type CardFormat = 'story' | 'post' | 'square' | 'wide';
+/** One design in each platform's shape (server renders them: lib/wrappedCard.tsx). */
+const FORMATS: Array<{ key: CardFormat; label: string; ratio: string; where: string }> = [
+  { key: 'story', label: 'Story', ratio: '9:16', where: 'Instagram · WhatsApp Status · Snapchat' },
+  { key: 'post', label: 'Post', ratio: '4:5', where: 'Instagram feed' },
+  { key: 'square', label: 'Square', ratio: '1:1', where: 'Facebook · WhatsApp chats' },
+  { key: 'wide', label: 'Wide', ratio: '16:9', where: 'X · LinkedIn · Discord' },
+];
+
+async function fetchCard(year: number, format: CardFormat): Promise<Blob> {
+  const res = await fetch(`/api/wrapped/card?year=${year}&format=${format}`, { credentials: 'same-origin' });
   if (!res.ok) throw new Error('The share card could not be made right now.');
-  const blob = await res.blob();
-  const file = new File([blob], `cinepulse-wrapped-${year}.png`, { type: 'image/png' });
+  return res.blob();
+}
+
+async function shareCard(year: number, format: CardFormat, blob: Blob, caption: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const file = new File([blob], `cinepulse-wrapped-${year}-${format}.png`, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: `My ${year} on CinePulse`, text: `My ${year} in film #CinePulseWrapped` });
+      await nav.share({ files: [file], title: `My ${year} on CinePulse`, text: caption });
       return 'shared';
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled';
@@ -81,6 +93,8 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
   const [paused, setPaused] = useState(false);
   const [shareState, setShareState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [shareNote, setShareNote] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [cards, setCards] = useState<Partial<Record<CardFormat, { blob: Blob; url: string } | 'loading' | 'error'>>>({});
   const closeRef = useRef<HTMLButtonElement>(null);
   const press = useRef<{ x: number; y: number; t: number; target: EventTarget | null } | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -299,18 +313,48 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
     go(e.clientX - rect.left < rect.width / 3 ? -1 : 1);
   };
 
-  const doShare = async () => {
+  const caption = data && status
+    ? `My ${data.year} on CinePulse: ${status.title}. ${status.line.join('')} #CinePulseWrapped`
+    : `My year in film on CinePulse #CinePulseWrapped`;
+
+  // Opening the picker renders each shape once (previews), one after another; sharing reuses them.
+  const openShare = async () => {
+    if (!data) return;
+    setShareOpen(true);
+    setShareNote('');
+    for (const f of FORMATS) {
+      if (cards[f.key] && cards[f.key] !== 'error') continue;
+      setCards((c) => ({ ...c, [f.key]: 'loading' }));
+      try {
+        const blob = await fetchCard(data.year, f.key);
+        setCards((c) => ({ ...c, [f.key]: { blob, url: URL.createObjectURL(blob) } }));
+      } catch {
+        setCards((c) => ({ ...c, [f.key]: 'error' }));
+      }
+    }
+  };
+  // Preview images are freed only when Wrapped closes (not on every update, which would break them).
+  const previewUrls = useRef<string[]>([]);
+  useEffect(() => { Object.values(cards).forEach((c) => { if (c && typeof c === 'object' && !previewUrls.current.includes(c.url)) previewUrls.current.push(c.url); }); }, [cards]);
+  useEffect(() => () => { previewUrls.current.forEach((u) => URL.revokeObjectURL(u)); }, []);
+
+  const doShare = async (format: CardFormat) => {
     if (!data) return;
     setShareState('busy');
     setShareNote('');
     try {
-      const result = await shareCard(data.year);
+      const ready = cards[format];
+      const blob = ready && typeof ready === 'object' ? ready.blob : await fetchCard(data.year, format);
+      const result = await shareCard(data.year, format, blob, caption);
       setShareState(result === 'cancelled' ? 'idle' : 'done');
-      setShareNote(result === 'downloaded' ? 'Saved your card as an image.' : result === 'shared' ? 'Shared!' : '');
+      setShareNote(result === 'downloaded' ? 'Saved to your downloads. Post it anywhere.' : result === 'shared' ? 'Shared!' : '');
     } catch (e) {
       setShareState('error');
       setShareNote((e as Error).message);
     }
+  };
+  const copyCaption = async () => {
+    try { await navigator.clipboard.writeText(`${caption} ${window.location.origin}`); setShareNote('Caption copied.'); } catch { setShareNote('Couldn’t copy the caption.'); }
   };
 
   const finale = data && data.hasData ? (
@@ -324,9 +368,8 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
         <div><small>Top genre</small><b>{data.topGenres[0]?.name ?? '—'}</b></div>
         <div><small>Calls</small><b>{data.predictions.calls}</b></div>
       </div>
-      <button type="button" className="wr-btn is-primary" onClick={() => void doShare()} disabled={shareState === 'busy'}>
-        {shareState === 'busy' ? <LoaderCircle size={17} className="spin" /> : <Share2 size={17} />}
-        {shareState === 'busy' ? 'Making your card…' : 'Share my Wrapped'}
+      <button type="button" className="wr-btn is-primary" onClick={() => void openShare()}>
+        <Share2 size={17} /> Share my Wrapped
       </button>
       {shareNote && <p className={`wr-note ${shareState === 'error' ? 'is-error' : ''}`} role="status">{shareNote}</p>}
       <button type="button" className="wr-btn" onClick={() => setIndex(0)}><RotateCcw size={16} /> Watch again</button>
@@ -374,6 +417,30 @@ export function WrappedStory({ year, name, onClose, onNavigate }: { year: number
             </section>
           )}
         </div>
+        {shareOpen && (
+          <div className="ws-share" role="dialog" aria-label="Share your Wrapped">
+            <div className="ws-share-head">
+              <b>Share to…</b>
+              <button type="button" className="wr-icon-btn" onClick={() => setShareOpen(false)} aria-label="Close sharing"><X size={16} /></button>
+            </div>
+            <div className="ws-share-grid">
+              {FORMATS.map((f) => {
+                const c = cards[f.key];
+                return (
+                  <button key={f.key} type="button" className={`ws-share-tile is-${f.key}`} onClick={() => void doShare(f.key)} disabled={shareState === 'busy' || c === 'error'}>
+                    <span className="ws-share-preview">
+                      {c && typeof c === 'object' ? <img src={c.url} alt={`${f.label} card preview`} /> : c === 'error' ? <small>Couldn’t render</small> : <LoaderCircle size={18} className="spin" />}
+                    </span>
+                    <b>{f.label} <i>{f.ratio}</i></b>
+                    <small>{f.where}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" className="wr-btn" onClick={() => void copyCaption()}>Copy caption</button>
+            {shareNote && <p className={`wr-note ${shareState === 'error' ? 'is-error' : ''}`} role="status">{shareNote}</p>}
+          </div>
+        )}
         <footer className="ws-foot" aria-hidden="true">
           <span className="ws-mark"><i /><i /><i /> cinepulse</span>
           <span>#CinePulseWrapped</span>
