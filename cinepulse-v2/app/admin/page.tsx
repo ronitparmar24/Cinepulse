@@ -287,8 +287,17 @@ function OverviewTab({ data, days, setDays, openMember, goTab }: { data: Overvie
   );
 }
 
+function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <p className="cpa-empty" role="alert">
+      {message || 'Couldn’t load this right now.'}{' '}
+      <button type="button" className="cpa-link" onClick={onRetry}>Retry</button>
+    </p>
+  );
+}
+
 function AuditRows({ items, onActor }: { items: AuditItem[]; onActor?: (a: AuditItem) => void }) {
-  if (!items.length) return <p className="cpa-empty">Nothing logged yet.</p>;
+  if (!items.length) return <p className="cpa-empty">Nothing logged yet. Sign-ins and admin actions appear here as they happen.</p>;
   return (
     <ul className="cpa-audit">{items.map((a) => (
       <li key={a.id}>
@@ -400,10 +409,14 @@ function AuditTab({ openMember }: { openMember: (id: string) => void }) {
   const [items, setItems] = useState<AuditItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [err, setErr] = useState('');
   const qs = `category=${category}&q=${encodeURIComponent(dq)}`;
   const load = useCallback(async (before?: string) => {
-    const r = await api<{ items: AuditItem[]; nextBefore: string | null }>(`/admin/audit?${qs}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
-    setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
+    setErr('');
+    try {
+      const r = await api<{ items: AuditItem[]; nextBefore: string | null }>(`/admin/audit?${qs}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
+      setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
+    } catch (e) { setErr((e as Error).message || 'Couldn’t load the audit log.'); }
   }, [qs]);
   useEffect(() => { setItems(null); void load(); }, [load]);
   const exportCsv = async () => {
@@ -425,7 +438,8 @@ function AuditTab({ openMember }: { openMember: (id: string) => void }) {
         <button type="button" className="cpa-btn is-ok" onClick={() => void exportCsv()} disabled={exporting}><Download size={14} /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
       </div>
     }>
-      {!items ? <div className="cpa-skel" /> : <AuditRows items={items} onActor={(a) => openMember(a.target!.slice(5))} />}
+      {err && !items ? <LoadFailed message={err} onRetry={() => void load()} /> : !items ? <div className="cpa-skel" /> : <AuditRows items={items} onActor={(a) => openMember(a.target!.slice(5))} />}
+      {err && items && <LoadFailed message={err} onRetry={() => void load(next ?? undefined)} />}
       {next && <button type="button" className="cpa-more" onClick={() => void load(next)}>Load older</button>}
     </Card>
   );
@@ -435,9 +449,13 @@ function ActivityTab({ counts, openMember }: { counts: Overview['activityCounts'
   const [type, setType] = useState('');
   const [items, setItems] = useState<EventItem[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
+  const [err, setErr] = useState('');
   const load = useCallback(async (before?: string) => {
-    const r = await api<{ items: EventItem[]; nextBefore: string | null }>(`/admin/activity?type=${encodeURIComponent(type)}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
-    setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
+    setErr('');
+    try {
+      const r = await api<{ items: EventItem[]; nextBefore: string | null }>(`/admin/activity?type=${encodeURIComponent(type)}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
+      setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
+    } catch (e) { setErr((e as Error).message || 'Couldn’t load activity.'); }
   }, [type]);
   useEffect(() => { setItems(null); void load(); }, [load]);
   return (
@@ -447,7 +465,7 @@ function ActivityTab({ counts, openMember }: { counts: Overview['activityCounts'
         {counts.map((c) => <button key={c.type} type="button" className={type === c.type ? 'is-on' : ''} onClick={() => setType(c.type)}>{label(c.type)} <b>{c.n}</b></button>)}
       </div>
     }>
-      {!items ? <div className="cpa-skel" /> : items.length === 0 ? <p className="cpa-empty">No activity.</p> : (
+      {err && !items ? <LoadFailed message={err} onRetry={() => void load()} /> : !items ? <div className="cpa-skel" /> : items.length === 0 ? <p className="cpa-empty">No activity.</p> : (
         <ul className="cpa-audit">{items.map((e) => (
           <li key={e.id}>
             <span className="cpa-tag is-event">Event</span>

@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 30;
+export const CURRENT_SCHEMA_VERSION = 31;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -858,6 +858,15 @@ function migrate(d: DatabaseSync): void {
       d.exec('CREATE INDEX IF NOT EXISTS idx_reviews_hidden ON reviews(hidden_at)');
       d.exec('PRAGMA user_version = 30');
       version = 30;
+    }
+    if (version < 31) {
+      // v31: recover past sign-ins into the audit log from sessions. Mirrors migrations/pg/0021.
+      d.exec(`INSERT OR IGNORE INTO audit_log (id, category, action, actor_id, actor_email, target, detail_json, created_at)
+        SELECT 'bf-' || SUBSTR(s.token_hash, 1, 32), 'account', 'sign_in', s.user_id, u.email, NULL, '{"recovered":true}', s.created_at
+        FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE COALESCE(u.is_ai, 0) = 0 AND COALESCE(u.is_demo, 0) = 0`);
+      d.exec('PRAGMA user_version = 31');
+      version = 31;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

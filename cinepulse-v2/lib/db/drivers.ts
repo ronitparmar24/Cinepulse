@@ -86,6 +86,15 @@ const numberTypes = {
 
 type AnySql = Sql | postgres.TransactionSql<Record<string, never>>;
 
+/** Read failures that say nothing about the query itself: a stalled or closed connection. */
+export function isRetryableRead(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as Error & { code?: string }).code || '';
+  return error.message.startsWith('Database query timed out')
+    || ['CONNECTION_DESTROYED', 'CONNECTION_ENDED', 'CONNECTION_CLOSED', 'ECONNRESET', 'EPIPE'].includes(code)
+    || /CONNECTION_(DESTROYED|ENDED|CLOSED)|ECONNRESET/.test(error.message);
+}
+
 /**
  * `limitMs` bounds each query, including time spent waiting for a free pool connection. When it
  * runs out the query is cancelled and the call fails, so a stalled connection fails a request in
@@ -112,13 +121,14 @@ function pgQueryable(source: AnySql | { live: () => AnySql }, limitMs?: number, 
     ]).finally(() => clearTimeout(timer));
   };
   const q = (text: string, params: unknown[]) => { beforeQuery?.(); return attempt(text, params); };
-  // A read that timed out ran on a dead connection; the pool has just been replaced, so try once
-  // more on a fresh one. Writes are never retried (the first one may have gone through).
+  // A read that timed out ran on a dead connection, and one that failed with a closed connection
+  // was on a pool that has just been retired; either way the pool is fresh now, so try once more.
+  // Writes are never retried (the first one may have gone through).
   const read = async (text: string, params: unknown[]) => {
     try {
       return await q(text, params);
     } catch (error) {
-      if (limitMs && error instanceof Error && error.message.startsWith('Database query timed out')) return attempt(text, params);
+      if (limitMs && isRetryableRead(error)) return attempt(text, params);
       throw error;
     }
   };
@@ -177,7 +187,9 @@ export function postgresDatabase(options: PostgresOptions): Database {
   // A timed-out query usually means its connection is dead (the pooler dropped it without the
   // socket noticing). Cancelling doesn't free that slot, and with two slots per instance a couple of
   // dead ones stall every request on it. So the whole pool is swapped for a fresh one (at most every
-  // 10 s); the old one is closed, which fails whatever is still stuck on it straight away.
+  // 10 s). The old one is retired, not killed: queries already running on its healthy connection get
+  // a few seconds to finish (killing them failed whole admin panels with CONNECTION_DESTROYED), and
+  // anything still stuck after that is closed and, if it was a read, retried on the new pool.
   let lastReset = 0;
   const resetPool = (pool: AnySql) => {
     if (pool !== sql || Date.now() - lastReset < 10_000) return;
@@ -185,7 +197,7 @@ export function postgresDatabase(options: PostgresOptions): Database {
     const old = sql;
     sql = makePool();
     console.warn('[CINEPULSE DB] query timed out; replaced the connection pool');
-    void old.end({ timeout: 0 }).catch(() => {});
+    void old.end({ timeout: 3 }).catch(() => {});
   };
 
   // Serverless instances are frozen between requests. While frozen, the pooler drops idle

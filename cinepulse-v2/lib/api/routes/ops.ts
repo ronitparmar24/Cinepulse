@@ -105,7 +105,11 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
   if (parts[0] === 'admin' && parts[1] === 'check' && parts.length === 2 && method === 'GET') {
     const { currentUser } = await import('../../auth');
     const { isAdminUser } = await import('../../auth/guards');
-    return json({ admin: isAdminUser(await currentUser(request).catch(() => null)) }, 200, { 'Cache-Control': 'private, no-store' });
+    // A failed session lookup (slow database) is "couldn't check" (503, the client retries), never
+    // "not an admin": that used to hide the dashboard link for the whole visit.
+    let viewer;
+    try { viewer = await currentUser(request); } catch { return json({ error: 'Could not check right now' }, 503, { 'Cache-Control': 'no-store' }); }
+    return json({ admin: isAdminUser(viewer) }, 200, { 'Cache-Control': 'private, no-store' });
   }
   if (parts[0] === 'admin' && parts[1] === 'overview' && parts.length === 2 && method === 'GET') {
     await requireAdmin(request);

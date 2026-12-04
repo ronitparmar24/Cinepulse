@@ -41,13 +41,27 @@ interface Insights {
 export function InsightsTab({ openMember }: { openMember: (id: string) => void }) {
   const [days, setDays] = useState(30);
   const [d, setD] = useState<Insights | null>(null);
-  useEffect(() => { setD(null); api<Insights>(`/admin/insights?days=${days}`).then(setD).catch(() => {}); }, [days]);
+  const [err, setErr] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setD(null); setErr('');
+    api<Insights>(`/admin/insights?days=${days}`)
+      .then((r) => { if (alive) setD(r); })
+      .catch((e) => { if (alive) setErr((e as Error).message || 'Couldn’t load insights.'); });
+    return () => { alive = false; };
+  }, [days, attempt]);
   const stick = d ? (d.active.mau ? Math.round((d.active.dau / d.active.mau) * 100) : 0) : 0;
   return (
     <>
       <div className="cpa-rangebar">
         {[7, 30, 90].map((n) => <button key={n} type="button" className={days === n ? 'is-on' : ''} onClick={() => setDays(n)}>Last {n} days</button>)}
       </div>
+      {err && (
+        <p className="cpa-empty" role="alert">
+          {err} <button type="button" className="cpa-link" onClick={() => setAttempt((a) => a + 1)}>Retry</button>
+        </p>
+      )}
       <div className="cpa-kpis">
         {[
           ['Daily active', d?.active.dau, 'Unique browsers today'],

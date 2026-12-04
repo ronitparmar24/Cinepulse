@@ -1215,12 +1215,26 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
   const { counts: followCounts, refresh: refreshFollowCounts } = useLiveFollowCounts(activeTab === "overview" ? user?.username : null);
   const [followList, setFollowList] = useState<FollowTab | null>(null);
   // Admins get a link to the dashboard (the server decides; this only shows or hides the link).
+  // The last answer is remembered per account so the link shows at once; a failed check is retried.
+  const adminKey = user?.id ? `cinepulse:admin:${user.id}` : null;
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
+    if (!adminKey) return;
     let alive = true;
-    api<{ admin: boolean }>("/admin/check").then((r) => { if (alive) setIsAdmin(!!r.admin); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
+    let timer: number | undefined;
+    try { if (localStorage.getItem(adminKey) === "1") setIsAdmin(true); } catch {}
+    const check = (tries: number) => {
+      api<{ admin: boolean }>("/admin/check")
+        .then((r) => {
+          if (!alive) return;
+          setIsAdmin(!!r.admin);
+          try { if (r.admin) localStorage.setItem(adminKey, "1"); else localStorage.removeItem(adminKey); } catch {}
+        })
+        .catch(() => { if (alive && tries > 0) timer = window.setTimeout(() => check(tries - 1), 2500); });
+    };
+    check(3);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [adminKey]);
   const avatar = user?.avatarUrl && user.avatarUrl.startsWith("https://") ? user.avatarUrl : null;
   const since = memberSince(user?.createdAt);
   const checklist = [

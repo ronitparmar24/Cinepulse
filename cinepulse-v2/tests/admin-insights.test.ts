@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { register, createSession } from '../lib/auth';
 import { adminEmails, isAdminUser } from '../lib/auth/guards';
 import { getAdminOverview, recordAudit, recordInstall, recordPresence } from '../lib/adminInsights';
+import { isRetryableRead } from '../lib/db/drivers';
 
 test('admins: the owner email is an admin alongside ADMIN_EMAILS, without replacing it', () => {
   const env = { ADMIN_EMAILS: 'ops@example.com', CINEPULSE_OWNER_EMAIL: 'Owner@Example.com' } as unknown as NodeJS.ProcessEnv;
@@ -41,8 +42,17 @@ test('audit log: sign-ins and admin actions are recorded', async () => {
   const { user } = await register({ name: 'Audit Member', email: `audit.${Date.now()}@member-mail.org`, password: 'audit-password-1' });
   await createSession(user.id);
   await recordAudit('admin', 'report_hide', { id: user.id, email: 'admin@example.com' }, 'review:r1');
-  await new Promise((r) => setTimeout(r, 50)); // the sign-in entry is written in the background
+  // No waiting: the sign-in entry is written before createSession returns (serverless can freeze
+  // anything left running after the response).
   const o = await getAdminOverview();
   assert.ok(o.audit.some((a) => a.category === 'account' && a.action === 'sign_in' && a.actor === user.email));
   assert.ok(o.audit.some((a) => a.category === 'admin' && a.action === 'report_hide' && a.target === 'review:r1'));
+});
+
+test('db driver: stalled or closed connections make a read retryable; query errors do not', () => {
+  assert.equal(isRetryableRead(new Error('Database query timed out after 8s')), true);
+  assert.equal(isRetryableRead(Object.assign(new Error('write CONNECTION_DESTROYED pooler:6543'), { code: 'CONNECTION_DESTROYED' })), true);
+  assert.equal(isRetryableRead(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })), true);
+  assert.equal(isRetryableRead(new Error('column "nope" does not exist')), false);
+  assert.equal(isRetryableRead('CONNECTION_DESTROYED'), false, 'only real errors');
 });
