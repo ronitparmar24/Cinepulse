@@ -31,18 +31,20 @@ export async function listMembers(opts: { q?: string | null; sort?: string | nul
   }
   if (opts.status === 'suspended') where.push('u.suspended_at IS NOT NULL');
   if (opts.status === 'google') where.push(`u.password_hash LIKE 'oauth:%'`);
-  const order = opts.sort === 'active' ? 'COALESCE(last_seen, 0) DESC, u.created_at DESC'
-    : opts.sort === 'reviews' ? 'reviews DESC, u.created_at DESC'
-    : opts.sort === 'followers' ? 'followers DESC, u.created_at DESC'
-    : 'u.created_at DESC';
+  // The list is wrapped in a subquery so every sort can use the computed columns (Postgres can't
+  // use output aliases inside ORDER BY expressions such as COALESCE).
+  const order = opts.sort === 'active' ? 'COALESCE(x.last_seen, 0) DESC, x.created_at DESC'
+    : opts.sort === 'reviews' ? 'x.reviews DESC, x.created_at DESC'
+    : opts.sort === 'followers' ? 'x.followers DESC, x.created_at DESC'
+    : 'x.created_at DESC';
   const rows = (await d.all(
-    `SELECT u.id, u.name, u.display_name, u.username, u.email, u.avatar_url, u.created_at, u.suspended_at,
+    `SELECT * FROM (SELECT u.id, u.name, u.display_name, u.username, u.email, u.avatar_url, u.created_at, u.suspended_at,
             u.password_hash LIKE 'oauth:%' AS oauth,
             (SELECT COUNT(*) FROM reviews r WHERE r.user_id = u.id) AS reviews,
             (SELECT COUNT(*) FROM forecasts f WHERE f.user_id = u.id) AS calls,
             (SELECT COUNT(*) FROM follows fl WHERE fl.followee_id = u.id AND fl.status = 'accepted') AS followers,
             (SELECT MAX(p.last_seen) FROM presence p WHERE p.user_id = u.id) AS last_seen
-     FROM users u WHERE ${where.join(' AND ')}
+     FROM users u WHERE ${where.join(' AND ')}) x
      ORDER BY ${order} LIMIT ? OFFSET ?`,
     ...params, limit + 1, offset,
   )) as any[];

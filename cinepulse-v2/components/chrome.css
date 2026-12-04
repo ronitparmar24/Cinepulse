@@ -716,3 +716,12 @@ button.nt-main:hover .nt-go, button.nt-main:focus-visible .nt-go { opacity: 1; t
   .header.header.is-scrolled .logo { scale: 0.82; }
   .header.header.is-scrolled { padding-left: 16px !important; padding-right: 14px !important; }
 }
+
+/* Site notice banner (SiteNotice.tsx), set by an admin from the console. */
+.site-notice { display: flex; align-items: center; gap: 10px; max-width: 1120px; margin: 10px auto 0; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; color: #dbeafe; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(96, 165, 250, 0.3); animation: chrome-rise 0.35s var(--chrome-ease) both; }
+.site-notice.is-warn { color: #fde68a; background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.35); }
+.site-notice.is-success { color: #bbf7d0; background: rgba(110, 231, 183, 0.1); border-color: rgba(110, 231, 183, 0.35); }
+.site-notice p { flex: 1; margin: 0; color: inherit; }
+.site-notice a { color: inherit; font-weight: 800; text-decoration: underline; }
+.site-notice button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; color: inherit; background: rgba(255, 255, 255, 0.06); cursor: pointer; }
+@media (max-width: 1160px) { .site-notice { margin: 10px 14px 0; } }

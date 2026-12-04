@@ -72,7 +72,7 @@ mount(handleSocial, [
   'mutes',
 ]);
 mount(handleGroups, ['movie-night', 'circles']);
-mount(handleOps, ['cron', 'admin', 'email', 'presence', 'telemetry']);
+mount(handleOps, ['cron', 'admin', 'email', 'presence', 'telemetry', 'site-notice']);
 mount(handleEpisodes, ['episodes']);
 mount(handleExtras, ['extras']);
 

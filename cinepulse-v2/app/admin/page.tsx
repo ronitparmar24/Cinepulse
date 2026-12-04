@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/components/client';
 import './admin-console.css';
+import { DataTab, InsightsTab, MemberMore, SystemTab } from './AdminMore';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Overview {
@@ -38,7 +39,7 @@ interface MemberDetail {
 }
 interface ContentItem { id: string; userId: string; name: string; username: string | null; isAi: boolean; body: string; hidden: boolean; createdAt: string; reports: number; titleName: string | null; rating: number | null; kind: string | null; deleted: boolean }
 interface EventItem { id: string; type: string; userId: string | null; username: string | null; meta: Record<string, unknown>; at: string }
-type Tab = 'overview' | 'members' | 'content' | 'audit' | 'activity';
+type Tab = 'overview' | 'insights' | 'members' | 'content' | 'data' | 'audit' | 'activity' | 'system';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const toMs = (v: string | number) => (typeof v === 'number' ? v : Date.parse(v.includes('T') ? v : v.replace(' ', 'T') + 'Z'));
@@ -137,7 +138,7 @@ function Trend({ data }: { data: Overview['trend'] }) {
 }
 
 // ─── Member drawer ───────────────────────────────────────────────────────────
-function MemberDrawer({ id, onClose, onChanged, toast }: { id: string; onClose: () => void; onChanged: () => void; toast: (t: string) => void }) {
+function MemberDrawer({ id, onClose, onChanged, toast, openMember }: { id: string; onClose: () => void; onChanged: () => void; toast: (t: string) => void; openMember: (id: string) => void }) {
   const [m, setM] = useState<MemberDetail | null>(null);
   const [err, setErr] = useState('');
   const [reason, setReason] = useState('');
@@ -196,6 +197,8 @@ function MemberDrawer({ id, onClose, onChanged, toast }: { id: string; onClose: 
                 <ConfirmButton tone="ok" disabled={busy || m.counts.sessions === 0} onConfirm={() => act('signout', undefined, 'Signed out of every device')}><LogOut size={14} /> Sign out everywhere</ConfirmButton>
               </div>
             )}
+
+            <MemberMore id={m.id} member={{ name: m.name, username: m.username, bio: m.bio, email: m.email }} isAdmin={m.admin} toast={toast} onChanged={() => { load(); onChanged(); }} onDeleted={() => { onChanged(); onClose(); }} openMember={openMember} />
 
             <h4>Devices</h4>
             {m.devices.length ? <ul className="cpa-mini">{m.devices.map((d, i) => <li key={i}><span className="cpa-dev"><DeviceIcon device={d.device} /> {d.platform || label(d.device)}{d.inApp && <em>App</em>}</span><small>last seen {ago(d.lastSeen)} · on {d.view ? label(d.view) : 'site'}</small></li>)}</ul> : <p className="cpa-empty">No visits recorded since tracking began.</p>}
@@ -490,8 +493,9 @@ export default function AdminConsole() {
   useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 10_000); return () => window.clearInterval(t); }, []);
 
   const tabs = useMemo<Array<[Tab, string, ReactNode]>>(() => [
-    ['overview', 'Overview', <Zap key="o" size={14} />], ['members', 'Members', <Users key="m" size={14} />], ['content', 'Content', <FileText key="c" size={14} />],
-    ['audit', 'Audit log', <KeyRound key="a" size={14} />], ['activity', 'Activity', <Activity key="v" size={14} />],
+    ['overview', 'Overview', <Zap key="o" size={14} />], ['insights', 'Insights', <TrendingUp key="i" size={14} />], ['members', 'Members', <Users key="m" size={14} />],
+    ['content', 'Content', <FileText key="c" size={14} />], ['data', 'Data', <Eye key="d" size={14} />], ['audit', 'Audit log', <KeyRound key="a" size={14} />],
+    ['activity', 'Activity', <Activity key="v" size={14} />], ['system', 'System', <ShieldCheck key="s" size={14} />],
   ], []);
 
   if (error && !data) {
@@ -537,9 +541,12 @@ export default function AdminConsole() {
         {tab === 'content' && <ContentTab openMember={setMember} toast={toast} />}
         {tab === 'audit' && <AuditTab openMember={setMember} />}
         {tab === 'activity' && <ActivityTab counts={data?.activityCounts ?? []} openMember={setMember} />}
+        {tab === 'insights' && <InsightsTab openMember={setMember} />}
+        {tab === 'data' && <DataTab openMember={setMember} />}
+        {tab === 'system' && <SystemTab toast={toast} />}
       </div>
 
-      {member && <MemberDrawer id={member} onClose={() => setMember(null)} onChanged={() => setRefreshKey((n) => n + 1)} toast={toast} />}
+      {member && <MemberDrawer key={member} id={member} onClose={() => setMember(null)} onChanged={() => setRefreshKey((n) => n + 1)} toast={toast} openMember={setMember} />}
       {toastText && <div className="cpa-toast" role="status">{toastText}</div>}
       <p className="cpa-foot">Every admin action here is recorded in the audit log. Visitors are counted by a random id on their device; guests stay anonymous.</p>
     </main>

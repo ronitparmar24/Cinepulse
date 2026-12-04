@@ -25,6 +25,7 @@ import './polish.css';
 import './chrome.css';
 import { InstallPrompt } from './InstallPrompt';
 import { DownloadStage } from './DownloadStage';
+import { SiteNotice } from './SiteNotice';
 import { useSiteTelemetry } from './hooks/useSiteTelemetry';
 import { useKeyboardShortcuts } from './KeyboardShortcuts';
 import { OPEN_WRAPPED_EVENT, openWrapped, wrappedYear } from '@/lib/wrappedClient';
@@ -413,6 +414,7 @@ export default function Cinepulse({
         </div>
       </header>
 
+      <SiteNotice />
       <div className="mode-line">
         <span title={health?.message || undefined} aria-live="polite">
           <span className={`status-dot ${health?.status === 'verified' ? 'live' : ''}`} aria-hidden="true" />

@@ -113,6 +113,47 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     return json(await getAdminOverview(Number(query.get('days')) || 14), 200, { 'Cache-Control': 'private, no-store' });
   }
 
+  // ─── Site notice: the banner every visitor sees (set from the admin console) ───
+  if (parts[0] === 'site-notice' && parts.length === 1 && method === 'GET') {
+    const { getSiteNotice } = await import('../../adminExtras');
+    return json({ notice: await getSiteNotice() }, 200, { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' });
+  }
+
+  // ─── Admin console, part two: member depth + actions, insights, records, system ───
+  if (parts[0] === 'admin' && ['insights', 'records', 'system'].includes(parts[1] ?? '') || (parts[0] === 'admin' && parts[1] === 'members' && parts.length >= 4 && ['deep', 'profile', 'verify', 'session', 'export', 'delete'].includes(parts[3] ?? ''))) {
+    const admin = await requireAdmin(request);
+    const x = await import('../../adminExtras');
+    const noStore = { 'Cache-Control': 'private, no-store' };
+    if (parts[1] === 'members') {
+      const id = param(parts, 2, 'id');
+      if (parts[3] === 'deep' && method === 'GET') return json(await x.memberDeep(id), 200, noStore);
+      if (parts[3] === 'export' && method === 'GET') {
+        const data = await x.exportMember(admin, id);
+        return new Response(JSON.stringify(data, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="cinepulse-member-${id.slice(0, 8)}.json"`, 'Cache-Control': 'private, no-store' } });
+      }
+      if (method === 'POST') {
+        const b = await body(request, 4096);
+        if (parts[3] === 'profile') return json(await x.updateMemberProfile(admin, id, b), 200, noStore);
+        if (parts[3] === 'verify') return json(await x.setVerified(admin, id, !!b.verified), 200, noStore);
+        if (parts[3] === 'session') return json(await x.revokeSession(admin, id, b.session), 200, noStore);
+        if (parts[3] === 'delete') return json(await x.deleteMember(admin, id, b.confirm), 200, noStore);
+      }
+    }
+    if (parts[1] === 'insights' && method === 'GET') return json(await x.getInsights(Number(query.get('days')) || 30), 200, noStore);
+    if (parts[1] === 'records' && parts.length === 2 && method === 'GET') {
+      const kind = query.get('kind') || 'calls';
+      return json({ kinds: x.recordKinds(), ...(await x.listRecords(kind, query.get('q'), query.get('offset'))) }, 200, noStore);
+    }
+    if (parts[1] === 'system' && parts.length === 2 && method === 'GET') return json(await x.getSystemHealth(), 200, noStore);
+    if (parts[1] === 'system' && parts.length === 3 && method === 'POST') {
+      const b = await body(request, 4096);
+      if (parts[2] === 'ai') return json(await x.setAiCommunity(admin, !!b.enabled), 200, noStore);
+      if (parts[2] === 'crew') return json(await x.runCrewForTitle(admin, b.titleId), 200, noStore);
+      if (parts[2] === 'purge-cache') return json(await x.purgeExpiredCache(admin), 200, noStore);
+      if (parts[2] === 'notice') return json(await x.setSiteNotice(admin, b), 200, noStore);
+    }
+  }
+
   // ─── Admin console: members, content, audit log, activity (admins only; every action audited) ───
   if (parts[0] === 'admin' && ['members', 'content', 'audit', 'activity'].includes(parts[1] ?? '')) {
     const admin = await requireAdmin(request);
