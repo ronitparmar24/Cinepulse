@@ -153,11 +153,31 @@ export async function executeSearchTitles(args: Record<string, unknown>): Promis
   };
 }
 
-export async function executeGetTitleDetails(args: Record<string, unknown>): Promise<ToolResult> {
+export async function executeGetTitleDetails(args: Record<string, unknown>, context: ToolExecutionContext = {}): Promise<ToolResult> {
   const titleId = cleanString(args.titleId);
   if (!titleId) throw new Error('titleId is required');
 
   const t = await withTimeout(titleById(titleId));
+  // Rupee figures are converted here, with the rate date, so the model never converts on its own
+  // (it used to, and got it wrong). TMDB reports grosses in USD; the label says it's today's rate.
+  const region = normalizeRegion(args.region || context.region, '');
+  let budgetInrCrores: string | null = null;
+  let revenueInrCrores: string | null = null;
+  if (region === 'IN' && (t.budget || t.revenue)) {
+    const fx = await withTimeout(getExchangeRates(), 1500, null);
+    if (fx?.rates?.INR) {
+      budgetInrCrores = formatInrCrores(t.budget, fx.rates.INR, fx.date);
+      revenueInrCrores = formatInrCrores(t.revenue, fx.rates.INR, fx.date);
+    }
+  }
+  // Other titles with a similar name, so the answer can offer "did you mean…?" with posters.
+  const asked = cleanString(args.query ?? args.title);
+  let otherMatches: Array<{ id: string; title: string; year: string | null; poster: string | null; mediaType: string }> = [];
+  if (asked) {
+    const found = await withTimeout(catalog({ search: asked, media: 'all', page: 1, collection: 'trending' }), 2500, null);
+    otherMatches = (found?.items || []).filter((x) => x.id !== t.id && x.poster).slice(0, 4)
+      .map((x) => ({ id: x.id, title: x.title, year: x.releaseDate ? x.releaseDate.slice(0, 4) : null, poster: x.poster, mediaType: x.mediaType }));
+  }
   const data = truncateJson({
     id: t.id,
     title: t.title,
@@ -179,8 +199,11 @@ export async function executeGetTitleDetails(args: Record<string, unknown>): Pro
     budgetMillions: t.budget ? Math.round(t.budget / 1e6) : null,
     revenue: t.revenue,
     revenueMillions: t.revenue ? Math.round(t.revenue / 1e6) : null,
+    budgetInrCrores,
+    revenueInrCrores,
     imdbId: t.imdbId || null,
     mediaType: t.mediaType,
+    otherMatches,
   });
 
   return {
@@ -1307,7 +1330,7 @@ export async function executeTool(
       case 'search_titles':
         return await executeSearchTitles(effectiveArgs);
       case 'get_title_details':
-        return await executeGetTitleDetails(effectiveArgs);
+        return await executeGetTitleDetails(effectiveArgs, context);
       case 'get_forecast':
         return await executeGetForecast(effectiveArgs, context);
       case 'get_community_pulse':

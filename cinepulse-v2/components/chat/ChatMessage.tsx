@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { CinePulseOrb } from './CinePulseOrb';
 import { ChatCardDispatcher } from './ChatCards';
+import { ChatSubject } from './ChatSubject';
+import { subjectOf } from './subjectOf';
 import type { ChatMessageUI, PendingActionUI, ChatCard } from '../hooks/useChat';
 
 function splitTableRow(line: string): string[] {
@@ -405,13 +407,15 @@ function cardTitleKey(card: ChatCard): string {
 
 /**
  * Cards are evidence, not the answer: keep one per (kind, title), drop search "lookup" lists whose
- * titles are already shown in richer cards, and order by usefulness.
+ * titles are already shown in richer cards, and order by usefulness. The details card of the
+ * answer's subject is dropped (the poster header above the text already shows it).
  */
-function curateCards(cards: ChatCard[]): ChatCard[] {
+function curateCards(cards: ChatCard[], subjectId?: string | null): ChatCard[] {
   const seen = new Set<string>();
   const unique: ChatCard[] = [];
   for (const card of cards) {
     if (card.type === 'error' || (card.data as any)?.error) continue;
+    if (subjectId && card.type === 'title' && cardTitleKey(card) === subjectId) continue;
     const kind = card.type === 'details'
       ? ('directLinks' in card.data || 'subscription' in card.data ? 'watch' : 'consensus')
       : card.type;
@@ -434,15 +438,17 @@ function curateCards(cards: ChatCard[]): ChatCard[] {
 
 function CardStack({
   cards,
+  subjectId,
   onConfirmAction,
   onCancelAction,
 }: {
   cards: ChatCard[];
+  subjectId?: string | null;
   onConfirmAction: (action: PendingActionUI) => void | Promise<unknown>;
   onCancelAction: (actionId: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const curated = curateCards(cards);
+  const curated = curateCards(cards, subjectId);
   if (curated.length === 0) return null;
   const VISIBLE = 2;
   const visible = expanded ? curated : curated.slice(0, VISIBLE);
@@ -591,6 +597,7 @@ export function ChatMessage({
     }
     return [...seen.entries()].map(([id, title]) => ({ id, title }));
   }, [message.cards]);
+  const subject = useMemo(() => (isUser ? null : subjectOf(message.cards)), [isUser, message.cards]);
   // Re-parsed only when the text or the films change (not on every unrelated re-render).
   const markdown = useMemo(
     () => renderSafeMarkdown(message.content, { names: titleNames, used: new Set(), open: app?.openTitle ? (id: string) => app.openTitle(id) : undefined }),
@@ -669,6 +676,16 @@ export function ChatMessage({
             </div>
           )}
 
+          {/* The film this answer is about: poster first, so it's clear it's the right one. */}
+          {subject && (
+            <ChatSubject
+              subject={subject}
+              busy={isBusy}
+              onOpen={app?.openTitle ? (id) => app.openTitle(id) : undefined}
+              onAskAbout={onSuggestionClick}
+            />
+          )}
+
           {/* Message Content */}
           {message.content && (
             <div className="chat-markdown">
@@ -699,7 +716,7 @@ export function ChatMessage({
 
           {/* Rich Tool Cards */}
           {message.cards && message.cards.length > 0 && (
-            <CardStack cards={message.cards} onConfirmAction={onConfirmAction} onCancelAction={onCancelAction} />
+            <CardStack cards={message.cards} subjectId={subject?.id ?? null} onConfirmAction={onConfirmAction} onCancelAction={onCancelAction} />
           )}
 
           {/* Trust strip: fact check, sources, engine, latency */}
