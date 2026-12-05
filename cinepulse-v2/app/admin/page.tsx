@@ -113,7 +113,7 @@ function Trend({ data }: { data: Overview['trend'] }) {
   return (
     <div className="cpa-trend" onMouseLeave={() => setHover(null)}>
       {hd && (
-        <div className="cpa-tip" style={{ left: `${((pad + hover! * step) / w) * 100}%` }}>
+        <div className="cpa-tip" style={{ left: `${Math.min(86, Math.max(14, ((pad + hover! * step) / w) * 100))}%` }}>
           <b>{new Date(hd.day + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })}</b>
           <span><i className="is-bar" /> {hd.visitors} visitors</span>
           <span><i className="is-line" /> {hd.signups} sign-ups</span>
@@ -123,7 +123,7 @@ function Trend({ data }: { data: Overview['trend'] }) {
         {data.map((d, i) => {
           const bh = (d.visitors / max) * (h - pad * 2);
           return (
-            <g key={d.day} onMouseEnter={() => setHover(i)}>
+            <g key={d.day} onMouseEnter={() => setHover(i)} onPointerDown={() => setHover((cur) => (cur === i ? null : i))}>
               <rect className="cpa-hit" x={pad + i * step - step / 2} y={0} width={step} height={h} />
               <rect className={`cpa-bar${hover === i ? ' is-hot' : ''}`} x={pad + i * step - bw / 2} y={h - pad - bh} width={bw} height={Math.max(1, bh)} rx={4} style={{ '--i': i } as CSSProperties} />
             </g>

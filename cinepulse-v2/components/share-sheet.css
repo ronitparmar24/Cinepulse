@@ -38,8 +38,8 @@
 @keyframes sh-progress { 0% { transform: scaleX(0.04); } 30% { transform: scaleX(0.45); } 70% { transform: scaleX(0.78); } 100% { transform: scaleX(0.92); } }
 @keyframes sh-step { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .sh-preview { width: auto; }
-.sh-preview.is-story { height: min(50vh, 520px); aspect-ratio: 9 / 16; }
-.sh-preview.is-square { height: min(42vh, 420px); aspect-ratio: 4 / 5; }
+.sh-preview.is-story { height: min(50vh, 520px); height: min(50dvh, 520px); aspect-ratio: 9 / 16; }
+.sh-preview.is-square { height: min(42vh, 420px); height: min(42dvh, 420px); aspect-ratio: 4 / 5; }
 .sh-preview img { position: absolute; inset: 0; }
 .sh-skel { gap: 12px; padding: 7% 7% 9%; }
 .sh-skel-brand { display: flex; justify-content: space-between; align-items: center; }
@@ -58,7 +58,7 @@
 .sh-skel-status.is-slow button { padding: 0; margin-left: 4px; font-weight: 800; color: var(--mint); text-decoration: underline; }
 .sh-skel-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.06); }
 .sh-skel-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6ee7b7, var(--mint)); transform-origin: left; animation: sh-progress 8s cubic-bezier(0.2, 0.6, 0.2, 1) forwards; }
-@media (max-height: 700px){.sh-preview.is-story { height: 46vh; }.sh-preview.is-square { height: 40vh; }}
+@media (max-height: 700px){.sh-preview.is-story { height: 46vh; height: 46dvh; }.sh-preview.is-square { height: 40vh; height: 40dvh; }}
 /* Profile card placeholder: avatar, name and the fanned favourite four */
 .sh-skel-profile { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8%; }
 .sh-skel-avatar { display: block; width: 30%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 3px rgba(179, 243, 213, 0.35); }

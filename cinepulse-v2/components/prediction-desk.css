@@ -318,3 +318,15 @@
   .pdb-line-path { stroke-dashoffset: 0; }
   .pdb-poster { transform: none; }
 }
+
+/* Phones and touch screens: comfortable toggles, no sticky hover lifts, steps that fit. */
+@media (pointer: coarse) {
+  .pdb-cur button { min-height: 34px; min-width: 40px; padding: 6px 12px; }
+  .pdb-pills button { min-height: 36px; padding: 6px 13px; }
+}
+@media (hover: none) {
+  .pdb-outcome:hover:not(:disabled), .pdb-tile:hover { transform: none; }
+}
+@media (max-width: 560px) {
+  .pdb-steps > div { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px; }
+}

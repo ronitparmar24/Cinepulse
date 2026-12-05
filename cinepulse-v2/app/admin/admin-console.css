@@ -289,3 +289,14 @@ button.cpa-kpi:hover { transform: translateY(-2px); border-color: rgba(var(--ton
 @keyframes cpa-grow-x { from { transform: scaleX(0); } }
 @media (max-width: 560px) { .cpa-two { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .cpa-bars li i, .cpa-editor, .cpa-subpanel { animation: none !important; } }
+
+/* Touch screens: finger-sized segmented controls and icon buttons; toast clear of the home bar. */
+@media (pointer: coarse) {
+  .cpa-seg button { min-height: 38px; }
+  .cpa-icon-btn, .cpa-x { min-width: 40px; min-height: 40px; }
+}
+.cpa-toast { bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 560px) {
+  .cpa-search { flex: 1 1 100%; }
+  .cpa-search input { width: 100%; }
+}

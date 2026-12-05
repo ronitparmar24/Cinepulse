@@ -5424,7 +5424,7 @@ dialog.modal:has(.profile) {
 .cinema-lightbox-card {
   position: relative;
   width: min(1200px, 94vw);
-  max-height: 94vh;
+  max-height: 94vh; max-height: 94dvh;
   background: linear-gradient(180deg, #121820 0%, #0c1015 100%);
   border: 1px solid rgba(179, 243, 213, 0.18);
   border-radius: 20px;
@@ -5606,7 +5606,7 @@ dialog.modal:has(.profile) {
   aspect-ratio: 16 / 9;
   background: #000;
   overflow: hidden;
-  max-height: calc(86vh - 180px);
+  max-height: calc(86vh - 180px); max-height: calc(86dvh - 180px);
 }
 
 .cinema-ambient-glow {
@@ -11070,3 +11070,67 @@ dialog.modal[data-morph-img] .mini-pred-badge { animation-delay: .3s !important;
 @keyframes crew-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes crew-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .crew-writing, .crew-writing-dots i { animation: none; } }
+
+/* ═══ Phone polish v4 ════════════════════════════════════════════════════════════════════════════
+   Fixes found by a 390px / 320px sweep of every page: content cut off at the right edge, buttons
+   too small for a finger, hover-only details, and notch / home-bar overlaps. */
+:root { --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace; }
+
+/* Grids whose minimum column was wider than a phone. */
+.contrarian-grid, .pk-skel-contra { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+
+/* Taste DNA: stack the two columns, tighter cards, a title that fits. */
+@media (max-width: 700px) {
+  .dna-grid-two-col { grid-template-columns: minmax(0, 1fr); }
+  .pad-card { padding: 18px; }
+  .archetype-title { font-size: clamp(24px, 7.5vw, 36px); overflow-wrap: anywhere; }
+  .aic-page { margin: 16px auto !important; }
+}
+
+/* Welcome popup: never taller than the screen; scrolls on short phones. */
+.welcome-popup-backdrop { overflow-y: auto; }
+.welcome-popup-card { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; }
+@media (max-width: 560px) { .welcome-popup-card { padding: 26px 18px 20px; } }
+
+/* Public review page: long "Open … on CinePulse" labels wrap instead of running off the card. */
+.review-share { min-height: 100svh; }
+@media (max-width: 560px) {
+  .review-share-card { padding: 20px 16px; }
+  .review-share-actions .button { white-space: normal; text-align: center; }
+}
+
+@media (max-width: 560px) {
+  /* Home hero: half-width buttons may wrap ("In your library"). Controls clear the chat button. */
+  .hero-actions .button { white-space: normal; min-width: 0; text-align: center; line-height: 1.2; }
+  .hero-bottom { right: 72px !important; }
+  /* Library: 2 × 2 stats instead of four squeezed columns. */
+  .library-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .library-stats > div { padding: 16px; border-bottom: 1px solid var(--border); }
+  .library-stats > div:nth-child(2n) { border-right: 0; }
+  .library-stats > div:nth-last-child(-n + 2) { border-bottom: 0; }
+  /* Calendar: the week's count sits under the heading instead of being squeezed beside it. */
+  .calendar-groups h2 { flex-wrap: wrap; row-gap: 4px; font-size: clamp(18px, 5.6vw, 21px); }
+  .calendar-groups h2 span { flex-basis: 100%; }
+}
+
+/* Touch screens: every control at least ~40px; tiny ones get a larger invisible hit area. */
+@media (pointer: coarse) {
+  .region-badge-btn, .header .avatar { min-width: 40px; min-height: 40px; }
+  .catalog-sync-btn, .hero-progress-pill { position: relative; }
+  .catalog-sync-btn::after { content: ""; position: absolute; inset: -13px; }
+  .hero-progress-pill::after { content: ""; position: absolute; inset: -18px -4px; }
+  .site-footer .footer-cols button { padding: 9px 0; }
+  .sc2-cta { min-height: 38px; }
+  .explore-film-card .feedback-btn { width: 36px; height: 36px; min-height: 36px; }
+}
+/* No hover on touch screens: show what hover would have revealed. */
+@media (hover: none) {
+  .ticket-perforation-interactive .tear-guide { opacity: 1; }
+}
+
+/* Notches and home bars. Phones in portrait are already handled (Mobile polish v3); this covers
+   landscape phones and tablets (701–1000px), where content and the bottom bar met the notch / home bar. */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .section { padding-left: max(4%, env(safe-area-inset-left, 0px)); padding-right: max(4%, env(safe-area-inset-right, 0px)); }
+  .mobile-nav { bottom: calc(17px + env(safe-area-inset-bottom, 0px)); }
+}

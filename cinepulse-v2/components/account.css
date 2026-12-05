@@ -1028,3 +1028,12 @@ dialog.modal:has(.pf) { width: min(640px, calc(100% - 24px)) !important; overflo
 .pf-follow button:hover { color: #fff; }
 .pf-action.is-admin { border-color: rgba(251, 191, 36, 0.35); background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(255, 255, 255, 0.02)); }
 .pf-action.is-admin svg { color: #fbbf24; }
+
+/* Phones: OTP row fits a 320px screen; small profile controls get a finger-sized hit area. */
+@media (max-width: 400px) {
+  .otp-digit-row { gap: 5px; }
+  .otp-digit-cell { width: clamp(34px, 10.5vw, 44px) !important; }
+}
+.pf-copy { position: relative; }
+.pf-copy::after { content: ""; position: absolute; inset: -10px; }
+.pf-follow button { padding: 8px 4px; margin: -8px -4px; }

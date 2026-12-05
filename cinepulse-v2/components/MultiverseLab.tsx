@@ -492,7 +492,7 @@ export function MultiverseLab({
         <div style={{ position: 'relative', width: '100%', overflowX: 'auto' }}>
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            style={{ width: '100%', height: 'auto', display: 'block', minWidth: 640 }}
+            style={{ width: '100%', height: 'auto', display: 'block', minWidth: 300 }}
           >
             <defs>
               <linearGradient id="curveGradient" x1="0" y1="0" x2="1" y2="0">
@@ -613,6 +613,7 @@ export function MultiverseLab({
                   style={{ cursor: 'pointer' }}
                   onMouseEnter={() => setHoveredWeek(pt.week)}
                   onMouseLeave={() => setHoveredWeek(null)}
+                  onPointerDown={() => setHoveredWeek((cur) => (cur === pt.week ? null : pt.week))}
                 >
                   <circle
                     cx={pt.x}
@@ -821,7 +822,7 @@ export function MultiverseLab({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
             gap: 20,
           }}
         >

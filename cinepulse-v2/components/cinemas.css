@@ -195,9 +195,20 @@
   .cn-radar-card { display: none; }
   .cn-card { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 10px; padding: 10px 10px 10px 8px; }
   .cn-dist { height: 50px; }
-  .cn-actions .cn-btn.is-ghost { display: none; }
+  /* Website / Showtimes stays reachable on phones as an icon button (text kept for screen readers). */
+  .cn-actions .cn-btn.is-ghost { display: inline-flex; justify-content: center; width: 40px; min-width: 40px; height: 40px; padding: 0; font-size: 0; gap: 0; }
+  .cn-actions .cn-btn.is-ghost svg { width: 16px; height: 16px; }
   .cn-poster { width: 78px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cn *, .cn *::before { animation: none !important; transition: none !important; }
+}
+
+/* Touch screens: poster titles always visible (no hover), finger-sized chips and filters. */
+@media (hover: none) {
+  .cn-poster span { opacity: 1; transform: none; }
+  .cn-poster:hover, .cn-poster:hover img { transform: none; box-shadow: none; }
+}
+@media (pointer: coarse) {
+  .cn-chip-btn, .cn-cities button, .cn-filters button { min-height: 38px; }
 }

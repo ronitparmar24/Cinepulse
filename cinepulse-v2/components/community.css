@@ -36,3 +36,12 @@
   .cm-card:hover, .cm-sort:active { transform: none; }
   .cm-skel { animation: none; }
 }
+
+/* The toolbar is a grid: without a 0-minimum track, the tabs' "max-width: 100%" resolves to their
+   full content width (652px on a phone) and the row runs off the screen. */
+.cm-toolbar { grid-template-columns: minmax(0, 1fr); }
+.cm-toolbar-row > * { min-width: 0; max-width: 100%; }
+@media (max-width: 560px) {
+  .cm-toolbar-row .pk-tabs { scroll-snap-type: x proximity; }
+  .cm-toolbar-row .pk-tab { scroll-snap-align: start; }
+}

@@ -62,13 +62,13 @@ export default function AdminAiCommunityPage() {
   }
 
   return (
-    <main className="shell pad-card" style={{ maxWidth: 1000, margin: '40px auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <main className="shell pad-card aic-page" style={{ maxWidth: 1000, margin: '40px auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, minWidth: 0 }}>
           <a href="/" className="button secondary small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <ArrowLeft size={14} /> Back
           </a>
-          <h1 style={{ fontSize: 22, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h1 style={{ fontSize: 'clamp(18px, 5vw, 22px)', margin: 0, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <Bot size={22} className="mint" /> AI Community Realism Dashboard
           </h1>
           <AiBadge size="md" />
@@ -79,7 +79,7 @@ export default function AdminAiCommunityPage() {
       </div>
 
       {/* Control Card */}
-      <div className="glass pad-card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div className="glass pad-card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
         <div>
           <span className="eyebrow">GLOBAL KILL SWITCH</span>
           <h3 style={{ margin: '4px 0 6px', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -107,7 +107,7 @@ export default function AdminAiCommunityPage() {
       </div>
 
       {/* Metrics Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16, marginBottom: 24 }}>
         <div className="glass pad-card text-center">
           <span className="eyebrow">QUEUE DEPTH</span>
           <h2 className="mono mint" style={{ margin: '6px 0 0' }}>{data?.queue.ready ?? 0}</h2>

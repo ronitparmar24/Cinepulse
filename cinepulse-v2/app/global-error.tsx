@@ -4,7 +4,7 @@
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0b0e12', color: '#f4f6f5', fontFamily: 'system-ui, sans-serif' }}>
+      <body style={{ margin: 0, minHeight: '100svh', display: 'grid', placeItems: 'center', background: '#0b0e12', color: '#f4f6f5', fontFamily: 'system-ui, sans-serif' }}>
         <title>CinePulse — something went wrong</title>
         <div style={{ textAlign: 'center', padding: 24 }}>
           <h1 style={{ fontSize: 28, marginBottom: 12 }}>CinePulse hit a problem.</h1>
