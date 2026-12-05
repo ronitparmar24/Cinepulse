@@ -444,7 +444,7 @@ export default function Cinepulse({
 
       <main id="main" tabIndex={-1}>
         {activeSection.views.length > 1 && (
-          <nav className={`section-subnav${subSettled ? ' is-settled' : ''}`} ref={subNav.ref} style={subNav.style} data-dir={subDir} aria-label={`${activeSection.label} views`}>
+          <nav className={`section-subnav${subSettled ? ' is-settled' : ''}`} data-section={activeSection.id} ref={subNav.ref} style={subNav.style} data-dir={subDir} aria-label={`${activeSection.label} views`}>
             <span className={`subnav-indicator ${subNav.ready ? 'is-ready' : ''}`} aria-hidden="true" />
             {activeSection.views.map((v) => (
               <button key={v} onClick={() => navigate(v)} className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined}>
