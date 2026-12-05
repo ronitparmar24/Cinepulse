@@ -4,7 +4,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
-  Activity, ArrowLeft, Bookmark, Calendar, Check, EyeOff, Film, Lock, MapPin,
+  Activity, ArrowLeft, Blend, Bookmark, Calendar, Check, EyeOff, Film, Lock, MapPin,
   MessageCircle, Pencil, Share2, ShieldCheck, Sparkles, Star, UserCheck, UserPlus, UserX
 } from 'lucide-react';
 import type { PublicProfile, User } from '@/lib/types';
@@ -22,6 +22,7 @@ import { FollowListDialog, type FollowTab } from './FollowListDialog';
 import './profile.css';
 
 // Fetched the first time they are opened.
+const BlendDialog = dynamic(() => import('./BlendDialog').then((m) => m.BlendDialog), { ssr: false });
 const ShareSheet = dynamic(() => import('./ShareSheet').then((m) => m.ShareSheet), { ssr: false });
 const ProfileDialog = dynamic(() => import('./Account').then((m) => m.ProfileDialog), { ssr: false });
 
@@ -78,6 +79,7 @@ export function PublicProfileView({
   const [followList, setFollowList] = useState<FollowTab | null>(null);
   const [editingFavs, setEditingFavs] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [blending, setBlending] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [summaryBusy, setSummaryBusy] = useState(false);
 
@@ -295,6 +297,7 @@ export function PublicProfileView({
           }}
         />
       )}
+      {blending && profile.username && <BlendDialog username={profile.username} onClose={() => setBlending(false)} />}
       {sharing && (
         <ShareSheet kind="profile" id={profile.username} title={name} version={version} own={isSelf} onClose={() => setSharing(false)} />
       )}
@@ -381,6 +384,11 @@ export function PublicProfileView({
                 ) : (
                   <><UserPlus size={16} /> Follow</>
                 )}
+              </button>
+            )}
+            {!isSelf && currentUser && !isGated && profile.username && (
+              <button type="button" className="button secondary pp2-action pp2-blend" onClick={() => setBlending(true)} aria-label={`Taste Blend with ${name}`}>
+                <Blend size={15} /> <span>Blend</span>
               </button>
             )}
             {!isGated && (

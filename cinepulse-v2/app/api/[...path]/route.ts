@@ -19,6 +19,7 @@ import { handleOps } from '../../../lib/api/routes/ops';
 import { handleEpisodes } from '../../../lib/api/routes/episodes';
 import { handleExtras } from '../../../lib/api/routes/extras';
 import { handleDuel } from '../../../lib/api/routes/duel';
+import { handleBlend } from '../../../lib/api/routes/blend';
 import '../../../lib/apiMetrics';
 import { applyCachePolicy } from '../../../lib/api/cachePolicy';
 
@@ -56,6 +57,7 @@ mount(handleLibrary, ['library', 'community', 'reviews', 'diary', 'import', 'wra
 mount(handleForecasts, ['pulse', 'my-forecasts', 'prediction', 'accuracy', 'receipts', 'leaderboard', 'score-card', 'contrarian']);
 mount(handleAi, ['ai']);
 mount(handleDuel, ['duel']);
+mount(handleBlend, ['blend']);
 mount(handleRecommendations, ['recommendations', 'feedback']);
 mount(handleSocial, [
   'user',
