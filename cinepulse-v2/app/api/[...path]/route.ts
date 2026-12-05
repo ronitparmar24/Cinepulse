@@ -18,6 +18,7 @@ import { handleGroups } from '../../../lib/api/routes/groups';
 import { handleOps } from '../../../lib/api/routes/ops';
 import { handleEpisodes } from '../../../lib/api/routes/episodes';
 import { handleExtras } from '../../../lib/api/routes/extras';
+import { handleDuel } from '../../../lib/api/routes/duel';
 import '../../../lib/apiMetrics';
 import { applyCachePolicy } from '../../../lib/api/cachePolicy';
 
@@ -54,6 +55,7 @@ mount(handleAuth, ['auth', 'account', 'export', 'analytics']);
 mount(handleLibrary, ['library', 'community', 'reviews', 'diary', 'import', 'wrapped', 'stats', 'reminders', 'services', 'tonight', 'goals', 'reports', 'share']);
 mount(handleForecasts, ['pulse', 'my-forecasts', 'prediction', 'accuracy', 'receipts', 'leaderboard', 'score-card', 'contrarian']);
 mount(handleAi, ['ai']);
+mount(handleDuel, ['duel']);
 mount(handleRecommendations, ['recommendations', 'feedback']);
 mount(handleSocial, [
   'user',

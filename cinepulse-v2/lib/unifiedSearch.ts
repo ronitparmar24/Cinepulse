@@ -67,6 +67,15 @@ const STATIC_ACTIONS: UnifiedActionItem[] = [
     keywords: ['receipts', 'audit', 'track record', 'accuracy', 'verdict', 'proof'],
   },
   {
+    id: 'nav-duel',
+    label: 'Daily Box-Office Duel',
+    description: 'Five rounds a day: which film earned more?',
+    category: 'navigation',
+    actionType: 'navigate',
+    target: 'duel',
+    keywords: ['duel', 'game', 'daily', 'quiz', 'box office', 'streak', 'higher', 'lower', 'play'],
+  },
+  {
     id: 'nav-hype',
     label: 'Hype Radar',
     description: 'Upcoming titles gaining or losing attention this week',

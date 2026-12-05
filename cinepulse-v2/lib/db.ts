@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 32;
+export const CURRENT_SCHEMA_VERSION = 33;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -877,6 +877,23 @@ function migrate(d: DatabaseSync): void {
       `);
       d.exec('PRAGMA user_version = 32');
       version = 32;
+    }
+    if (version < 33) {
+      // v33: Daily Box-Office Duel plays. Mirrors migrations/pg/0023.
+      d.exec(`
+        CREATE TABLE IF NOT EXISTS duel_plays (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          day TEXT NOT NULL,
+          answers_json TEXT NOT NULL DEFAULT '{}',
+          score INTEGER NOT NULL DEFAULT 0,
+          completed_at TEXT,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, day)
+        );
+        CREATE INDEX IF NOT EXISTS idx_duel_plays_day ON duel_plays(day, score DESC);
+      `);
+      d.exec('PRAGMA user_version = 33');
+      version = 33;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

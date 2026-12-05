@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NAV_SECTIONS, VIEW_LABELS, sectionOf, type View } from '../lib/navigation';
 
-const ALL: View[] = ['discover', 'predictions', 'calendar', 'community', 'feed', 'leaderboard', 'accuracy', 'library', 'contrarian', 'movie-night', 'circles', 'explore', 'receipts', 'hype'];
+const ALL: View[] = ['discover', 'predictions', 'calendar', 'community', 'feed', 'leaderboard', 'accuracy', 'library', 'contrarian', 'movie-night', 'circles', 'explore', 'receipts', 'hype', 'duel'];
 
 test('five sections cover every view exactly once', () => {
   assert.equal(NAV_SECTIONS.length, 5);

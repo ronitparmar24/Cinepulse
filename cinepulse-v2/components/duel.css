@@ -1,0 +1,110 @@
+/* Daily Box-Office Duel (DuelView.tsx). Ring comes from predict.css. */
+@keyframes dl-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes dl-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes dl-vs { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 70% { transform: scale(1.12) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+@keyframes dl-vs-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.35); } 50% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0); } }
+@keyframes dl-win { 0% { transform: scale(1); } 40% { transform: scale(1.035); } 100% { transform: scale(1.02); } }
+@keyframes dl-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes dl-badge { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes dl-pip { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dl-flicker { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.12) rotate(3deg); } }
+
+.dl-page { --dl-hit: #6ee7b7; --dl-miss: #fb7185; --dl-gold: #fbbf24; max-width: 920px; margin: 0 auto; }
+.dl-head { display: grid; justify-items: center; gap: 8px; margin-bottom: 26px; text-align: center; animation: dl-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.dl-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dl-gold); background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.25); }
+.dl-head h1 { font-size: clamp(30px, 6vw, 48px); letter-spacing: -0.04em; }
+.dl-head h1 em { font-style: normal; color: var(--dl-gold); }
+.dl-head p { max-width: 520px; font-size: 14px; }
+.dl-pips { display: flex; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.dl-pips li { position: relative; width: 34px; height: 7px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+.dl-pips li::after { content: ""; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; border-radius: inherit; }
+.dl-pips li.is-hit::after { background: var(--dl-hit); animation: dl-pip 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.dl-pips li.is-miss::after { background: var(--dl-miss); animation: dl-pip 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.dl-pips li.is-now { outline: 2px solid rgba(251, 191, 36, 0.6); outline-offset: 2px; }
+
+/* Round */
+.dl-round { animation: dl-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.dl-pair { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.dl-vs { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; font-size: 17px; font-weight: 900; letter-spacing: 0.04em; color: #1d1404; background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b); animation: dl-vs 0.55s cubic-bezier(0.34, 1.5, 0.64, 1) 0.15s backwards, dl-vs-pulse 2.2s ease-in-out 0.8s infinite; }
+.dl-vs.is-done { animation: none; opacity: 0.55; transition: opacity 0.3s; }
+
+.dl-card { display: grid; gap: 12px; padding: 12px; border: 1px solid rgba(222, 244, 240, 0.1); border-radius: 22px; background: rgba(255, 255, 255, 0.025); color: inherit; text-align: center; cursor: pointer; transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.25s, background 0.25s, box-shadow 0.3s, opacity 0.3s; }
+.dl-card:disabled { cursor: default; opacity: 1; }
+.dl-card:focus-visible { outline: 2px solid var(--dl-gold); outline-offset: 3px; }
+@media (hover: hover) { .dl-card:not(:disabled):hover { transform: translateY(-6px); border-color: rgba(251, 191, 36, 0.4); box-shadow: 0 30px 50px -32px #000; } }
+.dl-card:not(:disabled):active { transform: scale(0.97); }
+.dl-poster { position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 15px; background: #141b1f; }
+.dl-poster img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.4s; }
+.dl-poster-ph { display: grid; place-items: center; height: 100%; padding: 12px; font-weight: 800; }
+.dl-meta { display: grid; gap: 2px; }
+.dl-meta b { font-size: 16px; line-height: 1.2; color: #f3f6f4; }
+.dl-meta small { font-size: 12px; color: #8a9a94; }
+.dl-gross { margin-top: 6px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #fff; }
+.dl-gross.is-hidden { color: rgba(255, 255, 255, 0.28); letter-spacing: 0.1em; }
+
+.dl-card.is-revealed:not(.is-winner) .dl-poster img { filter: saturate(0.4) brightness(0.7); }
+.dl-card.is-winner { border-color: var(--dl-hit); background: rgba(110, 231, 183, 0.07); box-shadow: 0 0 0 1px var(--dl-hit), 0 26px 60px -30px rgba(110, 231, 183, 0.55); animation: dl-win 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) forwards; }
+.dl-card.is-winner .dl-gross { color: var(--dl-hit); }
+.dl-card.is-wrong { border-color: var(--dl-miss); animation: dl-shake 0.5s ease; }
+.dl-badge { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; animation: dl-badge 0.5s cubic-bezier(0.34, 1.5, 0.64, 1) 0.2s backwards; }
+.dl-badge.is-win { color: #052e1c; background: var(--dl-hit); }
+.dl-badge.is-miss { color: #3b0712; background: var(--dl-miss); }
+
+.dl-after { display: grid; justify-items: center; gap: 12px; min-height: 92px; margin-top: 22px; text-align: center; }
+.dl-hint { margin: 0 !important; font-size: 13px; color: #7d8d87 !important; }
+.dl-verdict { display: block; max-width: 560px; margin: 0 !important; font-size: 15px; font-weight: 700; animation: dl-rise 0.4s ease backwards; }
+.dl-verdict.is-hit { color: var(--dl-hit) !important; }
+.dl-verdict.is-miss { color: #fda4af !important; }
+
+/* Finish */
+.dl-done { display: grid; gap: 18px; animation: dl-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.dl-score { display: flex; align-items: center; gap: 26px; padding: 24px; border: 1px solid rgba(222, 244, 240, 0.1); border-radius: 24px; background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(255, 255, 255, 0.02)); }
+.dl-score .pk-ring-inner b { font-size: 44px; font-weight: 900; letter-spacing: -0.04em; }
+.dl-score .pk-ring-inner small { font-size: 18px; color: #8a9a94; }
+.dl-score-text { display: grid; gap: 10px; }
+.dl-score-text h2 { font-size: clamp(22px, 4vw, 30px); }
+.dl-grid { margin: 0 !important; font-size: 26px; letter-spacing: 4px; }
+.dl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dl-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dl-tile { display: grid; align-content: center; gap: 4px; padding: 18px 20px; border: 1px solid rgba(222, 244, 240, 0.1); border-radius: 20px; background: rgba(255, 255, 255, 0.025); color: inherit; text-align: left; }
+.dl-tile b { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; }
+.dl-tile b small { margin-left: 4px; font-size: 14px; font-weight: 700; color: #8a9a94; }
+.dl-tile span { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #8a9a94; }
+.dl-tile.is-streak svg:first-child { color: #fb923c; animation: dl-flicker 1.6s ease-in-out infinite; }
+.dl-tile.is-guest { cursor: pointer; border-style: dashed; }
+.dl-tile.is-guest b { font-size: 18px; }
+.dl-tile-k { font-size: 12px !important; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.dl-countdown { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: #fff; }
+.dl-friends { padding: 18px 20px; border: 1px solid rgba(222, 244, 240, 0.1); border-radius: 20px; }
+.dl-friends h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 15px; }
+.dl-friends ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dl-friends li { display: grid; grid-template-columns: 22px 28px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.025); animation: dl-rise 0.4s ease backwards; animation-delay: calc(min(var(--i), 10) * 50ms); }
+.dl-friends li img, .dl-f-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.dl-f-av { display: grid; place-items: center; font-size: 12px; font-weight: 800; background: rgba(255, 255, 255, 0.1); }
+.dl-f-rank { font-weight: 800; color: #7d8d87; text-align: center; }
+.dl-f-name { display: grid; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.dl-f-name small { font-size: 11.5px; font-weight: 500; color: #7d8d87; }
+.dl-f-live { font-size: 11px; color: var(--dl-gold); }
+.dl-empty { margin: 0 !important; font-size: 13.5px; }
+.dl-skel { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.dl-skel > div { aspect-ratio: 2 / 3.4; border-radius: 22px; }
+
+@media (max-width: 560px) {
+  .dl-pair { gap: 8px; }
+  .dl-vs { width: 40px; height: 40px; font-size: 13px; }
+  .dl-card { padding: 8px; gap: 8px; border-radius: 18px; }
+  /* Shorter posters so both grosses and the verdict fit above the tab bar. */
+  .dl-poster { aspect-ratio: 4 / 5; }
+  .dl-head { margin-bottom: 16px; }
+  .dl-head p { display: none; }
+  .dl-meta b { font-size: 13.5px; }
+  .dl-gross { font-size: 17px; }
+  .dl-score { flex-direction: column; text-align: center; padding: 20px 16px; }
+  .dl-actions { justify-content: center; }
+  .dl-tiles { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-head, .dl-round, .dl-vs, .dl-card, .dl-badge, .dl-verdict, .dl-done, .dl-friends li, .dl-tile.is-streak svg:first-child { animation: none !important; }
+  .dl-pips li.is-hit::after, .dl-pips li.is-miss::after { animation: none; transform: none; }
+}
+.dl-verdict svg { display: inline; margin-right: 4px; vertical-align: -3px; }

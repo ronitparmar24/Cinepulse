@@ -1,4 +1,4 @@
-export type View = 'discover' | 'predictions' | 'calendar' | 'community' | 'feed' | 'leaderboard' | 'accuracy' | 'library' | 'contrarian' | 'movie-night' | 'circles' | 'explore' | 'receipts' | 'hype';
+export type View = 'discover' | 'predictions' | 'calendar' | 'community' | 'feed' | 'leaderboard' | 'accuracy' | 'library' | 'contrarian' | 'movie-night' | 'circles' | 'explore' | 'receipts' | 'hype' | 'duel';
 export type DetailTab = 'overview' | 'pulse' | 'reviews';
 
 export interface NavigationState {
@@ -7,7 +7,7 @@ export interface NavigationState {
   tab: DetailTab;
 }
 
-const views = new Set<View>(['discover', 'predictions', 'calendar', 'community', 'feed', 'leaderboard', 'accuracy', 'library', 'contrarian', 'movie-night', 'circles', 'explore', 'receipts', 'hype']);
+const views = new Set<View>(['discover', 'predictions', 'calendar', 'community', 'feed', 'leaderboard', 'accuracy', 'library', 'contrarian', 'movie-night', 'circles', 'explore', 'receipts', 'hype', 'duel']);
 const tabs = new Set<DetailTab>(['overview', 'pulse', 'reviews']);
 // Catalog IDs are deliberately conservative. Invalid values are still safe to
 // ignore/render as an unavailable link rather than becoming an API path.
@@ -53,14 +53,14 @@ export interface NavSection {
   views: View[];
 }
 export const NAV_SECTIONS: NavSection[] = [
-  { id: 'home', label: 'Home', views: ['discover'] },
+  { id: 'home', label: 'Home', views: ['discover', 'duel'] },
   { id: 'films', label: 'Films', views: ['explore', 'calendar'] },
   { id: 'predict', label: 'Predict', views: ['predictions', 'hype', 'receipts', 'leaderboard', 'accuracy', 'contrarian'] },
   { id: 'community', label: 'Community', views: ['community', 'feed', 'circles', 'movie-night'] },
   { id: 'you', label: 'You', views: ['library'] },
 ];
 export const VIEW_LABELS: Record<View, string> = {
-  discover: 'Discover', explore: 'Explore', calendar: 'Calendar',
+  discover: 'Discover', duel: 'Daily Duel', explore: 'Explore', calendar: 'Calendar',
   predictions: 'Open calls', hype: 'Hype Radar', receipts: 'Receipts', leaderboard: 'Leaderboard', accuracy: 'Accuracy', contrarian: 'Contrarian',
   community: 'Reviews', feed: 'Activity', circles: 'Circles', 'movie-night': 'Movie Night',
   library: 'My library',
