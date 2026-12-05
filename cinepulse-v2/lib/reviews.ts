@@ -42,7 +42,7 @@ export async function community(viewerId: string | null = null): Promise<Review[
 }
 
 export async function titleReviews(titleId:string, viewerId: string | null = null): Promise<Review[]> {
-  return ((await db().all(`${reviewSelect} WHERE r.title_id=? AND r.hidden_at IS NULL ORDER BY r.created_at DESC`, viewerId ?? '', titleId)) as any[]).map(mapped);
+  return ((await db().all(`${reviewSelect} WHERE r.title_id=? AND r.hidden_at IS NULL ORDER BY r.created_at DESC LIMIT 200`, viewerId ?? '', titleId)) as any[]).map(mapped);
 }
 
 export async function putReview(

@@ -55,17 +55,20 @@ export async function getContrarianReleases(): Promise<ContrarianItem[]> {
 
   const results: ContrarianItem[] = [];
 
-  for (const { title_id } of titlesWithCalls) {
+  // Up to 5 titles are evaluated at once (each needs the title, its pulse, the model call and OMDb);
+  // one at a time, 30 titles made this endpoint very slow. Results are sorted below, so order of
+  // completion doesn't matter.
+  const evaluate = async (title_id: string): Promise<void> => {
     try {
       const title = await titleById(title_id);
       // Only live calls clash: once a title is out, its forecasts are locked.
-      if (title.status !== 'upcoming') continue;
+      if (title.status !== 'upcoming') return;
       const pulse = await getPulse(title_id);
-      if (pulse.count < 1) continue;
+      if (pulse.count < 1) return;
 
       const pred = await getPrediction(title_id, title);
       // 0/0 means the model abstained; there's no model number to disagree with.
-      if (pred.hitProbability === 0 && pred.flopProbability === 0) continue;
+      if (pred.hitProbability === 0 && pred.flopProbability === 0) return;
       const modelProb = pred.hitProbability;
       const commProb = pulse.hitShare ?? (pulse.count > 0 ? Math.round((pulse.hit / pulse.count) * 100) : 50);
       const divergence = Math.abs(modelProb - commProb);
@@ -130,7 +133,14 @@ export async function getContrarianReleases(): Promise<ContrarianItem[]> {
         });
       }
     } catch {}
-  }
+  };
+  let nextIndex = 0;
+  await Promise.all(Array.from({ length: Math.min(5, titlesWithCalls.length) }, async () => {
+    while (nextIndex < titlesWithCalls.length) {
+      const { title_id } = titlesWithCalls[nextIndex++];
+      await evaluate(title_id);
+    }
+  }));
 
   // No fabricated fallback: an empty list renders the desk's empty state.
   return results.sort((a, b) => b.divergence - a.divergence);

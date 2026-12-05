@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { runAfterResponse } from './background';
 import { devAuthAllowed } from './auth/devAuth';
 import { promisify } from 'node:util';
 import type { User } from './types';
@@ -263,7 +264,7 @@ export async function register(input: any): Promise<{user:User;token:string}> {
         isGoogle: false,
       };
       await syncSupabaseUserToLocal(user);
-      sendWelcomeEmail({ to: user.email, name: user.name }).catch(console.error);
+      runAfterResponse('welcome email', () => sendWelcomeEmail({ to: user.email, name: user.name }));
       return { user, token: await createSession(user.id) };
     }
   }
@@ -285,7 +286,7 @@ export async function register(input: any): Promise<{user:User;token:string}> {
       }
     }
   }
-  sendWelcomeEmail({ to: user.email, name: user.name }).catch(console.error);
+  runAfterResponse('welcome email', () => sendWelcomeEmail({ to: user.email, name: user.name }));
   return {user,token:await createSession(user.id)};
 }
 
@@ -696,6 +697,7 @@ export async function exchangeGoogleCode(request: Request, code: string): Promis
 
   const redirectUri = `${oauthOrigin(request)}/api/auth/google/callback`;
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    signal: AbortSignal.timeout(8000),
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -726,6 +728,7 @@ export async function exchangeGoogleCode(request: Request, code: string): Promis
   if (!accessToken) throw bad('Google did not return an access token');
 
   const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    signal: AbortSignal.timeout(8000),
     headers: { Authorization: `Bearer ${accessToken}` }
   });
   if (!userRes.ok) throw bad('Failed to retrieve user profile from Google');

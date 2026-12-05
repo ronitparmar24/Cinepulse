@@ -29,6 +29,7 @@ export async function handleRecommendations({ request, parts, method, query }: A
           .split(',')
           .map((s: string) => s.trim())
           .filter(Boolean)
+          .slice(0, 100)
       : [];
     if (!viewer) {
       // Anonymous visitor support: rerank trending catalog using exclude query param
@@ -50,10 +51,9 @@ export async function handleRecommendations({ request, parts, method, query }: A
       await assertUserCanGiveFeedback(user.id);
 
       const { applyFeedback } = await import('../../feedback/affinity');
-      let title = await titleById(valid.titleId);
-      if (!title) {
-        title = (b.title as any) || { id: valid.titleId, title: valid.titleId, genres: [] };
-      }
+      // A TMDB hiccup must not fail the feedback: fall back to what the client sent.
+      const fetched = await titleById(valid.titleId).catch(() => null);
+      const title = fetched ?? ((b.title as any) || { id: valid.titleId, title: valid.titleId, genres: [] });
 
       const result = await applyFeedback(user.id, title, valid.signal, valid.reason, valid.surface);
 
@@ -151,6 +151,22 @@ export async function handleRecommendations({ request, parts, method, query }: A
     return json({ ok: true, mergedCount });
   }
 
+  // Interest counts for many titles in one request (cards on a screen ask together), CDN-cached.
+  // Real counts only, and hidden under 5 so they never look fabricated.
+  if (parts[0] === 'feedback' && parts[1] === 'social-proof' && parts.length === 2 && method === 'GET') {
+    const ids = [...new Set(String(query.get('ids') || '').split(',').map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_-]{1,120}$/.test(x)))].slice(0, 40);
+    const counts: Record<string, number | null> = Object.fromEntries(ids.map((id) => [id, null]));
+    if (ids.length) {
+      const rows = (await db().all(
+        `SELECT title_id, COUNT(DISTINCT user_id) AS count FROM interest_feedback
+         WHERE signal = 'interested' AND title_id IN (${ids.map(() => '?').join(',')}) GROUP BY title_id`,
+        ...ids,
+      )) as Array<{ title_id: string; count: number }>;
+      for (const r of rows) { const n = Number(r.count || 0); counts[r.title_id] = n >= 5 ? n : null; }
+    }
+    return json({ counts }, 200, { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600' });
+  }
+
   if (parts[0] === 'feedback' && parts[1] === 'social-proof' && parts.length === 3 && method === 'GET') {
     const titleId = param(parts, 2, 'titleId');
     const d = db();
@@ -164,7 +180,7 @@ export async function handleRecommendations({ request, parts, method, query }: A
     )) as { count: number } | undefined;
     const count = Number(countRow?.count || 0);
     // Real social proof: hide when under 5 so it never looks fake, never fabricate counts
-    return json({ titleId, interestedCount: count >= 5 ? count : null });
+    return json({ titleId, interestedCount: count >= 5 ? count : null }, 200, { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600' });
   }
   return null;
 }

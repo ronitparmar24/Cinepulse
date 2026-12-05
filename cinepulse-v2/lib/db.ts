@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 31;
+export const CURRENT_SCHEMA_VERSION = 32;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -867,6 +867,16 @@ function migrate(d: DatabaseSync): void {
         WHERE COALESCE(u.is_ai, 0) = 0 AND COALESCE(u.is_demo, 0) = 0`);
       d.exec('PRAGMA user_version = 31');
       version = 31;
+    }
+    if (version < 32) {
+      // v32: hot-path indexes (title pulse, title reviews, case-insensitive usernames). Mirrors migrations/pg/0022.
+      d.exec(`
+        CREATE INDEX IF NOT EXISTS idx_forecasts_title ON forecasts(title_id, choice);
+        CREATE INDEX IF NOT EXISTS idx_reviews_title_created ON reviews(title_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_users_username_lower ON users(LOWER(username));
+      `);
+      d.exec('PRAGMA user_version = 32');
+      version = 32;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

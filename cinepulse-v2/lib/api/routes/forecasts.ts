@@ -54,15 +54,15 @@ export async function handleForecasts({ request, parts, method, query }: ApiCont
   }
 
   // Feature 4: CinePulse v3 Accuracy, Leaderboard & AI Endpoints
-  if (parts[0] === 'accuracy' && method === 'GET') return json(await getAccuracyMetrics());
+  if (parts[0] === 'accuracy' && method === 'GET') return json(await getAccuracyMetrics(), 200, { 'Cache-Control': 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400' });
 
   // Track O: Public Receipts & Track Record
-  if (parts[0] === 'receipts' && parts.length === 1 && method === 'GET') return json(await getPublicReceipts());
+  if (parts[0] === 'receipts' && parts.length === 1 && method === 'GET') return json(await getPublicReceipts(), 200, { 'Cache-Control': 'public, max-age=120, s-maxage=600, stale-while-revalidate=3600' });
 
   if (parts[0] === 'receipts' && parts.length === 2 && method === 'GET') {
     const item = await getForecastReceiptById(param(parts, 1, 'id'));
     if (!item) throw notFound('Forecast receipt not found');
-    return json({ receipt: item });
+    return json({ receipt: item }, 200, { 'Cache-Control': 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400' });
   }
 
   if (parts[0] === 'leaderboard' && method === 'GET') {
@@ -70,11 +70,13 @@ export async function handleForecasts({ request, parts, method, query }: ApiCont
     const url = new URL(request.url);
     const crewOnly = url.searchParams.get('crew') === '1' || url.searchParams.get('crew') === 'true';
     const demoOnly = !crewOnly && (url.searchParams.get('demo') === '1' || url.searchParams.get('demo') === 'true');
-    return json({
-      leaderboard: await getLeaderboard(50, 1, { crewOnly, demoOnly }),
-      youVsEngine: await getYouVsEngine(viewer?.id || null),
-      crowdVsEngine: await getCrowdVsEngine(),
-    });
+    // Three independent reads, run together.
+    const [leaderboard, youVsEngine, crowdVsEngine] = await Promise.all([
+      getLeaderboard(50, 1, { crewOnly, demoOnly }),
+      getYouVsEngine(viewer?.id || null),
+      getCrowdVsEngine(),
+    ]);
+    return json({ leaderboard, youVsEngine, crowdVsEngine });
   }
 
   // ─── CinePulse v4 Unified Endpoints ─────────────────────────────────────────
@@ -92,7 +94,7 @@ export async function handleForecasts({ request, parts, method, query }: ApiCont
   }
 
   if (parts[0] === 'contrarian' && method === 'GET') {
-    return json({ contrarian: await getContrarianReleases() });
+    return json({ contrarian: await getContrarianReleases() }, 200, { 'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=86400' });
   }
   return null;
 }

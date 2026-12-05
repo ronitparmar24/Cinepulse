@@ -97,6 +97,12 @@ export async function handleGroups({ request, parts, method, query }: ApiContext
     if (parts.length === 2 && method === 'GET') {
       const u = await currentUser(request);
       const circle = await getCircleDetails(param(parts, 1, 'id'), u);
+      // Only members see the invite code, who is in the circle and what they picked; anyone else
+      // with the link gets the circle's name and size (enough to decide to ask for an invite).
+      const isMember = !!u && circle.members.some((m) => m.userId === u.id);
+      if (!isMember) {
+        return json({ circle: { ...circle, inviteCode: '', members: [], watchlist: [], currentPick: null, pastPicks: [], leaderboard: [] } });
+      }
       return json({ circle });
     }
     if (parts.length === 3 && parts[2] === 'watchlist' && method === 'POST') {

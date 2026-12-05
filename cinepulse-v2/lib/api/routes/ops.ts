@@ -258,8 +258,10 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     if (parts.length === 2 && method === 'GET') return json({ reports: await m.listOpenReports() }, 200, { 'Cache-Control': 'private, no-store' });
     if (parts.length === 3 && parts[2] === 'resolve' && method === 'POST') {
       const b = await body(request, 2048);
-      await import('../../adminInsights').then((x) => x.recordAudit('admin', `report_${String(b.action || 'resolve')}`, admin, `${b.targetType}:${b.targetId}`));
-      return json(await m.resolveReports(admin.email, b));
+      // Resolve first (it validates the action and target), then record what was actually done.
+      const result = await m.resolveReports(admin.email, b);
+      await import('../../adminInsights').then((x) => x.recordAudit('admin', `report_${String(b.action)}`, admin, `${String(b.targetType).slice(0, 20)}:${String(b.targetId).slice(0, 120)}`));
+      return json(result);
     }
   }
 

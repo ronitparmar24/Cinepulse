@@ -26,10 +26,10 @@ export function getClientIp(request: Request): string {
  * Distributed rate limiter: Upstash-backed when configured, SQLite fallback in dev.
  * Enforces max 5 attempts per 15 minutes per IP.
  */
-export async function checkLoginRateLimit(ip: string, endpoint: string = 'auth_login'): Promise<void> {
+export async function checkLoginRateLimit(ip: string, endpoint: string = 'auth_login', maxAttempts = 5): Promise<void> {
   const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
   const isLoopback = ip === '127.0.0.1' || ip === '::1' || ip === 'localhost';
-  const MAX_ATTEMPTS = isLoopback ? 100 : 5;
+  const MAX_ATTEMPTS = isLoopback ? 100 : maxAttempts;
   const nowMs = Date.now();
 
   const key = `${ip}:${endpoint}`;

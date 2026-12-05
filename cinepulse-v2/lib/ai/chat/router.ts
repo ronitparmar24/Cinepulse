@@ -1,4 +1,5 @@
 import { sanitizeReviewText } from '../layer';
+import { runAfterResponse } from '../../background';
 import { streamChatCompletion } from './providers';
 import { createThread, getThread, addMessage, updateThreadTitle, getContextWindow, removeLastAssistantMessage, lastMessage } from './memory';
 import { db, now } from '../../db';
@@ -282,9 +283,10 @@ export async function handleChatRequest(
 
         // Non-blocking telemetry
         if (isNewThread && threadId && user?.id) {
-          generateThreadTitle(sanitizedMsg).then(async (t) => {
-            if (t) { try { (await updateThreadTitle(threadId!, t)); } catch {} }
-          }).catch(() => {});
+          runAfterResponse('chat thread title', async () => {
+            const t = await generateThreadTitle(sanitizedMsg);
+            if (t) await updateThreadTitle(threadId!, t);
+          });
         }
 
         (await logEvent(

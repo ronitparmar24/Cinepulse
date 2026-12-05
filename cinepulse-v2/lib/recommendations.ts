@@ -69,17 +69,19 @@ export async function getUserPersonalizedRecommendations(
     LIMIT 3
   `, userId)) as Array<{ title_id: string; rating: number }>;
 
-  for (const ref of topRated) {
-    try {
-      const recs = (await recommended(ref.title_id)) || (await similar(ref.title_id));
-      for (const it of recs || []) {
-        if (!seenIds.has(it.id)) {
-          seenIds.add(it.id);
-          candidates.push(it);
-        }
-      }
-    } catch {}
-  }
+  // Upstream calls for each group run together (they used to run one after another: up to ~16
+  // slow calls in a row), and results are added in the original order.
+  const recsFor = async (id: string) => {
+    const recs = await recommended(id).catch(() => []);
+    // recommended() returns [] on failure, so fall back on emptiness, not on falsiness.
+    return recs.length ? recs : await similar(id).catch(() => []);
+  };
+  const addAll = (lists: Array<Array<(typeof candidates)[number]>>) => {
+    for (const recs of lists) for (const it of recs || []) {
+      if (!seenIds.has(it.id)) { seenIds.add(it.id); candidates.push(it); }
+    }
+  };
+  addAll(await Promise.all(topRated.map((ref) => recsFor(ref.title_id))));
 
   // 2. Cold Start: Check 'interested' feedback signals
   if (candidates.length < 15) {
@@ -89,17 +91,7 @@ export async function getUserPersonalizedRecommendations(
       ORDER BY updated_at DESC LIMIT 5
     `, userId)) as Array<{ title_id: string }>;
 
-    for (const item of interestedTitles) {
-      try {
-        const recs = (await recommended(item.title_id)) || (await similar(item.title_id));
-        for (const it of recs || []) {
-          if (!seenIds.has(it.id)) {
-            seenIds.add(it.id);
-            candidates.push(it);
-          }
-        }
-      } catch {}
-    }
+    addAll(await Promise.all(interestedTitles.map((item) => recsFor(item.title_id))));
   }
 
   // 3. Cold Start: Check watchlist / library
@@ -110,17 +102,7 @@ export async function getUserPersonalizedRecommendations(
       ORDER BY updated_at DESC LIMIT 5
     `, userId)) as Array<{ title_id: string }>;
 
-    for (const item of libRows) {
-      try {
-        const recs = (await recommended(item.title_id)) || (await similar(item.title_id));
-        for (const it of recs || []) {
-          if (!seenIds.has(it.id)) {
-            seenIds.add(it.id);
-            candidates.push(it);
-          }
-        }
-      } catch {}
-    }
+    addAll(await Promise.all(libRows.map((item) => recsFor(item.title_id))));
   }
 
   // 4. Cold Start: Check positive affinities (e.g. from onboarding picks)
@@ -131,17 +113,8 @@ export async function getUserPersonalizedRecommendations(
       ORDER BY weight DESC LIMIT 3
     `, userId)) as Array<{ feature_value: string }>;
 
-    for (const g of topGenres) {
-      try {
-        const genreCat = await catalog({ media: 'all', collection: 'trending', genre: g.feature_value, page: 1 });
-        for (const it of genreCat.items || []) {
-          if (!seenIds.has(it.id)) {
-            seenIds.add(it.id);
-            candidates.push(it);
-          }
-        }
-      } catch {}
-    }
+    addAll(await Promise.all(topGenres.map((g) =>
+      catalog({ media: 'all', collection: 'trending', genre: g.feature_value, page: 1 }).then((c) => c.items || []).catch(() => []))));
   }
 
   // 5. Check if user has ANY signal at all

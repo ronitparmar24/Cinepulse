@@ -16,6 +16,27 @@ export interface FeedbackControlsProps {
   onUndo?: () => void;
 }
 
+// Cards rendered together ask for their interest counts together: ids collected for a moment, then
+// one request (it used to be one request per card).
+let spQueue: Array<{ id: string; resolve: (n: number | null) => void; reject: (e: unknown) => void }> = [];
+let spTimer: ReturnType<typeof setTimeout> | null = null;
+function socialProofCount(id: string): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    spQueue.push({ id, resolve, reject });
+    if (spTimer) return;
+    spTimer = setTimeout(() => {
+      const batch = spQueue; spQueue = []; spTimer = null;
+      for (let i = 0; i < batch.length; i += 40) {
+        const part = batch.slice(i, i + 40);
+        const ids = [...new Set(part.map((x) => x.id))];
+        api<{ counts: Record<string, number | null> }>(`/feedback/social-proof?ids=${ids.map(encodeURIComponent).join(',')}`)
+          .then((res) => part.forEach((x) => x.resolve(res.counts?.[x.id] ?? null)))
+          .catch((e) => part.forEach((x) => x.reject(e)));
+      }
+    }, 40);
+  });
+}
+
 export function FeedbackControls({
   title,
   surface = 'discovery',
@@ -56,12 +77,8 @@ export function FeedbackControls({
   useEffect(() => {
     if (!showSocialProof || !titleId) return;
     const controller = new AbortController();
-    api<{ interestedCount: number | null }>(`/feedback/social-proof/${encodeURIComponent(titleId)}`, 'GET', undefined, controller.signal)
-      .then((res) => {
-        if (res && typeof res.interestedCount === 'number' && res.interestedCount >= 5) {
-          setInterestedSocialCount(res.interestedCount);
-        }
-      })
+    socialProofCount(titleId)
+      .then((n) => { if (!controller.signal.aborted && typeof n === 'number' && n >= 5) setInterestedSocialCount(n); })
       .catch(() => {});
     return () => controller.abort();
   }, [titleId, showSocialProof]);

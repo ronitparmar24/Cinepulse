@@ -56,14 +56,30 @@ import {
   updateUserProfile,
 } from '../../social/profile';
 import { getUserDiary, getUserPredictions, getUserReviews, getUserWatchlist } from '../../social/subresources';
-import { getPrivacySettings, updatePrivacySettings } from '../../social/visibility';
+import { getPrivacySettings, resolveVisibility, updatePrivacySettings } from '../../social/visibility';
+import { db } from '../../db';
 import { getTasteDnaState } from '../../tasteDna';
 import { searchUnified } from '../../unifiedSearch';
 import type { ApiContext } from '../http';
 import { body, json, param } from '../http';
 
+/**
+ * Taste DNA is built from a member's ratings, so it follows their ratings privacy setting.
+ * Returns the owner's id when the viewer may see it, or a ready-made refusal.
+ */
+async function ratingsGate(handle: string, viewerId: string | null): Promise<{ ownerId: string } | Response> {
+  const h = String(handle || '').trim().replace(/^@/, '');
+  const owner = h ? await db().get<{ id: string }>('SELECT id FROM users WHERE id = ? OR LOWER(username) = LOWER(?) LIMIT 1', h, h) : undefined;
+  if (!owner) return json({ error: 'User not found' }, 404);
+  const decision = await resolveVisibility(viewerId, owner.id, 'ratings');
+  if (!decision.allowed) return json({ error: decision.reason || 'This member keeps their ratings private.', private: true }, 403);
+  return { ownerId: owner.id };
+}
+
 /** 404 only when the user doesn't exist; a real user without enough ratings gets an empty 200. */
-export async function tasteDnaResponse(username: string): Promise<Response> {
+export async function tasteDnaResponse(username: string, viewerId: string | null = null): Promise<Response> {
+  const gate = await ratingsGate(username, viewerId);
+  if (gate instanceof Response) return gate;
   const state = await getTasteDnaState(username);
   if (state.status === 'not-found') return json({ error: 'User not found' }, 404);
   if (state.status === 'insufficient') {
@@ -74,7 +90,8 @@ export async function tasteDnaResponse(username: string): Promise<Response> {
 
 export async function handleSocial({ request, parts, method, query }: ApiContext): Promise<Response | null> {
   if (parts[0] === 'user' && parts.length === 3 && parts[2] === 'taste-dna' && method === 'GET') {
-    return tasteDnaResponse(param(parts, 1, 'username'));
+    const viewer = await currentUser(request).catch(() => null);
+    return tasteDnaResponse(param(parts, 1, 'username'), viewer?.id ?? null);
   }
 
   // ─── Social Layer Routes ───────────────────────────────────────────────────
@@ -135,7 +152,7 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
     if (parts[2] === 'overlap') {
       return json(await getMutualWatchlist(viewerId, username));
     }
-    if (parts[2] === 'taste-dna') return tasteDnaResponse(username);
+    if (parts[2] === 'taste-dna') return tasteDnaResponse(username, viewerId);
   }
 
   // Profile update (display name, username with a 14-day cooldown, bio, visibility, region)
@@ -219,7 +236,10 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
     const user = await requireUser(request);
     const b = (await body(request)) as any;
     if (!b.targetType || !b.targetId) throw bad('targetType and targetId are required');
-    return json(await toggleLike(user.id, b.targetType, String(b.targetId), true));
+    if (!['title', 'user', 'list', 'review', 'activity_event', 'comment'].includes(String(b.targetType))) throw bad('Unknown targetType');
+    const likeTarget = String(b.targetId);
+    if (likeTarget.length > 120) throw bad('targetId is too long');
+    return json(await toggleLike(user.id, b.targetType, likeTarget, true));
   }
 
   if (parts[0] === 'likes' && method === 'DELETE') {
@@ -361,16 +381,16 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
       // Only allow user to see their own bookmarks unless it's public
       return json({ lists: await getBookmarkedLists(user.id) });
     }
+    // Both are derived from the member's ratings and watch history: same privacy rule as ratings.
     if (parts[2] === 'taste-tags' && method === 'GET') {
-      const { getUserByUsername: getUser } = await import('../../social/profile');
-      const target = await getUser(username);
-      if (!target) return json({ error: 'User not found' }, 404);
-      return json({ tags: await computeTasteTags(target.id) });
+      const gate = await ratingsGate(username, viewer?.id ?? null);
+      if (gate instanceof Response) return gate;
+      return json({ tags: await computeTasteTags(gate.ownerId) });
     }
     if (parts[2] === 'year-in-review' && method === 'GET') {
-      const { getUserByUsername: getUser } = await import('../../social/profile');
-      const target = await getUser(username);
-      if (!target) return json({ error: 'User not found' }, 404);
+      const gate = await ratingsGate(username, viewer?.id ?? null);
+      if (gate instanceof Response) return gate;
+      const target = { id: gate.ownerId };
       const year = Number(query.get('year')) || new Date().getFullYear();
       return json({ review: await getYearInReview(target.id, year) });
     }

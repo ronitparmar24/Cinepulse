@@ -24,6 +24,7 @@
  * loader form further down: `cached({ key, ttlMs, fallback, requires, provider }, (signal) => ...)`,
  * plus `dedupe()` for in-flight sharing without caching. Both share this file's storage.
  */
+import { runAfterResponse } from './background';
 import { cacheGet, cacheGetStale, cacheSet } from './db';
 import { recordCacheHit, recordError, recordSuccess, tryReserve } from './providers/usage';
 
@@ -131,7 +132,8 @@ export async function cachedJson<T>(opts: CachedJsonOptions): Promise<CachedJson
   const p = live<T>(key, opts, hit).finally(() => inflight.delete(key));
   inflight.set(key, p as Promise<CachedJsonResult<unknown>>);
   if (hit && opts.staleWhileRevalidate) {
-    void p.catch(() => {});
+    // The refresh finishes after the response (Vercel would otherwise freeze it half-way).
+    runAfterResponse('cache refresh', () => p);
     return { data: hit.v, source: 'stale' };
   }
   return p;
@@ -358,7 +360,7 @@ export async function cachedWithMeta<T>(opts: CachedOptions<T>, loader: (signal:
   if (usableStale) {
     // Stale-while-revalidate: answer now, refresh in the background (de-duplicated).
     stats.staleServed += 1;
-    if (!backingOff) void startLoad(opts, loader);
+    if (!backingOff) runAfterResponse('cache refresh', () => startLoad(opts, loader));
     return { value: usableStale.v, source: 'stale' };
   }
   if (backingOff) {
@@ -366,7 +368,11 @@ export async function cachedWithMeta<T>(opts: CachedOptions<T>, loader: (signal:
     return { value: opts.fallback, source: 'fallback' };
   }
 
-  const outcome = await withTimeout(startLoad(opts, loader), opts.timeoutMs ?? 3500);
+  // If the request stops waiting (timeout), the load still completes after the response, so the
+  // next visitor gets a warm cache instead of another timeout.
+  const load = startLoad(opts, loader);
+  runAfterResponse('cache load', () => load);
+  const outcome = await withTimeout(load, opts.timeoutMs ?? 3500);
   if (outcome.ok && outcome.value) return { value: outcome.value.v as T, source: 'live' };
   if (!outcome.ok && outcome.timedOut) stats.timeouts += 1;
   stats.fallbacks += 1;

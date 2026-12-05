@@ -19,6 +19,7 @@ import { body, json, param } from '../http';
 
 export async function handleAi({ request, parts, method, query }: ApiContext): Promise<Response | null> {
   if (parts[0] === 'ai' && parts[1] === 'summary' && parts.length === 3 && method === 'POST') {
+    await requireUser(request);
     await enforceLlmLimit(request);
     const id = param(parts, 2, 'id');
     const title = await titleById(id);
@@ -32,7 +33,11 @@ export async function handleAi({ request, parts, method, query }: ApiContext): P
   }
 
   // Track P: Critical Consensus
+  // Every model-backed endpoint needs an account and counts toward the per-actor AI limit (these
+  // GETs used to be open to anyone, with only an in-memory budget).
   if (parts[0] === 'ai' && parts[1] === 'consensus' && parts.length === 3 && method === 'GET') {
+    await requireUser(request);
+    await enforceLlmLimit(request);
     const id = param(parts, 2, 'id');
     const title = await titleById(id);
     const reviews = await titleReviews(id);
@@ -43,8 +48,9 @@ export async function handleAi({ request, parts, method, query }: ApiContext): P
 
   // Track P: "Why this movie for me"
   if (parts[0] === 'ai' && parts[1] === 'why' && parts.length === 3 && method === 'GET') {
+    const viewer = await requireUser(request);
+    await enforceLlmLimit(request);
     const id = param(parts, 2, 'id');
-    const viewer = await currentUser(request);
     const title = await titleById(id);
     const dna = viewer?.username ? await computeTasteDna(viewer.username) : null;
     const ip = getClientIp(request);
@@ -54,10 +60,11 @@ export async function handleAi({ request, parts, method, query }: ApiContext): P
 
   // Track P: Mood Search
   if (parts[0] === 'ai' && parts[1] === 'mood-search' && method === 'POST') {
+    await requireUser(request);
     await enforceLlmLimit(request);
     const b = (await body(request)) as any;
     const ip = getClientIp(request);
-    const filters = await parseMoodSearch(b.query || '', ip);
+    const filters = await parseMoodSearch(String(b.query || '').slice(0, 200), ip);
     return json(filters);
   }
 

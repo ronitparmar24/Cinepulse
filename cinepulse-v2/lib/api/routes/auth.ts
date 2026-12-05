@@ -3,6 +3,7 @@
  * Moved verbatim from the former catch-all route; returns null when no branch matches.
  */
 
+import { runAfterResponse } from '../../background';
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { logEvent } from '../../analytics';
@@ -199,6 +200,8 @@ export async function handleAuth({ request, parts, method, query }: ApiContext):
     const reqBody = (await body(request).catch(() => ({}))) as Record<string, unknown>;
     const accessToken = typeof reqBody.access_token === 'string' ? reqBody.access_token : '';
     if (!accessToken) throw bad('access_token is required');
+    const sessionIp = getClientIp(request);
+    await checkLoginRateLimit(sessionIp, 'auth_session', 10);
 
     if (isSupabaseConfigured()) {
       const admin = supabaseAdmin();
@@ -221,16 +224,15 @@ export async function handleAuth({ request, parts, method, query }: ApiContext):
 
         await syncSupabaseUserToLocal(appUser);
         const token = await createSession(appUser.id);
-        try {
-          await sendLoginNotificationEmail({
-            to: appUser.email,
-            name: appUser.name,
-            time: new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST',
-          });
-        } catch (mailErr) {
-          console.error('[AUTH SESSION] Failed to send login notification:', mailErr);
-        }
-        const response = json({ user: appUser, token });
+        await resetLoginRateLimit(sessionIp, 'auth_session'); // only failed exchanges count
+        // The sign-in notice goes out after the response, so a slow mail provider never delays sign-in.
+        runAfterResponse('login notification', () => sendLoginNotificationEmail({
+          to: appUser.email,
+          name: appUser.name,
+          time: new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST',
+        }));
+        // The session lives only in the HttpOnly cookie; it is not echoed back to page scripts.
+        const response = json({ user: appUser });
         response.headers.append('Set-Cookie', sessionCookie(token, secureCookie(request)));
         return response;
       }
@@ -280,7 +282,11 @@ export async function handleAuth({ request, parts, method, query }: ApiContext):
 
   if (parts[0] === 'auth' && parts[1] === 'register' && method === 'POST') {
     const reqBody = await body(request);
-    await enforceTurnstile(request, reqBody, getClientIp(request));
+    // Sign-ups are limited per IP (20 per 15 minutes: room for a shared campus network), so a script can't mass-create
+    // accounts even while the bot check is unavailable.
+    const ip = getClientIp(request);
+    await checkLoginRateLimit(ip, 'auth_register', 20);
+    await enforceTurnstile(request, reqBody, ip);
     const result = await register(reqBody);
     const response = json({ user: result.user });
     response.headers.append('Set-Cookie', await sessionCookieFor(request, result.token, wantsRemember(reqBody)));
@@ -309,8 +315,12 @@ export async function handleAuth({ request, parts, method, query }: ApiContext):
   if (parts[0] === 'analytics' && method === 'POST') {
     const payload = await body(request);
     const user = await currentUser(request);
-    const eventType = String(payload.eventType || '');
-    const metadata = payload.metadata && typeof payload.metadata === 'object' ? (payload.metadata as Record<string, unknown>) : {};
+    // Event names are short identifiers and metadata stays small, so the table can't be flooded
+    // with arbitrary payloads from the browser.
+    const eventType = String(payload.eventType || '').slice(0, 48);
+    if (!/^[a-z0-9_.:-]{1,48}$/i.test(eventType)) throw bad('eventType must be a short identifier');
+    let metadata = payload.metadata && typeof payload.metadata === 'object' && !Array.isArray(payload.metadata) ? (payload.metadata as Record<string, unknown>) : {};
+    if (JSON.stringify(metadata).length > 2000) metadata = { truncated: true };
     await logEvent(eventType as any, metadata, user?.id || null);
     return json({ ok: true });
   }

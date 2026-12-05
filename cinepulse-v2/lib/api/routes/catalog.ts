@@ -43,7 +43,7 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
 
   // The status line on every page: TMDB reachability, nothing else.
   if (parts[0] === 'config' && parts[1] === 'health' && parts.length === 2 && method === 'GET') {
-    return json({ ...catalogConfig(), health: await checkCatalogHealth(false) });
+    return json({ ...catalogConfig(), health: await checkCatalogHealth(false) }, 200, { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' });
   }
 
   if (parts[0] === 'config' && parts[1] === 'health' && parts[2] === 'retry' && parts.length === 3 && method === 'POST') {
@@ -85,7 +85,7 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
     const { getLiveMostAnticipated } = await import('../../fetchers/trakt');
     const limit = Number(query.get('limit')) || 12;
     const items = await getLiveMostAnticipated(limit);
-    return json({ items, source: 'live-trakt-tmdb', fetchedAt: new Date().toISOString() });
+    return json({ items, source: 'live-trakt-tmdb', fetchedAt: new Date().toISOString() }, 200, { 'Cache-Control': 'public, max-age=600, s-maxage=1800, stale-while-revalidate=86400' });
   }
 
   if (parts[0] === 'streaming' && parts[1] === 'leaving-soon' && method === 'GET') {
@@ -137,7 +137,7 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
     return json({ anime: await getAniListAnime(decodeURIComponent(param(parts, 1, 'query'))) });
   }
 
-  if (parts[0] === 'config' && parts.length === 1 && method === 'GET') return json(catalogConfig());
+  if (parts[0] === 'config' && parts.length === 1 && method === 'GET') return json(catalogConfig(), 200, { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600' });
 
   if (parts[0] === 'catalog' && method === 'GET')
     return json(

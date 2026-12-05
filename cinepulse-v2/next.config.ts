@@ -1,4 +1,10 @@
 import type { NextConfig } from 'next';
+import { checkEnvironment } from './lib/env';
+
+// Configuration warnings appear once per deployment, in the build log (see instrumentation.ts).
+if (process.env.VERCEL) {
+  for (const p of checkEnvironment()) console.warn(`[CINEPULSE CONFIG] ${p.level.toUpperCase()}: ${p.message}`);
+}
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {

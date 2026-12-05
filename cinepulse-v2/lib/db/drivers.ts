@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { runAfterResponse } from '../background';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import postgres from 'postgres';
@@ -234,7 +235,7 @@ export function postgresDatabase(options: PostgresOptions): Database {
         25_000,
         'Database start-up timed out',
       ).then(() => {
-        if (options.bootstrap) void runBootstrap();
+        if (options.bootstrap) runAfterResponse('db bootstrap', runBootstrap); // kept alive past the response
       }).catch((error) => {
         readyPromise = null; // let the next request retry
         throw error;
@@ -284,7 +285,15 @@ export function postgresDatabase(options: PostgresOptions): Database {
       if (txScope.getStore()) return fn();
       await ready();
       freshAfterIdle();
-      return (await sql.begin((tx) => txScope.run(pgQueryable(tx as never), fn))) as never;
+      // Bounded like single queries: a transaction stuck on a dead connection would otherwise hold
+      // one of the instance's two connections until the platform's limit.
+      const pool = sql;
+      try {
+        return (await withTimeout(pool.begin((tx) => txScope.run(pgQueryable(tx as never), fn)), 20_000, 'Database transaction timed out after 20s')) as never;
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith('Database transaction timed out')) resetPool(pool);
+        throw error;
+      }
     },
     async close() {
       await sql.end({ timeout: 5 });

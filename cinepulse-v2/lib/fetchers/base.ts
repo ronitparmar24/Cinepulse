@@ -1,4 +1,5 @@
 import { cacheGet, cacheGetStale, cacheSet } from '../db';
+import { runAfterResponse } from '../background';
 import { costPerCallFor } from '../providers/registry';
 import { tryReserve, recordCacheHit, recordError, recordSuccess } from '../providers/usage';
 import { isUpstashConfigured, upstashGetJson, upstashSetJson } from '../providers/upstash';
@@ -242,7 +243,7 @@ async function unifiedFetchOnce<T>(options: FetcherOptions): Promise<FetcherResp
       if (cacheable) {
         (await cacheSet(cacheKey, { data: json, etag }, ttlMs));
         if (isUpstashConfigured()) {
-          void upstashSetJson(SHARED_PREFIX + cacheKey, { data: json, f: Date.now() + ttlMs } satisfies SharedEntry<T>, ttlMs * 2);
+          runAfterResponse('shared cache write', () => upstashSetJson(SHARED_PREFIX + cacheKey, { data: json, f: Date.now() + ttlMs } satisfies SharedEntry<T>, ttlMs * 2));
         }
       }
       (await recordSuccess(provider));

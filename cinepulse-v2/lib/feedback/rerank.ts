@@ -6,7 +6,7 @@
 import { db } from '../db';
 import type { Title } from '../types';
 import type { RecommendationReason, RecommendedMovieWithReason } from '../recommendations';
-import { calculateTitleTasteMatch } from '../tasteMatch';
+import { calculateTitleTasteMatch, loadRatedRows } from '../tasteMatch';
 import {
   FEEDBACK_CONFIG,
   extractTitleFeatures,
@@ -203,9 +203,11 @@ export async function rerank(
   const currentYear = new Date().getFullYear();
   const scoredList: ScoredCandidate[] = [];
 
+  // The member's ratings are read once for the whole list, not once per candidate.
+  const ratedRows = userId ? await loadRatedRows(userId) : undefined;
   for (const item of filtered) {
     const snapshot = extractTitleFeatures(item);
-    const taste = (await calculateTitleTasteMatch(userId, item));
+    const taste = (await calculateTitleTasteMatch(userId, item, ratedRows));
     const tasteScore = taste.available && taste.score !== null ? taste.score : null;
 
     // Base score (0..10 normalized)

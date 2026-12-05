@@ -64,6 +64,8 @@ function generateInviteCode(): string {
 
 export async function createCircle(user: User, name: string, description: string = ''): Promise<WatchCircle> {
   if (!name.trim()) throw bad('Circle name is required');
+  if (name.trim().length > 60) throw bad('Circle name must be 60 characters or fewer');
+  description = String(description || '').slice(0, 280);
   const d = db();
   const id = `circle_${randomUUID()}`;
   const inviteCode = generateInviteCode();
@@ -302,8 +304,10 @@ export async function createWeeklyVoteSession(
   const member = (await d.get('SELECT role FROM circle_members WHERE circle_id = ? AND user_id = ?', circleId, user.id)) as { role: string } | undefined;
   if (!member) throw unauthorized('You are not a member of this circle');
 
+  if (!Array.isArray(candidateTitleIds) || candidateTitleIds.length === 0) throw bad('Pick at least one title');
+  if (candidateTitleIds.length > 10) throw bad('Pick at most 10 titles');
   const candidates: Title[] = [];
-  for (const tid of candidateTitleIds) {
+  for (const tid of candidateTitleIds.map(String)) {
     try {
       candidates.push(await titleById(tid));
     } catch {

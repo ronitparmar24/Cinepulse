@@ -2,7 +2,7 @@ import { db } from './db';
 import type { Title } from './types';
 import { SCORE_THRESHOLDS, type TasteMatchResult } from './scoreThresholds';
 
-interface UserRatingRow {
+export interface UserRatingRow {
   title_id: string;
   rating: number;
   title_json: string;
@@ -12,7 +12,16 @@ interface UserRatingRow {
  * Calculates a user's taste match percentage for a specific candidate title.
  * Must have >= 5 ratings to be eligible, otherwise returns available: false.
  */
-export async function calculateTitleTasteMatch(userId: string | null | undefined, title: Title): Promise<TasteMatchResult> {
+/** A member's rated library rows, loaded once when scoring many titles (see rerank). */
+export async function loadRatedRows(userId: string): Promise<UserRatingRow[]> {
+  return (await db().all(`
+    SELECT title_id, rating, title_json
+    FROM library
+    WHERE user_id = ? AND rating IS NOT NULL
+  `, userId)) as unknown as UserRatingRow[];
+}
+
+export async function calculateTitleTasteMatch(userId: string | null | undefined, title: Title, preloadedRows?: UserRatingRow[]): Promise<TasteMatchResult> {
   if (!userId) {
     return {
       available: false,
@@ -22,12 +31,7 @@ export async function calculateTitleTasteMatch(userId: string | null | undefined
     };
   }
 
-  const d = db();
-  const rows = (await d.all(`
-    SELECT title_id, rating, title_json
-    FROM library
-    WHERE user_id = ? AND rating IS NOT NULL
-  `, userId)) as unknown as UserRatingRow[];
+  const rows = preloadedRows ?? await loadRatedRows(userId);
 
   const ratedCount = rows.length;
   if (ratedCount < SCORE_THRESHOLDS.MIN_RATINGS_FOR_TASTE_MATCH) {

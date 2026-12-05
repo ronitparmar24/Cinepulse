@@ -587,6 +587,7 @@ export async function sendOtpEmail(options: OtpEmailOptions): Promise<{ success:
       const port = Number(readEnv('SMTP_PORT') || 465);
       const secure = port === 465;
       const transporter = nodemailer.createTransport({
+        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
         host,
         port,
         secure,
@@ -613,6 +614,7 @@ export async function sendOtpEmail(options: OtpEmailOptions): Promise<{ success:
   if (resendKey) {
     try {
       const resp = await fetch('https://api.resend.com/emails', {
+        signal: AbortSignal.timeout(10_000),
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${resendKey}`,
@@ -682,6 +684,7 @@ export async function sendWelcomeEmail(options: { to: string; name: string }): P
       const port = Number(readEnv('SMTP_PORT') || 465);
       const secure = port === 465;
       const transporter = nodemailer.createTransport({
+        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
         host,
         port,
         secure,
@@ -708,6 +711,7 @@ export async function sendWelcomeEmail(options: { to: string; name: string }): P
   if (resendKey) {
     try {
       const resp = await fetch('https://api.resend.com/emails', {
+        signal: AbortSignal.timeout(10_000),
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${resendKey}`,
@@ -825,6 +829,7 @@ export async function sendLoginNotificationEmail(options: { to: string; name: st
       const port = Number(readEnv('SMTP_PORT') || 465);
       const secure = port === 465;
       const transporter = nodemailer.createTransport({
+        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
         host,
         port,
         secure,
@@ -851,6 +856,7 @@ export async function sendLoginNotificationEmail(options: { to: string; name: st
   if (resendKey) {
     try {
       const resp = await fetch('https://api.resend.com/emails', {
+        signal: AbortSignal.timeout(10_000),
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${resendKey}`,
@@ -887,7 +893,7 @@ async function deliverHtmlEmail(to: string, subject: string, html: string): Prom
   if (host && user && pass) {
     try {
       const port = Number(readEnv('SMTP_PORT') || 465);
-      const transporter = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+      const transporter = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass }, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000 });
       await transporter.sendMail({ from: readEnv('SMTP_FROM') || `"CinePulse" <${user}>`, to, subject, html });
       return true;
     } catch (smtpError) {
@@ -898,6 +904,7 @@ async function deliverHtmlEmail(to: string, subject: string, html: string): Prom
   if (resendKey) {
     try {
       const resp = await fetch('https://api.resend.com/emails', {
+        signal: AbortSignal.timeout(10_000),
         method: 'POST',
         headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: readEnv('EMAIL_FROM') || 'CinePulse <onboarding@resend.dev>', to: [to], subject, html }),
@@ -979,7 +986,7 @@ export async function deliverAnnouncement(msg: { to: string; subject: string; ht
   if (host && user && pass) {
     try {
       const port = Number(readEnv('SMTP_PORT') || 465);
-      const transporter = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+      const transporter = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass }, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000 });
       await transporter.sendMail({ from: readEnv('SMTP_FROM') || `"CinePulse" <${user}>`, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, headers: msg.headers });
       return true;
     } catch (e) {
@@ -990,6 +997,7 @@ export async function deliverAnnouncement(msg: { to: string; subject: string; ht
   if (resendKey) {
     try {
       const resp = await fetch('https://api.resend.com/emails', {
+        signal: AbortSignal.timeout(10_000),
         method: 'POST',
         headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: readEnv('EMAIL_FROM') || 'CinePulse <onboarding@resend.dev>', to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, headers: msg.headers }),
