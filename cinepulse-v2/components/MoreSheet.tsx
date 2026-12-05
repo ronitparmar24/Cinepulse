@@ -30,6 +30,7 @@ const moreDestinations: { id: View; label: string; description: string; Icon: an
   { id: 'accuracy', label: 'Accuracy Desk', description: 'Model calibration, Brier score, and MAE audits', Icon: ShieldCheck },
   { id: 'feed', label: 'Activity Feed', description: 'Real-time forecasts and reviews from film lovers', Icon: Rss },
   { id: 'contrarian', label: 'Contrarian Desk', description: 'Model vs Crowd divergent opportunities', Icon: Zap },
+  { id: 'hype', label: 'Hype Radar', description: 'Upcoming titles rising and cooling this week', Icon: Zap },
 ];
 
 export function MoreSheet({

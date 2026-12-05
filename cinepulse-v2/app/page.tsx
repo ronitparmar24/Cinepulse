@@ -16,6 +16,7 @@ const VIEWS: Record<string, { title: string; description: string; index?: boolea
   receipts: { title: 'Receipts', description: 'Every forecast, frozen on release day and checked against what happened.', index: true },
   leaderboard: { title: 'Forecasting leaderboard', description: 'Who calls the box office best? Brier-scored rankings of community forecasters and the model.', index: true },
   accuracy: { title: 'How accurate is the forecast?', description: 'Calibration and accuracy of CinePulse box-office forecasts, published in the open.', index: true },
+  hype: { title: 'Hype Radar: what everyone is watching for', description: 'Upcoming films and series gaining or losing attention this week, tracked daily.', index: true },
   contrarian: { title: 'Contrarian desk', description: 'Releases where the model, the crowd and the critics disagree most.', index: true },
   community: { title: 'Community reviews', description: 'Reviews and first impressions from the CinePulse community.', index: true },
 };

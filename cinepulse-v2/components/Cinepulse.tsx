@@ -47,6 +47,7 @@ const PredictionHub = dynamic(() => import('./Spaces').then((m) => m.PredictionH
 const ActivityFeed = dynamic(() => import('./ActivityFeed').then((m) => m.ActivityFeed), { loading: ViewLoading });
 const AccuracyView = dynamic(() => import('./AccuracyView').then((m) => m.AccuracyView), { loading: ViewLoading });
 const LeaderboardView = dynamic(() => import('./LeaderboardView').then((m) => m.LeaderboardView), { loading: ViewLoading });
+const HypeRadarView = dynamic(() => import('./HypeRadarView').then((m) => m.HypeRadarView), { loading: ViewLoading });
 const ContrarianDesk = dynamic(() => import('./ContrarianDesk').then((m) => m.ContrarianDesk), { loading: ViewLoading });
 const MovieNightView = dynamic(() => import('./MovieNightView').then((m) => m.MovieNightView), { loading: ViewLoading });
 const WatchCirclesView = dynamic(() => import('./WatchCirclesView').then((m) => m.WatchCirclesView), { loading: ViewLoading });
@@ -465,6 +466,8 @@ export default function Cinepulse({
           <MovieNightView />
         ) : view === 'circles' ? (
           <WatchCirclesView />
+        ) : view === 'hype' ? (
+          <HypeRadarView />
         ) : view === 'contrarian' ? (
           <div className="section">
             <ContrarianDesk />

@@ -67,6 +67,15 @@ const STATIC_ACTIONS: UnifiedActionItem[] = [
     keywords: ['receipts', 'audit', 'track record', 'accuracy', 'verdict', 'proof'],
   },
   {
+    id: 'nav-hype',
+    label: 'Hype Radar',
+    description: 'Upcoming titles gaining or losing attention this week',
+    category: 'navigation',
+    actionType: 'navigate',
+    target: 'hype',
+    keywords: ['hype', 'radar', 'trending', 'rising', 'momentum', 'buzz', 'upcoming'],
+  },
+  {
     id: 'nav-contrarian',
     label: 'Contrarian Desk',
     description: 'Model vs Crowd high-conviction divergence clash',

@@ -30,9 +30,11 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     // The daily run also sends release-day reminders (India's morning; the 12:00 UTC run covers the US).
     const reminders = await runReminders().catch((e: Error) => ({ error: e.message }));
     const streamingAlerts = await runStreamingAlertsJob().catch((e: Error) => ({ error: e.message }));
+    // Today's popularity reading for the Hype Radar (one cheap catalog read for all upcoming titles).
+    const hypePulse = await import('../../hypeBoard').then((m) => m.recordPopularityPulse()).catch((e: Error) => ({ error: e.message }));
     // Pre-compute upcoming calls so Predict and the calendar open instantly.
     const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 180_000, crew: true })).catch((e: Error) => ({ error: e.message }));
-    return json({ ok: true, ...summary, reminders, streamingAlerts, predictions });
+    return json({ ok: true, ...summary, reminders, streamingAlerts, hypePulse, predictions });
   }
 
   // ─── "Now on your services" alerts (also run from the daily job above and every AI tick) ───

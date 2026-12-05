@@ -48,6 +48,7 @@ mount(handleCatalog, [
   'currency',
   'cinema-map',
   'hype-radar',
+  'hype-board',
 ]);
 mount(handleAuth, ['auth', 'account', 'export', 'analytics']);
 mount(handleLibrary, ['library', 'community', 'reviews', 'diary', 'import', 'wrapped', 'stats', 'reminders', 'services', 'tonight', 'goals', 'reports', 'share']);

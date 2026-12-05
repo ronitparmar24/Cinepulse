@@ -214,6 +214,12 @@ export async function handleCatalog({ request, parts, method, query }: ApiContex
     return json({ graph });
   }
 
+  // ─── Hype Radar board: rising / cooling upcoming titles (same for everyone, CDN-cached) ───
+  if (parts[0] === 'hype-board' && parts.length === 1 && method === 'GET') {
+    const { getHypeBoard } = await import('../../hypeBoard');
+    return json(await getHypeBoard(), 200, { 'Cache-Control': 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400' });
+  }
+
   // ─── Track L4: Hype Radar Data ──────────────────────────────────────────────
   if (parts[0] === 'hype-radar' && parts.length === 2 && method === 'GET') {
     const radar = await getHypeRadarData(param(parts, 1, 'titleId'));

@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     section('explore', 'daily', 0.7),
     section('receipts', 'weekly', 0.6),
     section('contrarian', 'weekly', 0.6),
+    section('hype', 'daily', 0.6),
     {
       url: baseUrl,
       lastModified: now,

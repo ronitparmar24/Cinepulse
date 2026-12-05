@@ -231,7 +231,7 @@ function mappedTmdb(raw: any, mediaType: MediaType, genreNames?: GenreMap): Titl
     : (Array.isArray(raw.genres) ? raw.genres.map((g:any)=>String(g.name)).filter(Boolean).slice(0,5) : []);
   const id = `${mediaType}-${Number(raw.id)}`;
   const releaseDateSource = mediaType === 'movie' ? 'tmdb-primary-release-date' : 'tmdb-first-air-date';
-  return {id,source:'tmdb',mediaType,title:String(raw.title || raw.name || 'Untitled'),overview:typeof raw.overview==='string'?raw.overview:'',tagline:typeof raw.tagline==='string'?raw.tagline:'',poster:raw.poster_path?`https://image.tmdb.org/t/p/w500${raw.poster_path}`:null,backdrop:raw.backdrop_path?`https://image.tmdb.org/t/p/w1280${raw.backdrop_path}`:null,releaseDate:date,releaseDateSource,releaseDateRegion:config().region,genres,runtime:typeof raw.runtime==='number'?raw.runtime:null,seasons:typeof raw.number_of_seasons==='number'?raw.number_of_seasons:null,status:titleStatus(date),voteAverage:typeof raw.vote_average==='number'?raw.vote_average:null,voteCount:typeof raw.vote_count==='number'?raw.vote_count:0,popularity:null,cast:[],trailerKey:null,director:null,budget:null,revenue:null};
+  return {id,source:'tmdb',mediaType,title:String(raw.title || raw.name || 'Untitled'),overview:typeof raw.overview==='string'?raw.overview:'',tagline:typeof raw.tagline==='string'?raw.tagline:'',poster:raw.poster_path?`https://image.tmdb.org/t/p/w500${raw.poster_path}`:null,backdrop:raw.backdrop_path?`https://image.tmdb.org/t/p/w1280${raw.backdrop_path}`:null,releaseDate:date,releaseDateSource,releaseDateRegion:config().region,genres,runtime:typeof raw.runtime==='number'?raw.runtime:null,seasons:typeof raw.number_of_seasons==='number'?raw.number_of_seasons:null,status:titleStatus(date),voteAverage:typeof raw.vote_average==='number'?raw.vote_average:null,voteCount:typeof raw.vote_count==='number'?raw.vote_count:0,popularity:typeof raw.popularity==='number'?raw.popularity:null,cast:[],trailerKey:null,director:null,budget:null,revenue:null};
 }
 
 /**
@@ -248,7 +248,7 @@ export function rankSearchResults(items: Title[], query: string): Title[] {
     else if (name.startsWith(`${q} `) || name.startsWith(q)) s += 300;
     else if (name.includes(q)) s += 120;
     s += Math.log10(1 + (t.popularity ?? 0)) * 60;
-    s += Math.log10(1 + (t.voteCount ?? 0)) * 50; // list results carry no popularity, so votes mark well-known titles
+    s += Math.log10(1 + (t.voteCount ?? 0)) * 50; // popularity and votes together mark well-known titles
     return s - i * 0.01; // keep the provider's order as the tie-breaker
   };
   return items.map((t, i) => ({ t, s: score(t, i) })).sort((a, b) => b.s - a.s).map((x) => x.t);
@@ -431,7 +431,8 @@ export async function catalog(query: {media:'all'|'movie'|'tv',collection:'trend
     const available=await genres(query.media); if (!available.genres.some(x=>normalName(x)===normalName(query.genre!))) throw bad('Unknown genre');
   }
   // `feed` versions the upcoming query so pages cached under the old date-ascending feed are not reused.
-  const key=cacheKey(`catalog:${JSON.stringify({...normalizedQuery,page,...(upcomingFeed?{feed:'popular-window-v2'}:{})})}`);
+  // "withpop": list items now carry TMDB popularity (the Hype Radar reads it); older cached lists did not.
+  const key=cacheKey(`catalog:withpop:${JSON.stringify({...normalizedQuery,page,...(upcomingFeed?{feed:'popular-window-v2'}:{})})}`);
   const cached=(await cacheGet<CatalogResponse>(key));
   if (cached) {
     if (page === 1 && !search && cached.items && cached.items.length < 24 && cached.totalPages > 1) {

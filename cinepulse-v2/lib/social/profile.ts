@@ -38,7 +38,7 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   'explore', 'discover', 'home', 'search', 'feed', 'community', 'notifications', 'messages', 'inbox',
   'film', 'films', 'movie', 'movies', 'tv', 'series', 'show', 'shows', 'title', 'titles',
   'library', 'watchlist', 'diary', 'reviews', 'lists', 'list', 'predict', 'predictions', 'calendar',
-  'leaderboard', 'receipts', 'accuracy', 'contrarian', 'circles', 'wrapped', 'share', 'import', 'export',
+  'leaderboard', 'receipts', 'accuracy', 'contrarian', 'hype', 'duel', 'blend', 'circles', 'wrapped', 'share', 'import', 'export',
   'anonymous', 'guest', 'everyone', 'here',
 ]);
 
