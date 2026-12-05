@@ -806,10 +806,13 @@ function RoomView({ code, onLeave }: { code: string; onLeave: () => void }) {
         {STEPS.map((s, i) => <li key={s.id} className={i < stepIndex ? 'is-done' : i === stepIndex ? 'is-active' : ''} aria-current={i === stepIndex ? 'step' : undefined}>{i < stepIndex ? <Check size={12} /> : <span>{i + 1}</span>} {s.label}</li>)}
       </ol>
       <Members room={room} />
-      {room.phase === 'lobby' && <Lobby room={room} act={act} />}
-      {room.phase === 'voting' && <Voting room={room} act={act} />}
-      {room.phase === 'reveal' && <Reveal room={room} act={act} />}
-      {(room.phase === 'party' || room.phase === 'ended') && <Party room={room} act={act} offset={offset} />}
+      {/* Keyed by phase so each step slides in instead of hard-swapping. */}
+      <div className="mn-phase" key={room.phase === 'ended' ? 'party' : room.phase}>
+        {room.phase === 'lobby' && <Lobby room={room} act={act} />}
+        {room.phase === 'voting' && <Voting room={room} act={act} />}
+        {room.phase === 'reveal' && <Reveal room={room} act={act} />}
+        {(room.phase === 'party' || room.phase === 'ended') && <Party room={room} act={act} offset={offset} />}
+      </div>
       <button type="button" className="text-link muted mn-leave" onClick={onLeave}><Link2 size={13} /> Leave this screen (the room stays open)</button>
     </div>
   );

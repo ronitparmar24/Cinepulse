@@ -4164,9 +4164,17 @@ dialog.modal:has(.profile) {
   border-radius: 5px;
 }
 
-.chat-launcher--pulse {
-  animation: chatMintPulse 2.8s ease-in-out infinite;
+.chat-launcher--pulse::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 22px rgba(179, 243, 213, 0.32);
+  opacity: 0;
+  pointer-events: none;
+  animation: chatGlow 2.8s ease-in-out infinite;
 }
+@keyframes chatGlow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
 @keyframes chatMintPulse {
   0%, 100% {
@@ -8546,8 +8554,8 @@ button.ovx-cast-card:focus-visible img { filter: none; transform: scale(1.09); }
 
 /* ═══ Title modal: frosted glass, pinned journal, breakeven fixes ════════════ */
 @keyframes ovx-ambient-drift {
-  from { background-position: 30% 40%; }
-  to { background-position: 70% 60%; }
+  from { transform: scale(1.25) translate3d(-3%, -2%, 0); }
+  to { transform: scale(1.25) translate3d(3%, 2%, 0); }
 }
 
 /* A blurred copy of the film's artwork, pinned to the viewport of the modal, sits behind
@@ -10892,7 +10900,7 @@ body:has(dialog[open]) .install-card { display: none; }
   background-size: 200% 100%;
   animation: ex-shimmer 1.5s linear infinite;
 }
-.ex-in { animation: ex-rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ex-in { animation: ex-rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .ex-skel-film { display: flex; flex-direction: column; gap: 8px; }
 .ex-skel-poster { aspect-ratio: 2 / 3; width: 100%; }
 .ex-skel-line { height: 11px; border-radius: 6px; }

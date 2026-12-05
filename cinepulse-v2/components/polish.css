@@ -416,3 +416,20 @@
 
 /* Focus lands on the content after a view change (for screen readers); no ring for that. */
 #main:focus { outline: none; }
+
+/* Poster save button: Plus and Check both stay mounted and cross-fade with a turn, so saving and
+   unsaving animate instead of snapping; unsaving gets a quick shrink, a running save dims. */
+.poster-save { display: grid; place-items: center; }
+.poster-save .ps-icon { grid-area: 1 / 1; display: grid; place-items: center; transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease; }
+.poster-save .ps-check { opacity: 0; transform: scale(0.4) rotate(-90deg); }
+.poster-save.is-saved .ps-plus { opacity: 0; transform: scale(0.4) rotate(90deg); }
+.poster-save.is-saved .ps-check { opacity: 1; transform: none; }
+.poster-save.is-unsaving { animation: ps-unsave 0.38s ease; }
+.poster-save.is-busy { opacity: 0.7; }
+@keyframes ps-unsave { 0% { transform: scale(1); } 40% { transform: scale(0.82); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .poster-save .ps-icon { transition: none; } .poster-save.is-unsaving { animation: none; } }
+
+/* Star rating: committing a rating pops the filled stars in sequence. */
+.star-rating-star.is-pop { animation: sr-pop 0.42s cubic-bezier(0.34, 1.6, 0.64, 1) backwards; }
+@keyframes sr-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .star-rating-star.is-pop { animation: none; } }

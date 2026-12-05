@@ -3,7 +3,7 @@
    .ex-skel shimmer, .ex-in stagger). Every entrance settles instantly under prefers-reduced-motion. */
 
 @keyframes pk-drift { 0% { transform: translate3d(-6%, -4%, 0) rotate(0deg); } 50% { transform: translate3d(6%, 4%, 0) rotate(8deg); } 100% { transform: translate3d(-6%, -4%, 0) rotate(0deg); } }
-@keyframes pk-grow { from { width: 0; } }
+@keyframes pk-grow { from { transform: scaleX(0); } }
 @keyframes pk-grow-y { from { transform: scaleY(0); } }
 @keyframes pk-sweep-ring { from { stroke-dashoffset: var(--c); } }
 @keyframes pk-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -62,7 +62,7 @@
 
 /* ─── Shared bars, chips, rings ───────────────────────────────────────────── */
 .pk-bar { position: relative; display: block; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .07); overflow: hidden; }
-.pk-bar-fill { position: absolute; inset: 0 auto 0 0; width: var(--v); border-radius: inherit; animation: pk-grow .9s cubic-bezier(.2, .7, .2, 1) both; }
+.pk-bar-fill { position: absolute; inset: 0 auto 0 0; width: var(--v); border-radius: inherit; transform-origin: left; animation: pk-grow .9s cubic-bezier(.2, .7, .2, 1) both; }
 .pk-mint { background: linear-gradient(90deg, #6ee7b7, var(--mint)); }
 .pk-coral { background: linear-gradient(90deg, #fb7185, #f87171); }
 .pk-amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); }

@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ratingLabel } from '@/lib/rating';
 
 /**
@@ -29,6 +29,13 @@ export function StarRating({
   const shown = hover ?? value;
   const rowRef = useRef<HTMLDivElement>(null);
   const pressed = useRef<number | null>(null);
+  // A committed rating pops the filled stars one after another (not on hover, not on first render).
+  const [popKey, setPopKey] = useState(0);
+  const lastValue = useRef(value);
+  useEffect(() => {
+    if (value !== lastValue.current && value > 0) setPopKey((k) => k + 1);
+    lastValue.current = value;
+  }, [value]);
 
   /** The half-star value under a pointer x position: left half of star n is n−½, right half is n. */
   function valueAt(x: number): number {
@@ -101,7 +108,7 @@ export function StarRating({
       {[1, 2, 3, 4, 5].map((star) => {
         const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0;
         return (
-          <span key={star} className="star-rating-star" style={{ width: size, height: size }}>
+          <span key={`${star}-${fill > 0 && hover === null ? popKey : 0}`} className={`star-rating-star${popKey && fill > 0 && hover === null ? ' is-pop' : ''}`} style={{ width: size, height: size, animationDelay: `${(star - 1) * 45}ms` }}>
             <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
               <defs>
                 <linearGradient id={`sr-${star}-${fill}`}>
