@@ -42,9 +42,9 @@ function reminderTitle(json: string, fallbackId: string): { id: string; title: s
   }
 }
 
-/** now_streaming targets are "<titleId>|<serviceId>"; everything else targets the title id itself. */
+/** now_streaming / leaving_soon targets are "<titleId>|<providerId>"; everything else targets the title id itself. */
 function streamingTitleId(type: string, targetId: string): string {
-  return type === 'now_streaming' ? String(targetId || '').split('|')[0] : targetId;
+  return type === 'now_streaming' || type === 'leaving_soon' ? String(targetId || '').split('|')[0] : targetId;
 }
 
 export async function getUnreadCount(userId: string): Promise<number> {
@@ -87,7 +87,7 @@ export async function getNotifications(
     JOIN users u ON u.id = n.actor_id
     LEFT JOIN reviews rv ON n.target_type = 'review' AND rv.id = n.target_id
     LEFT JOIN release_reminders rr ON n.type = 'release_day' AND rr.user_id = n.user_id AND rr.title_id = n.target_id
-    LEFT JOIN streaming_alerts sa ON n.type = 'now_streaming' AND sa.user_id = n.user_id AND (sa.title_id || '|' || sa.provider_id) = n.target_id
+    LEFT JOIN streaming_alerts sa ON n.type IN ('now_streaming', 'leaving_soon') AND sa.user_id = n.user_id AND (sa.title_id || '|' || sa.provider_id) = n.target_id
     WHERE n.user_id = ?
     ${cursorClause}
     ORDER BY n.created_at DESC, n.id DESC
@@ -177,7 +177,7 @@ export async function getGroupedNotifications(
     JOIN users u ON u.id = n.actor_id
     LEFT JOIN reviews r ON n.target_type = 'review' AND n.target_id = r.id
     LEFT JOIN user_lists ul ON n.target_type = 'list' AND n.target_id = ul.id
-    LEFT JOIN streaming_alerts sa ON n.type = 'now_streaming' AND sa.user_id = n.user_id AND (sa.title_id || '|' || sa.provider_id) = n.target_id
+    LEFT JOIN streaming_alerts sa ON n.type IN ('now_streaming', 'leaving_soon') AND sa.user_id = n.user_id AND (sa.title_id || '|' || sa.provider_id) = n.target_id
     WHERE n.user_id = ?
     ORDER BY n.created_at DESC
     LIMIT 100
@@ -244,6 +244,7 @@ export async function getGroupedNotifications(
       case 'milestone': label = group.targetTitle || 'You reached a milestone! 🎉'; break;
       case 'call_resolved': label = `Your prediction${targetStr} has been resolved`; break;
       case 'now_streaming': label = `${group.targetTitle || 'A title on your watchlist'} is now on ${group.provider || 'one of your services'}`; break;
+      case 'leaving_soon': label = `${group.targetTitle || 'A title on your watchlist'} leaves ${group.provider || 'streaming soon'}`; break;
       default: label = `${actorStr} interacted with your content`;
     }
 

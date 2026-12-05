@@ -344,7 +344,8 @@ export type NotificationType =
   | 'milestone'
   | 'taste_recommendation'
   | 'release_day'
-  | 'now_streaming';
+  | 'now_streaming'
+  | 'leaving_soon';
 
 export interface NotificationRecord {
   id: number;

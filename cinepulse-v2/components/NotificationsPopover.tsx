@@ -221,8 +221,8 @@ export function NotificationsBell({
 
   /** Where a tap on a notification goes: the title it's about, else the person who did it. */
   function destination(n: NotificationRecord): (() => void) | null {
-    const alertTitleId = n.title?.id || (n.type === 'release_day' ? n.targetId : n.type === 'now_streaming' ? String(n.targetId || '').split('|')[0] : null);
-    if ((n.type === 'release_day' || n.type === 'now_streaming') && alertTitleId) return () => openTitle(alertTitleId);
+    const alertTitleId = n.title?.id || (n.type === 'release_day' ? n.targetId : n.type === 'now_streaming' || n.type === 'leaving_soon' ? String(n.targetId || '').split('|')[0] : null);
+    if ((n.type === 'release_day' || n.type === 'now_streaming' || n.type === 'leaving_soon') && alertTitleId) return () => openTitle(alertTitleId);
     if (n.targetTitleId && ['liked_review', 'commented', 'replied', 'friend_review', 'mention'].includes(n.type)) {
       const id = n.targetTitleId;
       return () => openTitle(id, 'reviews');
@@ -241,13 +241,14 @@ export function NotificationsBell({
     const actorName = n.actor?.displayName || n.actor?.username || n.actorDisplayName || 'Someone';
     const isNew = fresh.has(n.id);
     const go = destination(n);
-    const isTitleAlert = n.type === 'release_day' || n.type === 'now_streaming';
+    const isTitleAlert = n.type === 'release_day' || n.type === 'now_streaming' || n.type === 'leaving_soon';
     const of = (word: string) => (n.targetTitle ? <> {word} <em>{n.targetTitle}</em></> : null);
     let text: React.ReactNode;
     switch (n.type) {
       case 'milestone': text = <b>{milestoneText(n.targetId)}</b>; break;
       case 'release_day': text = <><b>{n.title?.title || 'A title you’re waiting for'}</b> is out today.</>; break;
       case 'now_streaming': text = <><b>{n.title?.title || 'A title on your watchlist'}</b> is now on {n.provider || 'one of your services'}.</>; break;
+      case 'leaving_soon': text = <><b>{n.title?.title || 'A title on your watchlist'}</b> leaves {n.provider || 'streaming soon'}. Catch it while you can.</>; break;
       case 'taste_recommendation': text = <><b>Taste match:</b> a film that fits your taste is in cinemas now.</>; break;
       case 'follow_request': text = <><b>{actorName}</b> asked to follow you.</>; break;
       case 'followed_you': text = <><b>{actorName}</b> started following you.</>; break;
