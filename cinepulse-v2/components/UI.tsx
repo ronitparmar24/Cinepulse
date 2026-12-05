@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Bookmark,Brain,Check,Clapperboard,Plus,TrendingDown,TrendingUp,X,AlertCircle,LoaderCircle} from 'lucide-react';
 import type {Prediction,Title} from '@/lib/types';
+import { getPrediction } from './predictionCache';
 import {useApp} from './Context';
 import {api,kindLabel,year} from './client';
 import {useReducedMotion} from './hooks/useReducedMotion';
@@ -75,8 +76,7 @@ export function Poster({title,index=0}:{title:Title;index?:number}) {
  useEffect(()=>{
   if(title.status!=='upcoming')return;
   const controller=new AbortController();
-  api<{prediction:Prediction}>(`/prediction/${title.id}`,'GET',undefined,controller.signal)
-   .then(d=>setPred(d.prediction)).catch(()=>{});
+  getPrediction(title.id,controller.signal).then(setPred).catch(()=>{});
   return()=>controller.abort();
  },[title.id,title.status]);
 

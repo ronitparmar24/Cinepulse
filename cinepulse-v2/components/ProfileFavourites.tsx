@@ -4,6 +4,7 @@
  * Everyone allowed to see the profile sees the posters and the banner; the owner can pick up to
  * four films/series and a banner (a title's backdrop) via PUT /api/profile/favourites.
  */
+import { tmdbImg } from './client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, Check, ImageIcon, Pencil, Plus, Search, Star, X } from 'lucide-react';
 import type { CatalogResponse, Title } from '@/lib/types';
@@ -209,7 +210,7 @@ export function FavouritesEditor({ films, bannerUrl, onClose, onSaved }: {
             );
             return (
               <li key={f.id} className="pf-pick">
-                <div className="pf-pick-art">{f.poster ? <img src={f.poster} alt="" /> : <span className="pf-poster-ph">{f.title}</span>}</div>
+                <div className="pf-pick-art">{f.poster ? <img src={tmdbImg(f.poster, 185)} alt="" loading="lazy" decoding="async" /> : <span className="pf-poster-ph">{f.title}</span>}</div>
                 <span className="pf-pick-title">{f.title}</span>
                 <div className="pf-pick-tools">
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${f.title} earlier`}><ArrowLeft size={13} /></button>
@@ -247,7 +248,7 @@ export function FavouritesEditor({ films, bannerUrl, onClose, onSaved }: {
             return (
               <div key={t.id} className="pf-result ex-in" style={stagger(i)}>
                 <button type="button" className={`pf-result-add ${isPicked ? 'is-picked' : ''}`} onClick={() => (isPicked ? remove(t.id) : add(t))} disabled={!isPicked && picks.length >= MAX} aria-pressed={isPicked} aria-label={`${isPicked ? 'Remove' : 'Add'} ${t.title}${t.releaseDate ? ` (${year(t.releaseDate)})` : ''}`}>
-                  {t.poster ? <img src={t.poster} alt="" loading="lazy" /> : <span className="pf-poster-ph">{t.title}</span>}
+                  {t.poster ? <img src={tmdbImg(t.poster, 185)} alt="" loading="lazy" decoding="async" /> : <span className="pf-poster-ph">{t.title}</span>}
                   <span className="pf-result-badge" aria-hidden="true">{isPicked ? <Check size={14} /> : <Plus size={14} />}</span>
                 </button>
                 <span className="pf-result-title">{t.title}{t.releaseDate && <small> {year(t.releaseDate)}</small>}</span>

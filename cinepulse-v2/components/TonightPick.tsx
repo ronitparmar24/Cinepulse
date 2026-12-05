@@ -1,4 +1,5 @@
 'use client';
+import { tmdbImg } from './client';
 import { useCallback, useEffect, useState } from 'react';
 import { Clock3, Dices, LoaderCircle, Play, PlayCircle, Popcorn, Shuffle, Sparkles } from 'lucide-react';
 import type { Title } from '@/lib/types';
@@ -104,7 +105,7 @@ export function TonightPick({ onClose }: { onClose: () => void }) {
           ) : (
             <>
               <article className="tn-card" key={`${pick.title.id}-${roll}`}>
-                {pick.title.poster ? <img src={pick.title.poster} alt="" /> : <span className="tn-card-ph"><Popcorn size={26} /></span>}
+                {pick.title.poster ? <img src={tmdbImg(pick.title.poster, 342)} alt="" decoding="async" /> : <span className="tn-card-ph"><Popcorn size={26} /></span>}
                 <div className="tn-card-body">
                   <h3>{pick.title.title}</h3>
                   <p className="tn-meta">
@@ -120,7 +121,7 @@ export function TonightPick({ onClose }: { onClose: () => void }) {
                   <span><Shuffle size={13} /> Or maybe</span>
                   {result.alternates.map((a) => (
                     <button key={a.title.id} type="button" onClick={() => open(a.title)}>
-                      {a.title.poster && <img src={a.title.poster} alt="" />}
+                      {a.title.poster && <img src={tmdbImg(a.title.poster, 185)} alt="" loading="lazy" decoding="async" />}
                       <b>{a.title.title}</b>
                     </button>
                   ))}

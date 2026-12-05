@@ -23,14 +23,25 @@ export function GoalCard() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    api<GoalStatus>('/goals').then((s) => { if (alive) setStatus(s); }).catch(() => {});
+    setFailed(false);
+    api<GoalStatus>('/goals').then((s) => { if (alive) setStatus(s); }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [user]);
+  }, [user, attempt]);
 
+  if (user && !status && failed) {
+    return (
+      <div className="goal-card goal-card--error" role="alert">
+        <span>Couldn’t load your goal.</span>{' '}
+        <button type="button" className="text-link" onClick={() => setAttempt((a) => a + 1)}>Retry</button>
+      </div>
+    );
+  }
   if (!user || !status) return <div className="skeleton goal-skel" aria-hidden="true" />;
 
   const save = async (target: number | null) => {

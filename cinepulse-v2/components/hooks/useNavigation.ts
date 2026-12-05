@@ -1,6 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { isView, parseNavigation, navigationUrl, sectionOf, type DetailTab, type NavigationState, type View } from '@/lib/navigation';
+import { isView, parseNavigation, navigationUrl, sectionOf, VIEW_LABELS, type DetailTab, type NavigationState, type View } from '@/lib/navigation';
+
+// The page's own title on first load (kept for Home), so view changes can name the view instead.
+let baseDocumentTitle: string | null = null;
 import { viewOrder } from './useNavDirection';
 
 interface ViewTransitionLike {
@@ -177,7 +180,17 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
         }
         setSearch('');
         if (typeof window !== 'undefined') {
-          window.scrollTo({ top: 0, behavior: instantScroll ? 'auto' : 'smooth' });
+          const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: instantScroll || still ? 'auto' : 'smooth' });
+          // Screen readers and the tab bar: name the new view, and move focus to the content
+          // (it used to stay on the button that was pressed, with nothing announced).
+          if (baseDocumentTitle === null) baseDocumentTitle = document.title;
+          document.title = next === 'discover' ? baseDocumentTitle : `${VIEW_LABELS[next]} · CinePulse`;
+          const main = document.getElementById('main');
+          if (main) {
+            if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+            main.focus({ preventScroll: true });
+          }
         }
       };
       updateUrl({ view: next, titleId: null, tab: 'overview' }, 'push', { cinepulseNavigation: true });

@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '../client';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   X,
@@ -133,7 +134,7 @@ export function ChatPanel({
   // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (!userScrolledUpRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView({ behavior: scrollBehavior() });
     } else if (isLoading) {
       setShowScrollPill(true);
     }
@@ -456,7 +457,7 @@ export function ChatPanel({
                   onClick={() => {
                     userScrolledUpRef.current = false;
                     setShowScrollPill(false);
-                    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+                    messagesEndRef.current?.scrollIntoView({ behavior: scrollBehavior() });
                   }}
                 >
                   <ArrowDown size={13} />

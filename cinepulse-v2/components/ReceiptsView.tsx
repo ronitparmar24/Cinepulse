@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { ShieldAlert, ShieldCheck, CheckCircle2, XCircle, Share2, Users, Cpu, Trophy, Ticket, ListChecks } from 'lucide-react';
 import type { ReceiptsData, ReceiptItem, MissReceipt } from '@/lib/receipts';
 import { api, money } from './client';
-import { useToast } from './hooks/useToast';
+import { useApp } from './Context';
 import { TicketStubModal, type TicketStubData } from './TicketStubModal';
 import { CountUp, GrowBar, PkHero, PkTabs, Ring, stagger, useReveal } from './PredictKit';
 
@@ -63,7 +63,7 @@ export function ReceiptsView({ onOpenTitle }: { onOpenTitle?: (titleId: string) 
   const [inspectTicket, setInspectTicket] = useState<TicketStubData | null>(null);
   const [filter, setFilter] = useState<ReceiptFilter>('all');
   const [limit, setLimit] = useState(PAGE);
-  const { toast } = useToast();
+  const { toast } = useApp();
 
   useEffect(() => {
     api<ReceiptsData>('/receipts')

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { CheckCircle2, TrendingUp, AlertCircle, BarChart3, Database, ShieldCheck, Cpu, Clock, RotateCcw } from 'lucide-react';
 import type { AccuracyDashboardData } from '@/lib/accuracy/backtest';
 import { api, money } from './client';
+import { ErrorBox } from './UI';
 import { getCachedAccuracy, setCachedAccuracy, formatCacheAge } from './catalogCache';
 import { CountUp, GrowBar, PkHero, Ring, Sparkline, stagger, useReveal } from './PredictKit';
 
@@ -27,23 +28,26 @@ export function AccuracyView() {
     cached ? {cachedAt: cached.cachedAt, fromCache: true} : null
   );
   const [nonce, setNonce] = useState(0);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (cached && !cached.isExpired && nonce === 0) {
       return;
     }
+    setLoadError('');
     api<AccuracyDashboardData>('/accuracy')
       .then((res) => {
         setData(res);
         setCachedAccuracy(res);
         setCacheMeta({cachedAt: Date.now(), fromCache: false});
       })
-      .catch(console.error)
+      .catch((e) => setLoadError((e as Error).message || 'Couldn’t load the accuracy report.'))
       .finally(() => setLoading(false));
   }, [nonce]);
 
   const revealRef = useReveal<HTMLDivElement>(data);
 
+  if (!data && loadError) return <div className="section"><ErrorBox message={loadError} retry={() => setNonce((n) => n + 1)} /></div>;
   if (!data) return <AccuracySkeleton />;
 
   const s = data.summary;

@@ -1,4 +1,5 @@
 'use client';
+import { tmdbImg } from './client';
 import { useState, useEffect } from 'react';
 import { Users, Plus, Trophy, Bookmark, Copy, ArrowUp, ArrowDown, Trash2, Calendar, Film } from 'lucide-react';
 import type { WatchCircle, WatchCircleDetails } from '@/lib/circles';
@@ -311,7 +312,7 @@ export function WatchCirclesView() {
                     {circleDetails.currentPick.selectedTitle && (
                       <button type="button" className="ci-pick" onClick={() => openTitle(circleDetails.currentPick!.selectedTitle!.id)}>
                         {circleDetails.currentPick.selectedTitle.poster ? (
-                          <img src={circleDetails.currentPick.selectedTitle.poster} alt="" />
+                          <img src={tmdbImg(circleDetails.currentPick.selectedTitle.poster, 342)} alt="" decoding="async" />
                         ) : <span className="ci-pick-ph"><Film size={18} /></span>}
                         <span className="ci-pick-text">
                           <span className="eyebrow mint">CURRENT SELECTION</span>
@@ -362,7 +363,7 @@ export function WatchCirclesView() {
                   {circleDetails.watchlist.map((item, i) => (
                     <li key={item.id} className="ci-item ex-in" style={stagger(i, 35)}>
                       <button type="button" className="ci-item-poster" onClick={() => openTitle(item.title.id)} aria-label={`Open ${item.title.title}`}>
-                        {item.title.poster ? <img src={item.title.poster} alt="" loading="lazy" /> : <Film size={14} />}
+                        {item.title.poster ? <img src={tmdbImg(item.title.poster, 92)} alt="" loading="lazy" decoding="async" /> : <Film size={14} />}
                       </button>
                       <div className="ci-item-text">
                         <button type="button" className="ci-item-title" onClick={() => openTitle(item.title.id)}>{item.title.title}</button>

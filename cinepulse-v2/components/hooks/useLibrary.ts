@@ -35,8 +35,12 @@ export function useLibrary(options: UseLibraryOptions): UseLibraryReturn {
   const saving = useRef(new Set<string>());
   const libraryRef = useRef<LibraryEntry[]>([]);
 
+  // Keyed on the account id, not the user object: signing in, the cached user and then the fresh
+  // one are different objects for the same person, which used to fetch the library twice on load
+  // (and again after every save, since saves refresh the user too).
+  const userId = user?.id ?? null;
   const refreshLibrary = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setLibrary([]);
       return;
     }
@@ -46,7 +50,7 @@ export function useLibrary(options: UseLibraryOptions): UseLibraryReturn {
     } catch {
       setLibrary([]);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     refreshLibrary().catch(() => {});

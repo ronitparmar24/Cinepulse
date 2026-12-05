@@ -5,6 +5,7 @@ import {useWatchlistMatches} from './ServicesPicker';
 import {ShareSheet} from './ShareSheet';
 import {openTonight} from './TonightPick';
 import type {CatalogResponse,Forecast,Prediction,Review,Title} from '@/lib/types';
+import { getPrediction } from './predictionCache';
 import {api,dateLabel,kindLabel,money} from './client';
 import {useApp} from './Context';
 import {Empty,ErrorBox,Methodology,Poster} from './UI';
@@ -198,30 +199,10 @@ function MarketSkeleton({count=6}:{count?:number}){
  </div>)}</div>;
 }
 
-// Prediction requests from the cards: at most 4 in flight, each bounded by a timeout,
-// so 40 cards never stampede the API and a slow call can never leave a card loading forever.
-const PRED_CONCURRENCY = 4;
-const PRED_TIMEOUT_MS = 25_000;
-let predActive = 0;
-const predWaiting: Array<() => void> = [];
-async function queuedPrediction(id: string, signal: AbortSignal): Promise<Prediction> {
- if (predActive >= PRED_CONCURRENCY) await new Promise<void>(resolve => predWaiting.push(resolve));
- predActive++;
- const timeout = new AbortController();
- const timer = setTimeout(() => timeout.abort(), PRED_TIMEOUT_MS);
- const onAbort = () => timeout.abort();
- signal.addEventListener('abort', onAbort);
- try {
-  const d = await api<{prediction:Prediction}>(`/prediction/${id}`,'GET',undefined,timeout.signal);
-  if (!d?.prediction) throw new Error('No prediction in the response.');
-  return d.prediction;
- } catch (e) {
-  if (signal.aborted) throw e;
-  throw new Error(timeout.signal.aborted ? 'The forecast took too long to load.' : e instanceof Error ? e.message : 'The forecast could not be loaded.');
- } finally {
-  clearTimeout(timer); signal.removeEventListener('abort', onAbort);
-  predActive--; predWaiting.shift()?.();
- }
+// Prediction requests from the cards go through the shared cache (at most 4 in flight, bounded by
+// a timeout, shared with posters and the title page).
+function queuedPrediction(id: string, signal: AbortSignal): Promise<Prediction> {
+ return getPrediction(id, signal);
 }
 
 /** Card-sized money: "₹1,240 cr", "₹85 lakh", "$1.2B". */
@@ -364,8 +345,10 @@ export function PredictionHub(){
 
  // 1-minute live ticker for the countdown chips
  useEffect(()=>{
-  const ticker=setInterval(()=>setNow(Date.now()),60000);
-  return()=>clearInterval(ticker);
+  const tick=()=>{ if(!document.hidden) setNow(Date.now()); };
+  const ticker=setInterval(tick,60000);
+  document.addEventListener('visibilitychange',tick);
+  return()=>{ clearInterval(ticker); document.removeEventListener('visibilitychange',tick); };
  },[]);
 
  useEffect(()=>{

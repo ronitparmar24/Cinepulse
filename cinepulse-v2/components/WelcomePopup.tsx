@@ -89,6 +89,9 @@ export function WelcomePopup({
         <div className="welcome-perks-grid">
           <div
             className="welcome-perk-card"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             onClick={() => {
               onNavigate?.('predictions');
               onClose();
@@ -107,6 +110,9 @@ export function WelcomePopup({
 
           <div
             className="welcome-perk-card"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             onClick={() => {
               onNavigate?.('library');
               onClose();
@@ -125,6 +131,9 @@ export function WelcomePopup({
 
           <div
             className="welcome-perk-card"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             onClick={() => {
               onNavigate?.('discover');
               onClose();

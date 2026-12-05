@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Trophy, Brain, Users, Award, Zap, Clock, RotateCcw, Bot } from 'lucide-react';
 import type { LeaderboardEntry, YouVsEngineStats, CrowdVsEngineStats } from '@/lib/pulse/adjudication';
 import { api } from './client';
+import { ErrorBox } from './UI';
 import { useApp } from './Context';
 import { getCachedLeaderboard, setCachedLeaderboard, formatCacheAge } from './catalogCache';
 import { AiBadge } from './AiBadge';
@@ -70,12 +71,25 @@ export function LeaderboardView() {
     cached ? {cachedAt: cached.cachedAt, fromCache: true} : null
   );
   const [nonce, setNonce] = useState(0);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    if (boardTab === 'humans' && cached && !cached.isExpired && nonce === 0) {
-      return;
+    let alive = true;
+    // Back on Humans with a fresh cache: show the cached rows (the crew/demo rows used to stay).
+    if (boardTab === 'humans' && nonce === 0) {
+      const fresh = getCachedLeaderboard();
+      if (fresh && !fresh.isExpired) {
+        setLeaderboard(fresh.data.leaderboard);
+        setYouVsEngine(fresh.data.youVsEngine);
+        setCrowdVsEngine(fresh.data.crowdVsEngine);
+        setCacheMeta({ cachedAt: fresh.cachedAt, fromCache: true });
+        setLoading(false);
+        setLoadError('');
+        return;
+      }
     }
     setLoading(true);
+    setLoadError('');
     const endpoint = boardTab === 'crew' ? '/leaderboard?crew=1' : boardTab === 'demo' ? '/leaderboard?demo=1' : '/leaderboard';
     api<{
       leaderboard: LeaderboardEntry[];
@@ -83,6 +97,8 @@ export function LeaderboardView() {
       crowdVsEngine: CrowdVsEngineStats;
     }>(endpoint)
       .then((res) => {
+        // A slower response for a tab that is no longer shown must not overwrite the current one.
+        if (!alive) return;
         setLeaderboard(res.leaderboard);
         setYouVsEngine(res.youVsEngine);
         setCrowdVsEngine(res.crowdVsEngine);
@@ -91,8 +107,9 @@ export function LeaderboardView() {
           setCacheMeta({cachedAt: Date.now(), fromCache: false});
         }
       })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((e) => { if (alive) setLoadError((e as Error).message || 'Couldn’t load the leaderboard.'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
   }, [user?.id, nonce, boardTab]);
 
   const revealRef = useReveal<HTMLDivElement>(`${boardTab}:${leaderboard.length}:${loading}`);
@@ -225,6 +242,7 @@ export function LeaderboardView() {
 
         {leaderboard.length > 0 && <Podium key={boardTab} entries={leaderboard} meId={user?.id} />}
 
+        {loadError && <ErrorBox message={loadError} retry={() => setNonce((n) => n + 1)} />}
         <div className="table-responsive" aria-busy={loading || undefined}>
           <table className="leaderboard-table">
             <thead>

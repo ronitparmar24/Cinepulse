@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Scissors, Check, Share2, Printer, Ticket, CheckCircle2, XCircle, Download } from 'lucide-react';
 import { Modal } from './UI';
-import { useToast } from './hooks/useToast';
+import { useApp } from './Context';
 
 export interface TicketStubData {
   titleName: string;
@@ -24,7 +24,7 @@ export function TicketStubModal({
   onClose: () => void;
 }) {
   const [isTorn, setIsTorn] = useState(false);
-  const { toast } = useToast();
+  const { toast } = useApp();
 
   const screen = data.screen || 'AUDITORIUM 04';
   const seat = data.seat || 'ROW F · SEAT 14';
@@ -291,6 +291,10 @@ export function TicketStubModal({
             <div
               className="ticket-perforation ticket-perforation-interactive"
               onClick={handleTear}
+              role="button"
+              tabIndex={0}
+              aria-label={isTorn ? 'Ticket stub already detached' : 'Tear off the ticket stub'}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
               title={isTorn ? 'Stub already detached' : 'Click to tear ticket stub!'}
             >
               <div className="ticket-notch ticket-notch-l" />

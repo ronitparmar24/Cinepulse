@@ -409,3 +409,10 @@
   .personal-rec-card.personal-rec-card:hover, .calendar-row.rc-in:hover, .rc-cell.has-titles:hover { transform: none; }
   .personal-rec-card:hover .rec-card-poster img { transform: none; }
 }
+
+/* The toast stack is a manual popover (top layer, above open dialogs): undo the UA popover box. */
+.toast-stack[popover] { top: auto; right: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; width: 0; height: 0; left: 50%; }
+.toast-stack[popover]:not(:popover-open) { display: none; }
+
+/* Focus lands on the content after a view change (for screen readers); no ring for that. */
+#main:focus { outline: none; }

@@ -1,4 +1,5 @@
 'use client';
+import { tmdbImg } from './client';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import {
   Search,
@@ -626,7 +627,9 @@ export function CommandPalette({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                     {t.poster ? (
                       <img
-                        src={t.poster}
+                        src={tmdbImg(t.poster, 92)}
+                        loading="lazy"
+                        decoding="async"
                         alt={t.title}
                         style={{
                           width: 32,

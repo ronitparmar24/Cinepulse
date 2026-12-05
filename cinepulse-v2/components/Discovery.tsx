@@ -1,4 +1,5 @@
 'use client';
+import { scrollBehavior } from './client';
 import {useEffect,useState,useRef,useMemo} from 'react';
 import {ArrowDown,ArrowRight,ArrowUpRight,Bookmark,CalendarDays,Check,ChevronLeft,ChevronRight,Clapperboard,Clock,Compass,Film,SlidersHorizontal,Sparkles,Star,Tv,Activity,Popcorn,RotateCcw,Dna,Zap,Languages,Pause,Play,MapPin,ChevronDown,Flame,ThumbsUp,X,Eye,TrendingUp} from 'lucide-react';
 import type {CatalogResponse,Title} from '@/lib/types';
@@ -25,7 +26,7 @@ import {useApp} from './Context';
 import {Empty,ErrorBox,Poster,Modal} from './UI';
 import {getCachedCatalog,setCachedCatalog,getCachedGenres,setCachedGenres,formatCacheAge} from './catalogCache';
 import {useReducedMotion} from './hooks/useReducedMotion';
-import { useAmbientColor } from './TitleOverview';
+import { useAmbientColor } from './hooks/useAmbientColor';
 import { TopTenRail } from './TopTenRail';
 import { RecentlyViewedRail } from './RecentlyViewedRail';
 import { BuzzingRail } from './BuzzingRail';
@@ -1097,17 +1098,22 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
  };
 
  // 1-minute ticker for live remaining-time countdown display
+ // Skips ticks while the tab is hidden and catches up the moment it is visible again.
  useEffect(()=>{
-  const ticker=setInterval(()=>setClockTick(t=>t+1),60000);
-  return()=>clearInterval(ticker);
+  const tick=()=>{ if(!document.hidden) setClockTick(t=>t+1); };
+  const ticker=setInterval(tick,60000);
+  document.addEventListener('visibilitychange',tick);
+  return()=>{ clearInterval(ticker); document.removeEventListener('visibilitychange',tick); };
  },[]);
 
  // 1-hour periodic auto-refresh timer to seamlessly refresh stale catalog data
+ // (a hidden tab doesn't refetch; it refreshes when it becomes visible if an hour has passed)
  useEffect(()=>{
-  const hourly=setInterval(()=>{
-   setForceNonce(n=>n+1);
-  }, 60*60*1000);
-  return()=>clearInterval(hourly);
+  let last=Date.now();
+  const refresh=()=>{ if(document.hidden||Date.now()-last<60*60*1000)return; last=Date.now(); setForceNonce(n=>n+1); };
+  const hourly=setInterval(refresh, 5*60*1000);
+  document.addEventListener('visibilitychange',refresh);
+  return()=>{ clearInterval(hourly); document.removeEventListener('visibilitychange',refresh); };
  },[]);
 
  const [tasteSummaryNote, setTasteSummaryNote] = useState<string>('');
@@ -1297,7 +1303,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
    setCollection('now-playing');
    setMedia('movie');
    if (typeof window !== 'undefined' && window.scrollY > 120) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
    }
   }
  }

@@ -1,5 +1,6 @@
 'use client';
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { scrollBehavior } from './client';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { api } from './client';
 import { Activity, AlertCircle, ArrowUpRight, Bookmark, Check, Compass, Globe, Keyboard, Search, Users, X, ShieldCheck, Sparkles } from 'lucide-react';
 import { AppContext } from './Context';
@@ -116,6 +117,25 @@ export default function Cinepulse({
 
   // Hook 1: Toast notifications
   const { toasts, toast, dismissToast } = useToast();
+  // Open dialogs (showModal) sit in the browser's top layer, above any z-index, so toasts fired from
+  // inside them used to appear underneath. The stack is a manual popover: it joins the top layer and
+  // is re-raised whenever a new toast arrives, so it shows above whatever dialog is open.
+  const toastStackRef = useRef<HTMLDivElement | null>(null);
+  const toastCount = toasts.length;
+  const newestToastId = toasts.length ? toasts[toasts.length - 1].id : 0;
+  useEffect(() => {
+    const el = toastStackRef.current as (HTMLDivElement & { showPopover?: () => void; hidePopover?: () => void }) | null;
+    if (!el || typeof el.showPopover !== 'function') return;
+    try {
+      const open = el.matches(':popover-open');
+      if (toastCount === 0) { if (open) el.hidePopover?.(); return; }
+      // Re-raise only when a dialog is open (it may have opened after the stack): hiding and showing
+      // again would otherwise replay the entry animation of the toasts already on screen.
+      if (open && !document.querySelector('dialog[open]')) return;
+      if (open) el.hidePopover?.();
+      el.showPopover();
+    } catch { /* older browsers: the plain fixed stack still works outside dialogs */ }
+  }, [toastCount, newestToastId]);
 
   // Hook 2: Catalog provider health
   const { config, healthBusy, healthLabel, retryHealth } = useCatalogHealth({ toast });
@@ -287,25 +307,15 @@ export default function Cinepulse({
   // "?" cheat sheet, "g" + letter view jumps, "t" back to top.
   useKeyboardShortcuts({ onNavigate: navigate, onHelp: () => setShortcutsOpen(true) });
 
+  // Memoised so a toast, a scroll flag or a modal toggle here doesn't re-render every poster and
+  // card that reads the app context.
+  const appValue = useMemo(() => ({
+    user, config, library, openTitle, save, remove, updateLibrary,
+    refresh: refreshApp, toast, needAuth, showAuth, busyIds, region, setRegion,
+  }), [user, config, library, openTitle, save, remove, updateLibrary, refreshApp, toast, needAuth, showAuth, busyIds, region, setRegion]);
+
   return (
-    <AppContext.Provider
-      value={{
-        user,
-        config,
-        library,
-        openTitle,
-        save,
-        remove,
-        updateLibrary,
-        refresh: refreshApp,
-        toast,
-        needAuth,
-        showAuth,
-        busyIds,
-        region,
-        setRegion,
-      }}
-    >
+    <AppContext.Provider value={appValue}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -502,7 +512,7 @@ export default function Cinepulse({
               <div key={col.heading}>
                 <h4>{col.heading}</h4>
                 {col.links.map((l) => (
-                  <button key={l.view} type="button" onClick={() => { navigate(l.view); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                  <button key={l.view} type="button" onClick={() => { navigate(l.view); window.scrollTo({ top: 0, behavior: scrollBehavior() }); }}>
                     {l.label}
                   </button>
                 ))}
@@ -561,7 +571,7 @@ export default function Cinepulse({
             <button
               key={section.id}
               // Tapping the tab you are already on scrolls back to the top, like native apps.
-              onClick={() => (view === section.views[0] ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate(section.views[0]))}
+              onClick={() => (view === section.views[0] ? window.scrollTo({ top: 0, behavior: scrollBehavior() }) : navigate(section.views[0]))}
               className={mobileActive === section.id ? 'active' : ''}
               aria-current={active ? 'page' : undefined}
             >
@@ -663,7 +673,7 @@ export default function Cinepulse({
       <BackToTop />
       <InstallPrompt toast={toast} />
       {shortcutsOpen && <ShortcutsDialog shortcut={shortcut} onClose={() => setShortcutsOpen(false)} />}
-      <div className="toast-stack">
+      <div className="toast-stack" ref={toastStackRef} {...({ popover: 'manual' } as Record<string, string>)}>
         {toasts.map((t, i) => {
           const tone = toastTone(t.text);
           // 0 = newest; older toasts tuck in behind it and fan out on hover.

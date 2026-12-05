@@ -11,14 +11,12 @@ import {
   Music, Ticket, Calendar, DollarSign, Tag, CheckCircle2, BookmarkCheck, Target, Maximize2
 } from 'lucide-react';
 import type {Prediction,Title,WatchProviderInfo} from '@/lib/types';
+import { getPrediction } from './predictionCache';
 import {isReleased} from '@/lib/eligibility';
 import {api,dateLabel,kindLabel,money} from './client';
 import {useApp} from './Context';
 import {ErrorBox,Loading,Modal} from './UI';
-import {ForecastPanel} from './ForecastPanel';
 import dynamic from 'next/dynamic';
-import {TitleReviews} from './Reviews';
-import {PersonDetail} from './PersonDetail';
 import {CinePulseScoreCard} from './CinePulseScoreCard';
 import {WhyThisMovie} from './WhyThisMovie';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -32,6 +30,10 @@ import { ratingLabel, starText } from '@/lib/rating';
 import type { EpisodeProgressResponse, NextUp } from '@/lib/episodes';
 import './episodes.css';
 
+// Tabs and the person sheet load when opened: the overview is what most visits see.
+const ForecastPanel = dynamic(() => import('./ForecastPanel').then(m => m.ForecastPanel), { loading: () => <Loading /> });
+const TitleReviews = dynamic(() => import('./Reviews').then(m => m.TitleReviews), { loading: () => <Loading /> });
+const PersonDetail = dynamic(() => import('./PersonDetail').then(m => m.PersonDetail), { ssr: false });
 const MultiverseLab = dynamic(() => import('./MultiverseLab').then(m => m.MultiverseLab), {
   ssr: false,
   loading: () => <div className="pad-card" style={{ textAlign: 'center', padding: 40 }}><Loading /></div>,
@@ -49,8 +51,7 @@ function MiniPredictionBadge({titleId}:{titleId:string}) {
   const [pred,setPred]=useState<Prediction|null>(null);
   useEffect(()=>{
     const controller=new AbortController();
-    api<{prediction:Prediction}>(`/prediction/${titleId}`,'GET',undefined,controller.signal)
-      .then(d=>setPred(d.prediction)).catch(()=>{});
+    getPrediction(titleId,controller.signal).then(setPred).catch(()=>{});
     return()=>controller.abort();
   },[titleId]);
   if (!pred) return null;

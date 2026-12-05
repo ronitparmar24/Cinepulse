@@ -1,5 +1,6 @@
 'use client';
 /** Floating "back to top" button with a reading-progress ring; appears after ~1.2 screens. */
+import { scrollBehavior } from './client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 
@@ -36,7 +37,7 @@ export function BackToTop() {
     <button
       type="button"
       className={`back-to-top ${visible ? 'is-visible' : ''}`}
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
       aria-label="Back to top"
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}

@@ -16,6 +16,7 @@ import {
   MessageSquare, Minus, Newspaper, PlaySquare, Star, TrendingDown, TrendingUp, Tv,
 } from 'lucide-react';
 import type { Prediction, PredictionFactor, Pulse, Title } from '@/lib/types';
+import { getPrediction } from './predictionCache';
 import { api, dateLabel, money } from './client';
 import { useApp } from './Context';
 import { ErrorBox } from './UI';
@@ -610,8 +611,8 @@ export function ForecastPanel({ title }: { title: Title }) {
   useEffect(() => {
     const controller = new AbortController();
     setPredError('');
-    api<{ prediction: Prediction }>(`/prediction/${title.id}`, 'GET', undefined, controller.signal)
-      .then((d) => setPred(d.prediction))
+    getPrediction(title.id, controller.signal)
+      .then((p) => setPred(p))
       .catch((e) => { if (e.name !== 'AbortError') setPredError(e.message); });
     api<{ points: HistoryPoint[] }>(`/prediction/${title.id}/history`, 'GET', undefined, controller.signal)
       .then((d) => setHistory(Array.isArray(d.points) ? d.points : []))

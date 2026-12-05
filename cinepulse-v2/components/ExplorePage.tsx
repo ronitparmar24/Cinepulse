@@ -4,7 +4,7 @@ import {
   Compass, TrendingUp, List, Star, Users, UserPlus, Bookmark, BookmarkCheck, Flame, Zap,
   ChevronRight, Film, RefreshCw, X, EyeOff, Heart, LoaderCircle, Globe2, Sparkles,
 } from 'lucide-react';
-import { api } from './client';
+import { api, apiShared } from './client';
 import { useApp } from './Context';
 import type { TrendingFilm, TrendingReview, TrendingList, RisingUser, Title, CatalogResponse } from '@/lib/types';
 import { FeedbackControls } from './FeedbackControls';
@@ -369,7 +369,7 @@ export function ExplorePage({ onOpenTitle, onOpenProfile }: ExplorePageProps) {
         // Community picks this week, topped up with what's popular worldwide right now.
         const [community, world] = await Promise.all([
           api<{ films: TrendingFilm[] }>('/explore/trending-films?limit=24'),
-          api<CatalogResponse>('/catalog?media=all&collection=trending&page=1').catch(() => null),
+          apiShared<CatalogResponse>('/catalog?media=all&collection=trending&page=1').catch(() => null),
         ]);
         setFilms(community.films || []);
         setPopular(world?.items ?? []);

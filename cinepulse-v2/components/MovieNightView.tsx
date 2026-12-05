@@ -1,4 +1,5 @@
 'use client';
+import { tmdbImg } from './client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, Ban, Check, Clapperboard, Copy, Crown, ExternalLink, Film, HelpCircle, Link2, LoaderCircle, LogIn, Pause, Play,
@@ -237,7 +238,7 @@ function Members({ room }: { room: Room }) {
 }
 
 function Poster({ c, className = '' }: { c: Pick<Candidate, 'poster' | 'title'>; className?: string }) {
-  return c.poster ? <img className={`mn-poster ${className}`} src={c.poster} alt="" loading="lazy" /> : <span className={`mn-poster mn-poster-ph ${className}`}><Film size={22} /></span>;
+  return c.poster ? <img className={`mn-poster ${className}`} src={tmdbImg(c.poster, 342)} alt="" loading="lazy" decoding="async" /> : <span className={`mn-poster mn-poster-ph ${className}`}><Film size={22} /></span>;
 }
 
 function sourceLabel(c: Candidate): string {
@@ -291,7 +292,7 @@ function Lobby({ room, act }: { room: Room; act: (a: string, b?: Record<string, 
               {results.map((t) => (
                 <li key={t.id}>
                   <button type="button" disabled={busy === t.id || room.candidates.some((c) => c.id === t.id)} onClick={() => { setQ(''); setResults([]); void run(t.id, 'pitch', { titleId: t.id }, `Pitched ${t.title}.`); }}>
-                    {t.poster ? <img src={t.poster} alt="" /> : <span className="mn-results-ph" />}
+                    {t.poster ? <img src={tmdbImg(t.poster, 92)} alt="" loading="lazy" decoding="async" /> : <span className="mn-results-ph" />}
                     <span><b>{t.title}</b><small>{[t.releaseDate?.slice(0, 4), t.runtime ? `${t.runtime} min` : null].filter(Boolean).join(' · ')}</small></span>
                     <Plus size={16} />
                   </button>
@@ -411,7 +412,7 @@ function Voting({ room, act }: { room: Room; act: (a: string, b?: Record<string,
                 <span className="mn-myvotes-title"><b>{c.title}</b><small>{c.runtime ? `${c.runtime} min` : ''}</small></span>
                 <div className="mn-seg" role="group" aria-label={`Your vote for ${c.title}`}>
                   {(['no', 'maybe', 'yes'] as Choice[]).map((ch) => (
-                    <button key={ch} type="button" className={local[c.id] === ch ? `is-on is-${ch}` : ''} aria-pressed={local[c.id] === ch} onClick={() => void vote(c, ch)}>
+                    <button key={ch} type="button" className={local[c.id] === ch ? `is-on is-${ch}` : ''} aria-pressed={local[c.id] === ch} aria-label={ch === 'yes' ? 'Yes' : ch === 'no' ? 'No' : 'Maybe'} title={ch === 'yes' ? 'Yes' : ch === 'no' ? 'No' : 'Maybe'} onClick={() => void vote(c, ch)}>
                       {ch === 'yes' ? <ThumbsUp size={14} /> : ch === 'no' ? <ThumbsDown size={14} /> : <HelpCircle size={14} />}
                     </button>
                   ))}

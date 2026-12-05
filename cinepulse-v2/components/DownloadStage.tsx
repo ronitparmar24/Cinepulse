@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Check, Copy, Download, Laptop, Share2, Smartphone } from 'lucide-react';
 import type { Title } from '@/lib/types';
-import { api } from './client';
+import { apiShared } from './client';
 import { useInstallMode } from './InstallPrompt';
 import { isIosSafari, isStandalone, promptInstall, startInstallSupport, subscribeInstall, wasInstalled } from '@/lib/installPrompt';
 import './download-stage.css';
@@ -70,7 +70,7 @@ export function DownloadStage({ toast }: { toast?: (text: string) => void }) {
     const load = () => {
       if (done) return;
       done = true;
-      api<{ items: Title[] }>('/catalog?collection=trending&media=all&page=1')
+      apiShared<{ items: Title[] }>('/catalog?collection=trending&media=all&page=1')
         .then((r) => setPosters((r.items || []).filter((t) => t.poster).slice(0, 18)))
         .catch(() => {});
     };
