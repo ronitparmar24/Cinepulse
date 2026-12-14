@@ -1,4 +1,5 @@
 'use client';
+import { createPortal } from 'react-dom';
 import { scrollBehavior } from './client';
 import {useEffect,useState,useRef,useMemo} from 'react';
 import {ArrowDown,ArrowRight,ArrowUpRight,Bookmark,CalendarDays,Check,ChevronLeft,ChevronRight,Clapperboard,Clock,Compass,Film,SlidersHorizontal,Sparkles,Star,Tv,Activity,Popcorn,RotateCcw,Dna,Zap,Languages,Pause,Play,MapPin,ChevronDown,Flame,ThumbsUp,X,Eye,TrendingUp} from 'lucide-react';
@@ -382,7 +383,10 @@ function CinemaTrailerModal({
 
   const activeTitleId = currentVideo.titleId;
 
-  return (
+  // Rendered at the top of the page (a portal): inside the home shelf it sat in that shelf's own
+  // layer, so the site header and the shortcut row showed on top of the playing trailer.
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <div
       className={`cinema-lightbox-overlay ${isClosing ? 'closing' : 'opening'}`}
       role="dialog"
@@ -460,7 +464,7 @@ function CinemaTrailerModal({
                 <span className="live-radar-ping" />
                 <span className="cinema-drawer-title">TRENDING TRAILERS RADAR · QUICK SWITCHER</span>
               </div>
-              <span className="mono text-xs text-muted" style={{ fontSize: 12 }}>
+              <span className="mono text-xs text-muted cinema-drawer-hint" style={{ fontSize: 12 }}>
                 Click any trailer to watch immediately without closing
               </span>
             </div>
@@ -518,7 +522,9 @@ function CinemaTrailerModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
+
   );
 }
 
