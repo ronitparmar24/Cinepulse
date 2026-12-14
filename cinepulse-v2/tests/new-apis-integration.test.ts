@@ -273,7 +273,7 @@ test('Task 8: Live Radar Helpers filter past/dummy entries & resolve titles dete
   const testKeys = [
     `trakt:live-anticipated:v2:${today}:5`,
     `streaming:live-radar:v3:${today}:us:30:8`,
-    'yt:live-trending:v3:8',
+    'yt:live-trending:v4:8',
     'tmdb:title:movie-999001',
     fetchCacheKey('trakt', 'https://api.trakt.tv/movies/anticipated', { limit: 25, extended: 'full' }),
     fetchCacheKey('streaming', 'https://api.watchmode.com/v1/releases/', { apiKey: 'test_wm_key' }),

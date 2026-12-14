@@ -14,6 +14,8 @@ test('trailer match: real titles pass, wrong films and sequels fail', () => {
     ['Off Campus S1 - Official Trailer | Prime Video', 'Off Campus'],
     ['Pushpa 2 - The Rule Trailer (Hindi) | Allu Arjun', 'Pushpa 2: The Rule'],
     ['Deadpool & Wolverine | Official Trailer | In Theaters July 26', 'Deadpool & Wolverine'],
+    ['RAMAYANA: RISE OF A LEGEND - NEW TRAILER', 'Ramayana: Part 1'],
+    ['WERWULF - Official Trailer 2 [HD] - Only In Theaters This Christmas', 'Werwulf'],
   ];
   for (const [video, film] of ok) assert.equal(trailerMatchesTitle(video, film), true, `${film} ← ${video}`);
   // The mismatches that were on the shelf, plus sequel confusion.
@@ -24,6 +26,7 @@ test('trailer match: real titles pass, wrong films and sequels fail', () => {
     ['JOJO RABBIT | Official Trailer [HD] | FOX Searchlight', 'Clayface'],
     ['Dune: Part Two | Official Trailer', 'Dune: Part Three'],
     ['Avengers: Endgame - Official Trailer', 'Avengers: Doomsday'],
+    ['The Beekeeper 3 | Official Trailer', 'The Beekeeper 2'],
   ];
   for (const [video, film] of bad) assert.equal(trailerMatchesTitle(video, film), false, `${film} ← ${video}`);
 });

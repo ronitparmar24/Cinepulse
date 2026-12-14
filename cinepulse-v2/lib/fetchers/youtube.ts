@@ -198,13 +198,23 @@ async function resolveTitleName(d: any, titleId: string): Promise<string> {
 const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'part', 'to', 'in', 'on', 'for', 'with', 'season', 'chapter', 'movie', 'film', 'series']);
 const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 export function trailerMatchesTitle(videoTitle: string, filmTitle: string): boolean {
-  const have = new Set(words(videoTitle));
-  const want = words(filmTitle).filter((w) => !STOP.has(w) && (w.length > 2 || /\d/.test(w)));
-  if (!want.length) return words(filmTitle).every((w) => have.has(w));
+  const vw = words(videoTitle);
+  const have = new Set(vw);
+  const film = words(filmTitle);
+  // Names carry the match; numbers ("Part 1", "2") are checked separately below.
+  const want = film.filter((w) => !STOP.has(w) && w.length > 2 && !/^\d+$/.test(w));
+  if (!want.length) return film.every((w) => have.has(w));
   const hits = want.filter((w) => have.has(w)).length;
   // Short titles need every distinctive word (so a sequel's trailer can't stand in: "Part Two" ≠
   // "Part Three"); long titles need two thirds (studio videos often shorten them).
-  return want.length <= 3 ? hits === want.length : hits >= Math.ceil((want.length * 2) / 3);
+  const named = want.length <= 3 ? hits === want.length : hits >= Math.ceil((want.length * 2) / 3);
+  if (!named) return false;
+  // A sequel number must not contradict: "The Beekeeper 2" can't be a video that only names "3".
+  // Trailer numbering ("Official Trailer 2", "S1") doesn't count as a sequel number.
+  const filmNums = film.filter((w) => /^\d+$/.test(w));
+  if (!filmNums.length) return true;
+  const sequelNums = vw.filter((w, i) => /^\d+$/.test(w) && !/^(trailer|teaser|promo|clip|spot|tv|no|number|episode|ep)$/.test(vw[i - 1] || '') && Number(w) < 30);
+  return !sequelNums.length || filmNums.some((n) => sequelNums.includes(n));
 }
 
 /** A YouTube video's real title, via YouTube's public oEmbed (no API key), cached a week. Null if unknown. */
@@ -329,7 +339,7 @@ const PLACEHOLDER_TITLE_RE = /^(Movie|Series|Film|Title) #\d+$/;
  */
 export async function getLiveTrendingTrailers(limit = 12): Promise<TrendingTrailer[]> {
   const safeLimit = Math.max(4, Math.min(20, limit));
-  const cKey = `yt:live-trending:v3:${safeLimit}`;
+  const cKey = `yt:live-trending:v4:${safeLimit}`;
   const cached = (await cacheGet<TrendingTrailer[]>(cKey));
   if (cached && cached.length > 0) return cached;
 
