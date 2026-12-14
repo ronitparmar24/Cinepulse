@@ -1614,10 +1614,20 @@ function HeroTitle({ t }: { t: Title }) {
  );
 }
 
+// Whether the last thing the visitor did was Tab-key navigation (not a click, tap or Escape): only
+// then does focus inside the spotlight pause it. A dialog closing hands focus back to its opener,
+// which the browser treats as keyboard focus, and used to leave the spotlight paused.
+let tabbing = false;
+if (typeof window !== 'undefined') {
+ window.addEventListener('keydown', (e) => { tabbing = e.key === 'Tab'; }, true);
+ window.addEventListener('pointerdown', () => { tabbing = false; }, true);
+}
+
 function Hero({titles}:{titles:Title[]}){
  const [index, setIndex] = useState(0);
  const [isHovered, setIsHovered] = useState(false);
  const [isFocused, setIsFocused] = useState(false);
+ const [tabHidden, setTabHidden] = useState(false);
  const [isManuallyPaused, setIsManuallyPaused] = useState(false);
  const prefersReduced = useReducedMotion();
 
@@ -1649,19 +1659,23 @@ function Hero({titles}:{titles:Title[]}){
   if (w.requestIdleCallback) w.requestIdleCallback(rest, { timeout: 1500 }); else window.setTimeout(rest, 400);
  }, [titles]);
 
- const isPaused = isManuallyPaused || isHovered || isFocused || prefersReduced;
+ // Pauses: the pause button, a mouse resting on the slide, keyboard focus inside it, a hidden tab.
+ // Hover counts only for a real mouse (a tap on a phone fires "enter" but never "leave"), and focus
+ // only when it's keyboard focus (clicking play/pause or an arrow used to leave the button focused,
+ // so the slideshow stayed paused after pressing play).
+ const isPaused = isManuallyPaused || isHovered || isFocused || tabHidden || prefersReduced;
 
  // Auto-rotation is driven by the active pill's CSS fill animation (GPU, no timers): when it
  // ends the next slide shows; pausing simply pauses the animation, so progress is kept.
  const advance = () => setIndex(i => (i + 1) % count);
 
  useEffect(() => {
-  const handleVisibility = () => {
-   setIsFocused(document.hidden);
-  };
+  const handleVisibility = () => setTabHidden(document.hidden);
   document.addEventListener('visibilitychange', handleVisibility);
   return () => document.removeEventListener('visibilitychange', handleVisibility);
  }, []);
+ // Opening a title covers the hero with a dialog, so "pointer leave" never fires: forget the hover.
+ const openFromHero = (id: string, tab?: 'pulse') => { setIsHovered(false); setIsFocused(false); openTitle(id, tab); };
 
  if (!t) return null;
 
@@ -1674,9 +1688,9 @@ function Hero({titles}:{titles:Title[]}){
    className="hero"
    aria-label="Featured title"
    aria-roledescription="carousel"
-   onMouseEnter={() => setIsHovered(true)}
-   onMouseLeave={() => setIsHovered(false)}
-   onFocusCapture={() => setIsFocused(true)}
+   onPointerEnter={e => { if (e.pointerType === 'mouse') setIsHovered(true); }}
+   onPointerLeave={() => setIsHovered(false)}
+   onFocusCapture={() => { if (tabbing) setIsFocused(true); }}
    onBlurCapture={e => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsFocused(false);
    }}
@@ -1704,7 +1718,7 @@ function Hero({titles}:{titles:Title[]}){
     <HeroTitle t={t} />
     <p className="hero-tagline">{t.tagline || clipAtWord(t.overview, 170)}</p>
     <div className="hero-actions">
-     <button className="button primary" onClick={() => openTitle(t.id)}>
+     <button className="button primary" onClick={() => openFromHero(t.id)}>
       Explore {t.mediaType === 'tv' ? 'series' : 'film'} <ArrowUpRight size={17} />
      </button>
      <button className="button glass" onClick={() => save(t)} disabled={busyIds.has(t.id)}>
@@ -1726,7 +1740,7 @@ function Hero({titles}:{titles:Title[]}){
     </div>
     <h3>The next big thing?<br /><span>You tell us.</span></h3>
     <p>A forecast is an opinion.<br />Let's make the evidence visible.</p>
-    <button onClick={() => openTitle(t.id, 'pulse')}>
+    <button onClick={() => openFromHero(t.id, 'pulse')}>
      Make your call <ArrowRight size={17} />
     </button>
    </aside>
