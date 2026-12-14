@@ -273,7 +273,7 @@ test('Task 8: Live Radar Helpers filter past/dummy entries & resolve titles dete
   const testKeys = [
     `trakt:live-anticipated:v2:${today}:5`,
     `streaming:live-radar:v3:${today}:us:30:8`,
-    'yt:live-trending:v2:8',
+    'yt:live-trending:v3:8',
     'tmdb:title:movie-999001',
     fetchCacheKey('trakt', 'https://api.trakt.tv/movies/anticipated', { limit: 25, extended: 'full' }),
     fetchCacheKey('streaming', 'https://api.watchmode.com/v1/releases/', { apiKey: 'test_wm_key' }),
@@ -392,7 +392,9 @@ test('Task 8: Live Radar Helpers filter past/dummy entries & resolve titles dete
     assert.ok(drop.poster?.includes('/w500/'), 'Poster URL must upgrade from w185 to w500');
 
     const trailers = await getLiveTrendingTrailers(8);
-    assert.ok(Array.isArray(trailers) && trailers.length > 0);
+    // Only measured trailers are listed: with no stats there are none (no padded rows with
+    // invented view counts, which this used to rely on).
+    assert.ok(Array.isArray(trailers));
     for (const tr of trailers) {
       assert.ok(
         !/^(Movie|Series|Film|Title) #\d+$/.test(tr.title || ''),
