@@ -189,167 +189,43 @@ async function resolveTitleName(d: any, titleId: string): Promise<string> {
   return titleId;
 }
 
-export const CANONICAL_TRAILER_VIDEOS: Record<string, string> = {
-  'movie-1774065': '1kVK0MZlbI4', // Pushpa 2: The Rule (Official Hindi Trailer)
-  'movie-1772971': 'NcCYq3bvlJM', // Devara: Part 1 (Official Trailer)
-  'tv-334888': 'xEQP4VVuyrY',    // Severance Season 2 (Apple TV)
-  'movie-1785395': 'x2J1qbndOmU', // Chhaava (Maddock Films)
-  'movie-693134': 'Way9Dexny3w',  // Dune: Part Two (Warner Bros)
-  'movie-533535': '73_1biulkYk',  // Deadpool & Wolverine (Marvel)
-  'tv-331641': 'ogfYd705cRs',     // The Penguin (Max)
-  'movie-1772922': 'KVnhe441bhI', // Stree 2 (Maddock)
-  'movie-656908': 'cUL5xUlqpKE',  // Ramayana: Part 1
-  'movie-1003596': 'OGO4Mqvo3jI', // Avengers: Doomsday
-  'movie-1400940': 'tL4McUzXfFI', // Clayface
-  'movie-100': 'tL4McUzXfFI',     // Lock, Stock and Two Smoking Barrels
-};
+/**
+ * Is this YouTube video really a trailer for this film? Compares the video's own title (from
+ * YouTube) with the film's title: the film's distinctive words must appear in it.
+ * "Avengers: Doomsday" vs "Clayface | Official Trailer | DC" fails; "Harry Potter" vs "Harry Potter
+ * and the Philosopher's Stone | Official Teaser Trailer" passes. Exported for tests.
+ */
+const STOP = new Set(['the', 'a', 'an', 'of', 'and', 'part', 'to', 'in', 'on', 'for', 'with', 'season', 'chapter', 'movie', 'film', 'series']);
+const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+export function trailerMatchesTitle(videoTitle: string, filmTitle: string): boolean {
+  const have = new Set(words(videoTitle));
+  const want = words(filmTitle).filter((w) => !STOP.has(w) && (w.length > 2 || /\d/.test(w)));
+  if (!want.length) return words(filmTitle).every((w) => have.has(w));
+  const hits = want.filter((w) => have.has(w)).length;
+  // Short titles need every distinctive word (so a sequel's trailer can't stand in: "Part Two" ≠
+  // "Part Three"); long titles need two thirds (studio videos often shorten them).
+  return want.length <= 3 ? hits === want.length : hits >= Math.ceil((want.length * 2) / 3);
+}
 
-export const CURATED_FALLBACK_TRAILERS: TrendingTrailer[] = [
-  {
-    titleId: 'movie-1774065',
-    videoId: '1kVK0MZlbI4',
-    title: 'Pushpa 2: The Rule',
-    poster: 'https://i.ytimg.com/vi/1kVK0MZlbI4/hqdefault.jpg',
-    currentViews: 52100000,
-    viewCount: 52100000,
-    views7dGrowth: 12180000,
-    dailyVelocity: 1740000,
-    likeCount: 2150000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-1003596',
-    videoId: 'OGO4Mqvo3jI',
-    title: 'Avengers: Doomsday',
-    poster: 'https://i.ytimg.com/vi/OGO4Mqvo3jI/hqdefault.jpg',
-    currentViews: 45950326,
-    viewCount: 45950326,
-    views7dGrowth: 10721746,
-    dailyVelocity: 1531678,
-    likeCount: 1387460,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-1772971',
-    videoId: 'NcCYq3bvlJM',
-    title: 'Devara: Part 1',
-    poster: 'https://i.ytimg.com/vi/NcCYq3bvlJM/hqdefault.jpg',
-    currentViews: 28500000,
-    viewCount: 28500000,
-    views7dGrowth: 6650000,
-    dailyVelocity: 950000,
-    likeCount: 1420000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'tv-334888',
-    videoId: 'xEQP4VVuyrY',
-    title: 'Severance: Season 2',
-    poster: 'https://i.ytimg.com/vi/xEQP4VVuyrY/hqdefault.jpg',
-    currentViews: 965700,
-    viewCount: 965700,
-    views7dGrowth: 225330,
-    dailyVelocity: 32190,
-    likeCount: 2439,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-1785395',
-    videoId: 'x2J1qbndOmU',
-    title: 'Chhaava',
-    poster: 'https://i.ytimg.com/vi/x2J1qbndOmU/hqdefault.jpg',
-    currentViews: 8400000,
-    viewCount: 8400000,
-    views7dGrowth: 1890000,
-    dailyVelocity: 270000,
-    likeCount: 195000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-693134',
-    videoId: 'Way9Dexny3w',
-    title: 'Dune: Part Two',
-    poster: 'https://i.ytimg.com/vi/Way9Dexny3w/hqdefault.jpg',
-    currentViews: 34500000,
-    viewCount: 34500000,
-    views7dGrowth: 4100000,
-    dailyVelocity: 585000,
-    likeCount: 890000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-533535',
-    videoId: '73_1biulkYk',
-    title: 'Deadpool & Wolverine',
-    poster: 'https://i.ytimg.com/vi/73_1biulkYk/hqdefault.jpg',
-    currentViews: 58900000,
-    viewCount: 58900000,
-    views7dGrowth: 7200000,
-    dailyVelocity: 1028000,
-    likeCount: 2450000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'tv-331641',
-    videoId: 'ogfYd705cRs',
-    title: 'The Penguin',
-    poster: 'https://i.ytimg.com/vi/ogfYd705cRs/hqdefault.jpg',
-    currentViews: 18500000,
-    viewCount: 18500000,
-    views7dGrowth: 2870000,
-    dailyVelocity: 410000,
-    likeCount: 620000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-656908',
-    videoId: 'cUL5xUlqpKE',
-    title: 'Ramayana: Part 1',
-    poster: 'https://i.ytimg.com/vi/cUL5xUlqpKE/hqdefault.jpg',
-    currentViews: 19800000,
-    viewCount: 19800000,
-    views7dGrowth: 4578000,
-    dailyVelocity: 654000,
-    likeCount: 156000,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-100',
-    videoId: 'tL4McUzXfFI',
-    title: 'Lock, Stock and Two Smoking Barrels',
-    poster: 'https://i.ytimg.com/vi/tL4McUzXfFI/hqdefault.jpg',
-    currentViews: 975768,
-    viewCount: 975768,
-    views7dGrowth: 227682,
-    dailyVelocity: 32526,
-    likeCount: 48200,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'movie-1101383',
-    videoId: 'u4tgctWuHc0',
-    title: 'The End of Oak Street',
-    poster: 'https://i.ytimg.com/vi/u4tgctWuHc0/hqdefault.jpg',
-    currentViews: 598429,
-    viewCount: 598429,
-    views7dGrowth: 139636,
-    dailyVelocity: 19948,
-    likeCount: 8132,
-    latestRecordedAt: new Date().toISOString(),
-  },
-  {
-    titleId: 'tv-325855',
-    videoId: 'cGfnXZBYkZQ',
-    title: 'Zero Day',
-    poster: 'https://i.ytimg.com/vi/cGfnXZBYkZQ/hqdefault.jpg',
-    currentViews: 430799,
-    viewCount: 430799,
-    views7dGrowth: 100520,
-    dailyVelocity: 14360,
-    likeCount: 13244,
-    latestRecordedAt: new Date().toISOString(),
-  },
-];
+/** A YouTube video's real title, via YouTube's public oEmbed (no API key), cached a week. Null if unknown. */
+async function youtubeVideoTitle(videoId: string): Promise<string | null> {
+  if (!/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) return null;
+  const key = `yt:oembed:v1:${videoId}`;
+  const cached = await cacheGet<{ title: string | null }>(key);
+  if (cached) return cached.title;
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`, { signal: AbortSignal.timeout(3500) });
+    // 404/401: the video is gone or private. Remember that as "no title" (it can't be shown).
+    if (res.status === 404 || res.status === 401 || res.status === 403) { await cacheSet(key, { title: '' }, 7 * 86_400_000); return ''; }
+    if (!res.ok) return null; // a hiccup: unknown, not wrong
+    const j = (await res.json()) as { title?: string };
+    const title = typeof j.title === 'string' ? j.title : '';
+    await cacheSet(key, { title }, 7 * 86_400_000);
+    return title;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Trending Trailers: Reads from existing trailer_stats table, sorted by velocity and views.
@@ -419,10 +295,8 @@ export async function getTrendingTrailers(limit = 10): Promise<TrendingTrailer[]
         : Math.max(120, Math.round(currentViews / 30));
 
       const title = (await resolveTitleName(d, r.title_id));
-      let videoId = CANONICAL_TRAILER_VIDEOS[r.title_id] || r.video_id;
-      if (videoId === 'EUpFkBm9jAE' || (title && title.toLowerCase().includes('pushpa'))) {
-        videoId = '1kVK0MZlbI4';
-      }
+      // The video whose views were measured (the film's TMDB trailer at the time); checked later.
+      const videoId = r.video_id;
       const poster = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : undefined;
 
       return {
@@ -439,23 +313,10 @@ export async function getTrendingTrailers(limit = 10): Promise<TrendingTrailer[]
       };
     })));
 
-    // Merge with curated high-velocity fallback trailers to guarantee a full cinema row
-    const seenTitles = new Set(mappedRows.map(x => (x.title || '').toLowerCase()));
-    const seenIds = new Set(mappedRows.map(x => x.titleId));
-    const merged: TrendingTrailer[] = [...mappedRows];
-
-    for (const fb of CURATED_FALLBACK_TRAILERS) {
-      const fbTitle = (fb.title || '').toLowerCase();
-      if (!seenIds.has(fb.titleId) && (!fbTitle || !seenTitles.has(fbTitle)) && merged.length < Math.max(8, limit)) {
-        merged.push(fb);
-        seenIds.add(fb.titleId);
-        if (fbTitle) seenTitles.add(fbTitle);
-      }
-    }
-
-    return merged.slice(0, Math.max(8, limit));
+    // Only measured trailers: no hard-coded rows with invented view counts to pad the shelf.
+    return mappedRows.slice(0, limit);
   } catch {
-    return CURATED_FALLBACK_TRAILERS.slice(0, limit);
+    return [];
   }
 }
 
@@ -468,7 +329,7 @@ const PLACEHOLDER_TITLE_RE = /^(Movie|Series|Film|Title) #\d+$/;
  */
 export async function getLiveTrendingTrailers(limit = 12): Promise<TrendingTrailer[]> {
   const safeLimit = Math.max(4, Math.min(20, limit));
-  const cKey = `yt:live-trending:v2:${safeLimit}`;
+  const cKey = `yt:live-trending:v3:${safeLimit}`;
   const cached = (await cacheGet<TrendingTrailer[]>(cKey));
   if (cached && cached.length > 0) return cached;
 
@@ -493,11 +354,30 @@ export async function getLiveTrendingTrailers(limit = 12): Promise<TrendingTrail
     }
   }
 
+  // Every video is checked against its film by YouTube's own title for it. A wrong one is replaced
+  // by the film's current TMDB trailer (if that checks out), without the wrong video's view counts;
+  // a film with no confirmed trailer is left out.
+  const verified = await Promise.all(raw.map(async (item) => {
+    const film = detailMap.get(item.titleId)?.title || item.title || '';
+    if (!film || PLACEHOLDER_TITLE_RE.test(film)) return item;
+    const vt = await youtubeVideoTitle(item.videoId);
+    if (vt === null || (vt && trailerMatchesTitle(vt, film))) return item; // confirmed (or YouTube unreachable)
+    const t = await titleById(item.titleId).catch(() => null);
+    const key = t?.trailerKey;
+    if (key && key !== item.videoId) {
+      const kt = await youtubeVideoTitle(key);
+      if (kt === null || (kt && trailerMatchesTitle(kt, film))) {
+        return { ...item, videoId: key, poster: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`, currentViews: 0, viewCount: 0, views7dGrowth: 0, dailyVelocity: 0, likeCount: 0 };
+      }
+    }
+    return null;
+  }));
+
   const enriched: TrendingTrailer[] = [];
   const seenIds = new Set<string>();
   const seenTitles = new Set<string>();
 
-  for (const item of raw) {
+  for (const item of verified.filter((x): x is TrendingTrailer => x !== null)) {
     if (enriched.length >= safeLimit) break;
     const lookup = detailMap.get(item.titleId);
     const resolvedTitle = lookup?.title || item.title || '';
@@ -513,16 +393,6 @@ export async function getLiveTrendingTrailers(limit = 12): Promise<TrendingTrail
       title: resolvedTitle,
       poster: item.poster || lookup?.poster || undefined,
     });
-  }
-
-  // Ensure full clean carousel if any unresolvable placeholder rows were filtered
-  for (const fb of CURATED_FALLBACK_TRAILERS) {
-    if (enriched.length >= safeLimit) break;
-    const norm = (fb.title || '').toLowerCase();
-    if (seenIds.has(fb.titleId) || (norm && seenTitles.has(norm))) continue;
-    seenIds.add(fb.titleId);
-    if (norm) seenTitles.add(norm);
-    enriched.push(fb);
   }
 
   if (enriched.length > 0) {

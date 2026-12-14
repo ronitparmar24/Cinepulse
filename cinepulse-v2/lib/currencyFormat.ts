@@ -11,11 +11,10 @@ export function formatInrCrores(
   const inrTotal = usdAmount * inrRate;
   const inrCrores = inrTotal / 10_000_000;
   const d = new Date(rateDate);
-  const formattedDate = !isNaN(d.getTime())
-    ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-    : rateDate;
+  const dated = Boolean(rateDate) && !isNaN(d.getTime());
+  const formattedDate = dated ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const formattedCrores = inrCrores >= 100
     ? Math.round(inrCrores).toLocaleString('en-IN')
     : inrCrores.toFixed(1);
-  return `≈ ₹${formattedCrores} cr at ${formattedDate} rate`;
+  return dated ? `≈ ₹${formattedCrores} cr at ${formattedDate} rate` : `≈ ₹${formattedCrores} cr at an approximate rate`;
 }

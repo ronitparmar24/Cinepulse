@@ -17,7 +17,9 @@ const FALLBACK_RATES: ExchangeRates = {
     EUR: 0.92,
     GBP: 0.78,
   },
-  date: new Date().toISOString().slice(0, 10),
+  // No date: these are fixed approximations, used only when the live rate service is down, and
+  // must never be labelled as "today's rate".
+  date: '',
 };
 
 export async function getExchangeRates(): Promise<ExchangeRates> {

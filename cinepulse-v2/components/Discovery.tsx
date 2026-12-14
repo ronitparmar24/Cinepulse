@@ -277,63 +277,6 @@ interface TrailerItem {
   poster?: string;
 }
 
-const CANONICAL_TRAILERS_MAP: Record<string, { videoId: string; title: string; poster?: string }> = {
-  'movie-1003596': {
-    videoId: 'OGO4Mqvo3jI',
-    title: 'Avengers: Doomsday',
-    poster: 'https://i.ytimg.com/vi/OGO4Mqvo3jI/hqdefault.jpg',
-  },
-  'movie-1400940': {
-    videoId: 'tL4McUzXfFI',
-    title: 'Clayface',
-    poster: 'https://i.ytimg.com/vi/tL4McUzXfFI/hqdefault.jpg',
-  },
-  'movie-1774065': {
-    videoId: '1kVK0MZlbI4', // Official Hindi Studio Trailer (T-Series / Mythri)
-    title: 'Pushpa 2: The Rule',
-    poster: 'https://i.ytimg.com/vi/1kVK0MZlbI4/hqdefault.jpg',
-  },
-  'movie-1772971': {
-    videoId: 'NcCYq3bvlJM',
-    title: 'Devara: Part 1',
-    poster: 'https://i.ytimg.com/vi/NcCYq3bvlJM/hqdefault.jpg',
-  },
-  'tv-334888': {
-    videoId: 'xEQP4VVuyrY',
-    title: 'Severance: Season 2',
-    poster: 'https://i.ytimg.com/vi/xEQP4VVuyrY/hqdefault.jpg',
-  },
-  'movie-1785395': {
-    videoId: 'x2J1qbndOmU',
-    title: 'Chhaava',
-    poster: 'https://i.ytimg.com/vi/x2J1qbndOmU/hqdefault.jpg',
-  },
-  'movie-693134': {
-    videoId: 'Way9Dexny3w',
-    title: 'Dune: Part Two',
-    poster: 'https://i.ytimg.com/vi/Way9Dexny3w/hqdefault.jpg',
-  },
-  'movie-533535': {
-    videoId: '73_1biulkYk',
-    title: 'Deadpool & Wolverine',
-    poster: 'https://i.ytimg.com/vi/73_1biulkYk/hqdefault.jpg',
-  },
-  'movie-656908': {
-    videoId: 'cUL5xUlqpKE',
-    title: 'Ramayana: Part 1',
-    poster: 'https://i.ytimg.com/vi/cUL5xUlqpKE/hqdefault.jpg',
-  },
-  'tv-331641': {
-    videoId: 'ogfYd705cRs',
-    title: 'The Penguin',
-    poster: 'https://i.ytimg.com/vi/ogfYd705cRs/hqdefault.jpg',
-  },
-  'movie-100': {
-    videoId: 'tL4McUzXfFI',
-    title: 'Lock, Stock and Two Smoking Barrels',
-    poster: 'https://i.ytimg.com/vi/tL4McUzXfFI/hqdefault.jpg',
-  },
-};
 
 function CinemaTrailerModal({
   video,
@@ -554,26 +497,12 @@ function TrendingTrailersStrip({
     api<{ trailers: Array<any> }>('/trailers/trending?limit=12', 'GET', undefined, controller.signal)
       .then(d => {
         if (d && Array.isArray(d.trailers) && d.trailers.length > 0) {
-          const resolved = d.trailers.map((t: any) => {
-            let videoId = t.videoId;
-            let title = t.title;
-
-            if (t.titleId && CANONICAL_TRAILERS_MAP[t.titleId]) {
-              videoId = CANONICAL_TRAILERS_MAP[t.titleId].videoId;
-              if (!title || /^(Movie|Series|Film|Title) #\d+$/.test(title) || title === 'Featured Trailer') {
-                title = CANONICAL_TRAILERS_MAP[t.titleId].title;
-              }
-            }
-
-            // Hard safety check: never allow miniature trains or mismatch for Pushpa 2
-            if (videoId === 'EUpFkBm9jAE' || (title && title.toLowerCase().includes('pushpa'))) {
-              videoId = '1kVK0MZlbI4';
-              title = 'Pushpa 2: The Rule';
-            }
-
-            const poster = t.poster || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : undefined);
-            return { ...t, videoId, title, poster };
-          });
+          // The server checks each video against its film (YouTube's own title for it) and sends
+          // only confirmed trailers, so they're shown as they come.
+          const resolved = d.trailers.map((t: any) => ({
+            ...t,
+            poster: t.poster || (t.videoId ? `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg` : undefined),
+          }));
           setTrailers(resolved);
           if (onCountLoaded) onCountLoaded(resolved.length);
         }
@@ -586,17 +515,7 @@ function TrendingTrailersStrip({
   }, [onCountLoaded]);
 
   const handlePlayTrailer = (item: TrailerItem) => {
-    let vid = item.videoId;
-    let tit = item.title || 'Official Trailer';
-    if (item.titleId && CANONICAL_TRAILERS_MAP[item.titleId]) {
-      vid = CANONICAL_TRAILERS_MAP[item.titleId].videoId;
-      tit = CANONICAL_TRAILERS_MAP[item.titleId].title;
-    }
-    if (vid === 'EUpFkBm9jAE' || tit.toLowerCase().includes('pushpa')) {
-      vid = '1kVK0MZlbI4';
-      tit = 'Pushpa 2: The Rule';
-    }
-    setActiveVideo({ videoId: vid, title: tit, titleId: item.titleId });
+    setActiveVideo({ videoId: item.videoId, title: item.title || 'Official Trailer', titleId: item.titleId });
   };
 
   const velocityOf = (t: TrailerItem) => (Number.isFinite(t.dailyVelocity) && (t.dailyVelocity ?? 0) > 0
