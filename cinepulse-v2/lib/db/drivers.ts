@@ -97,6 +97,15 @@ export function isRetryableRead(error: unknown): boolean {
 }
 
 /**
+ * One query at a time per connection. By default postgres.js sends a query on a connection whose
+ * current query has no parameters before that one has answered. A transaction-mode pooler may have
+ * taken the server connection back by then, and the second query hangs until it times out.
+ * `onexecute` returning false marks the connection as full until the answer arrives, as already
+ * happens for queries with parameters. (`max_pipeline: 0` would do the same but breaks sql.begin.)
+ */
+const ONE_AT_A_TIME = { prepare: false, onexecute: () => false } as { prepare: boolean };
+
+/**
  * `limitMs` bounds each query, including time spent waiting for a free pool connection. When it
  * runs out the query is cancelled and the call fails, so a stalled connection fails a request in
  * seconds instead of holding it until the platform's 300 s limit; `onTimeout` lets the pool
@@ -107,7 +116,7 @@ function pgQueryable(source: AnySql | { live: () => AnySql }, limitMs?: number, 
   const current = 'live' in source ? source.live : () => source;
   const attempt = (text: string, params: unknown[]) => {
     const sql = current();
-    const query = sql.unsafe(toPostgresPlaceholders(text), params.map(bindValue) as never[], { prepare: false });
+    const query = sql.unsafe(toPostgresPlaceholders(text), params.map(bindValue) as never[], ONE_AT_A_TIME);
     if (!limitMs) return query;
     let timer: ReturnType<typeof setTimeout> | undefined;
     return Promise.race([

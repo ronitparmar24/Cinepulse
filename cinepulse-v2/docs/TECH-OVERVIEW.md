@@ -67,6 +67,7 @@ TypeScript and CSS only. The largest are `app/globals.css` (11,157 lines), `comp
 - **The noon job ran past the 300-second limit** and was cut off. It now works to a time budget.
 - **List shelves asked the database once per list.** They now ask once per page.
 - **"Your call is settled" alerts existed but were never sent.**
+- **The leaderboard waited 8 seconds for a database answer that never came.** The driver sent a second query on a connection before the first had answered, which Supabase's pooler can lose. Each connection now carries one query at a time.
 
 ## Improvement plan
 
@@ -79,7 +80,6 @@ Effort: S is under a day, M a few days, L a week or more, for one developer.
 | Set the second Turnstile key in Vercel | The sign-up bot check is off until both keys exist. Only the owner can do this | S |
 | Test on Postgres in CI | Production runs Postgres, but CI only tests SQLite. The workflow with the Postgres and lint steps is in `cinepulse-v2/.github/`, which GitHub ignores; it reads only the repository root | S |
 | Let members report lists | Lists now have a public page, but moderation only covers reviews and comments | S |
-| Cache the leaderboard for a minute | Removes the 8.6 s spike | S |
 | Render the first home poster as a preloaded image | It is the slowest thing to appear on a phone | S |
 | Split `globals.css` by page | 68.5 KB of CSS arrives before anything paints | M |
 
