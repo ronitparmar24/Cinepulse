@@ -33,6 +33,7 @@ import './episodes.css';
 // Tabs and the person sheet load when opened: the overview is what most visits see.
 const ForecastPanel = dynamic(() => import('./ForecastPanel').then(m => m.ForecastPanel), { loading: () => <Loading /> });
 const TitleReviews = dynamic(() => import('./Reviews').then(m => m.TitleReviews), { loading: () => <Loading /> });
+const AddToListButton = dynamic(() => import('./AddToList').then(m => m.AddToListButton), { ssr: false });
 const PersonDetail = dynamic(() => import('./PersonDetail').then(m => m.PersonDetail), { ssr: false });
 const MultiverseLab = dynamic(() => import('./MultiverseLab').then(m => m.MultiverseLab), {
   ssr: false,
@@ -695,6 +696,7 @@ export function TitleDetail({id,initialTab,onClose,onTabChange}:{id:string;initi
     >
       <MessageSquare size={14} /> Ask CinePulse
     </button>
+    <AddToListButton titleId={id} titleName={title.title}/>
     <ReleaseActions title={title}/>
     <button type="button" className="ovx-action ovx-action-lab" onClick={()=>setShowMultiverse(true)}>
       <Sparkles size={14} /> Multiverse Lab

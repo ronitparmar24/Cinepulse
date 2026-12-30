@@ -11,6 +11,7 @@ import { FeedbackControls } from './FeedbackControls';
 import { ReviewSocial } from './ReviewThread';
 import { DemoBadge } from './DemoBadge';
 import { starText } from '@/lib/rating';
+import { openList } from './listLinks';
 import { useCardRemoval } from './motion/removal';
 import './explore.css';
 
@@ -157,6 +158,8 @@ function ReviewCard({ review, onOpen, index = 0 }: { review: TrendingReview; onO
   );
 }
 
+const openListPage = (list: TrendingList) => openList(list.listId);
+
 function ListCard({ list, onOpen, index = 0 }: { list: TrendingList; onOpen: (list: TrendingList) => void; index?: number }) {
   const { needAuth, toast } = useApp();
   const [bookmarked, setBookmarked] = useState(Boolean(list.viewerBookmarked));
@@ -199,64 +202,6 @@ function ListCard({ list, onOpen, index = 0 }: { list: TrendingList; onOpen: (li
             {bookmarked ? <BookmarkCheck size={12} /> : <Bookmark size={12} />}{bookmarks}
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-interface ListDetail {
-  id: string; name: string; description: string | null;
-  owner: { username: string; displayName: string };
-  films: Array<{ titleId: string; title: string; poster: string | null; rank: number }>;
-}
-
-/** The list itself: every film in it, each opening its page. */
-function ListModal({ list, onClose, onOpenTitle }: { list: TrendingList; onClose: () => void; onOpenTitle?: (id: string) => void }) {
-  const [detail, setDetail] = useState<ListDetail | null>(null);
-  const [error, setError] = useState('');
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    let alive = true;
-    api<{ list: ListDetail }>(`/lists/${encodeURIComponent(list.listId)}`)
-      .then((r) => { if (alive) setDetail(r.list); })
-      .catch((e) => { if (alive) setError((e as Error).message || 'Couldn’t open this list'); });
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => { alive = false; window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
-  }, [list.listId, onClose]);
-
-  const owner = list.owner.displayName || list.owner.username;
-  return (
-    <div className="ex-modal-backdrop" onClick={onClose}>
-      <div className="ex-modal" role="dialog" aria-modal="true" aria-label={list.name} onClick={(e) => e.stopPropagation()}>
-        <header className="ex-modal-head">
-          <div>
-            <span className="ex-modal-kicker"><List size={12} /> List by {list.owner.username ? <a href={`/u/${encodeURIComponent(list.owner.username)}`}>{owner}</a> : owner}</span>
-            <h3>{list.name}</h3>
-            {list.description && <p className="muted">{list.description}</p>}
-          </div>
-          <button ref={closeRef} type="button" className="ex-modal-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
-        </header>
-        {error ? (
-          <p className="explore-empty muted">{error}</p>
-        ) : !detail ? (
-          <div className="ex-modal-grid">{Array.from({ length: Math.min(Math.max(list.filmCount, 4), 10) }).map((_, i) => <div key={i} className="ex-skel ex-skel-poster" />)}</div>
-        ) : detail.films.length === 0 ? (
-          <p className="explore-empty muted">This list is empty.</p>
-        ) : (
-          <ol className="ex-modal-grid">
-            {detail.films.map((f, i) => (
-              <li key={f.titleId} className="ex-in" style={stagger(i)}>
-                <button type="button" onClick={() => { onClose(); onOpenTitle?.(f.titleId); }} aria-label={`Open ${f.title}`}>
-                  <span className="ex-modal-poster"><Poster src={f.poster} alt={f.title} icon={22} /><i>{f.rank}</i></span>
-                  <span className="ex-modal-title">{f.title}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
       </div>
     </div>
   );
@@ -332,7 +277,6 @@ const TABS: { id: ExploreTab; label: string; Icon: typeof Zap }[] = [
 interface ExplorePageProps {
   onOpenTitle?: (id: string) => void;
   onOpenProfile?: (username: string) => void;
-  onOpenList?: (id: string) => void;
 }
 
 interface ForYou { trendingFilms: TrendingFilm[]; suggestedReviews: TrendingReview[]; popularLists: TrendingList[]; risingUsers: RisingUser[] }
@@ -352,9 +296,7 @@ export function ExplorePage({ onOpenTitle, onOpenProfile }: ExplorePageProps) {
   const [loaded, setLoaded] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState<ExploreTab | null>(null);
   const [error, setError] = useState('');
-  const [openList, setOpenList] = useState<TrendingList | null>(null);
   const userKey = user?.id ?? 'guest';
-  const closeList = useCallback(() => setOpenList(null), []);
 
   // Signing in or out changes likes, bookmarks and follows: reload.
   useEffect(() => { setLoaded(new Set()); setForYou(null); }, [userKey]);
@@ -461,7 +403,7 @@ export function ExplorePage({ onOpenTitle, onOpenProfile }: ExplorePageProps) {
                   <h3><List size={16} /> Popular lists</h3>
                   <button type="button" className="explore-see-all" onClick={() => setTab('lists')}>See all <ChevronRight size={14} /></button>
                 </div>
-                <div className="explore-lists-scroll">{d.popularLists.slice(0, 6).map((l, i) => <ListCard key={l.listId} list={l} onOpen={setOpenList} index={i} />)}</div>
+                <div className="explore-lists-scroll">{d.popularLists.slice(0, 6).map((l, i) => <ListCard key={l.listId} list={l} onOpen={openListPage} index={i} />)}</div>
               </section>
             )}
             {d.risingUsers.length > 0 && (
@@ -541,7 +483,7 @@ export function ExplorePage({ onOpenTitle, onOpenProfile }: ExplorePageProps) {
             {lists.length === 0 ? (
               <div className="explore-empty"><List size={48} className="muted" /><p className="muted">No public lists yet.</p></div>
             ) : (
-              <div className="explore-lists-masonry">{lists.map((l, i) => <ListCard key={l.listId} list={l} onOpen={setOpenList} index={i} />)}</div>
+              <div className="explore-lists-masonry">{lists.map((l, i) => <ListCard key={l.listId} list={l} onOpen={openListPage} index={i} />)}</div>
             )}
           </div>
         );
@@ -587,7 +529,6 @@ export function ExplorePage({ onOpenTitle, onOpenProfile }: ExplorePageProps) {
         {renderContent()}
       </div>
 
-      {openList && <ListModal list={openList} onClose={closeList} onOpenTitle={onOpenTitle} />}
     </div>
   );
 }

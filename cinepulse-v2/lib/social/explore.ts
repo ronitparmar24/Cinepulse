@@ -3,6 +3,7 @@ import { getUserAffinities } from '../feedback/affinity';
 import { jsonNumber } from '../db/client';
 import { db } from '../db';
 import { titleById, titleIdAvailable } from '../catalog';
+import { toTrendingLists } from './bookmarks';
 import { isDummyOrTestEmail } from '../mailer';
 import type { TrendingFilm, TrendingReview, TrendingList, RisingUser, FollowSuggestion } from '../types';
 
@@ -153,7 +154,7 @@ export async function getTrendingLists(limit = 20, viewerId: string | null = nul
 
   const rows = (await d.all(`
     SELECT
-      ul.id, ul.user_id, ul.title as list_name, ul.description, ul.updated_at, ul.title_ids, ul.items_json,
+      ul.id, ul.user_id AS owner_id, ul.title as list_name, ul.description, ul.updated_at, ul.title_ids, ul.items_json, ul.is_ranked,
       u.username, u.display_name, u.name, u.avatar_url,
       COUNT(DISTINCT lb.user_id) as bookmarks_count,
       COUNT(DISTINCT lk.user_id) as likes_count
@@ -161,52 +162,13 @@ export async function getTrendingLists(limit = 20, viewerId: string | null = nul
     JOIN users u ON u.id = ul.user_id
     LEFT JOIN list_bookmarks lb ON lb.list_id = ul.id
     LEFT JOIN likes lk ON lk.target_type = 'list' AND lk.target_id = ul.id
-    WHERE ul.visibility = 'public'
+    WHERE ul.visibility = 'public' AND COALESCE(u.profile_visibility, 'public') = 'public'
     GROUP BY ul.id, u.id
     ORDER BY (COUNT(DISTINCT lb.user_id) * 2 + COUNT(DISTINCT lk.user_id)) DESC, ul.updated_at DESC
     LIMIT ?
   `, limit)) as any[];
 
-  return (await Promise.all(rows.map(async (r) => {
-    let titleIds: string[] = [];
-    try {
-      // Support both title_ids (new) and items_json (legacy)
-      const raw = r.title_ids || r.items_json;
-      const parsed = JSON.parse(raw || '[]');
-      if (Array.isArray(parsed)) {
-        titleIds = parsed.map((it: any) => (typeof it === 'string' ? it : it?.titleId)).filter(Boolean);
-      }
-    } catch {}
-
-    titleIds = titleIds.filter(titleIdAvailable);
-    // Cover posters for the first 4 films
-    const coverPosters: Array<string | null> = [];
-    for (const tid of titleIds.slice(0, 4)) {
-      const libRow = (await d.get(`SELECT title_json FROM library WHERE title_id = ? AND title_json IS NOT NULL LIMIT 1`, tid)) as any;
-      coverPosters.push((await titleSnapshot(tid, libRow?.title_json))?.poster ?? null);
-    }
-    const viewerBookmarked = viewerId
-      ? Boolean(await d.get('SELECT 1 FROM list_bookmarks WHERE user_id = ? AND list_id = ?', viewerId, r.id))
-      : false;
-
-    return {
-      listId: r.id,
-      name: r.list_name,
-      description: r.description,
-      owner: {
-        id: r.user_id,
-        username: r.username,
-        displayName: r.display_name || r.name,
-        avatarUrl: r.avatar_url,
-      },
-      filmCount: titleIds.length,
-      coverPosters,
-      likesCount: Number(r.likes_count || 0),
-      bookmarksCount: Number(r.bookmarks_count || 0),
-      updatedAt: r.updated_at,
-      viewerBookmarked,
-    };
-  })));
+  return toTrendingLists(rows, viewerId);
 }
 
 /**
@@ -393,51 +355,17 @@ export async function searchSocial(
 
   if (type === 'lists' || type === 'all') {
     const rows = (await d.all(`
-      SELECT ul.id, ul.title as list_name, ul.description, ul.updated_at, ul.title_ids, ul.items_json,
+      SELECT ul.id, ul.title as list_name, ul.description, ul.updated_at, ul.title_ids, ul.items_json, ul.is_ranked,
              u.id as owner_id, u.username, u.display_name, u.name, u.avatar_url
       FROM user_lists ul
       JOIN users u ON u.id = ul.user_id
-      WHERE ul.visibility = 'public'
+      WHERE ul.visibility = 'public' AND COALESCE(u.profile_visibility, 'public') = 'public'
         AND (LOWER(ul.title) LIKE LOWER(?) OR LOWER(ul.description) LIKE LOWER(?))
       ORDER BY ul.updated_at DESC
       LIMIT ?
     `, q, q, safeLimit)) as any[];
 
-    for (const r of rows) {
-      let filmCount = 0;
-      let coverPosters: Array<string | null> = [];
-      try {
-        const raw = r.title_ids || r.items_json;
-        const parsed = JSON.parse(raw || '[]');
-        const titleIds: string[] = Array.isArray(parsed)
-          ? parsed.map((it: any) => (typeof it === 'string' ? it : it?.titleId)).filter(Boolean)
-          : [];
-        filmCount = titleIds.length;
-        for (const tid of titleIds.slice(0, 4)) {
-          const libRow = (await d.get(`SELECT title_json FROM library WHERE title_id = ? AND title_json IS NOT NULL LIMIT 1`, tid)) as any;
-          let poster: string | null = null;
-          if (libRow?.title_json) {
-            try { poster = JSON.parse(libRow.title_json).poster || null; } catch {}
-          }
-          coverPosters.push(poster);
-        }
-      } catch {}
-
-      const likeCount = ((await d.get(`SELECT COUNT(*) as count FROM likes WHERE target_type = 'list' AND target_id = ?`, r.id)) as any)?.count || 0;
-      const bookmarkCount = ((await d.get(`SELECT COUNT(*) as count FROM list_bookmarks WHERE list_id = ?`, r.id)) as any)?.count || 0;
-
-      lists.push({
-        listId: r.id,
-        name: r.list_name,
-        description: r.description,
-        owner: { id: r.owner_id, username: r.username, displayName: r.display_name || r.name, avatarUrl: r.avatar_url },
-        filmCount,
-        coverPosters,
-        likesCount: Number(likeCount),
-        bookmarksCount: Number(bookmarkCount),
-        updatedAt: r.updated_at,
-      });
-    }
+    lists.push(...await toTrendingLists(rows, viewerId));
   }
 
   if (type === 'reviews' || type === 'all') {

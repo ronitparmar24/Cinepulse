@@ -7,7 +7,7 @@ import {
   Activity, ArrowLeft, Blend, Bookmark, Calendar, Check, EyeOff, Film, Lock, MapPin,
   MessageCircle, Pencil, Share2, ShieldCheck, Sparkles, Star, UserCheck, UserPlus, UserX
 } from 'lucide-react';
-import type { PublicProfile, User } from '@/lib/types';
+import type { PublicProfile, User, VisibilityLevel } from '@/lib/types';
 import { api } from './client';
 import { Empty, Modal } from './UI';
 import { TasteDnaView } from './TasteDnaView';
@@ -15,6 +15,8 @@ import { AiBadge } from './AiBadge';
 import { DemoBadge } from './DemoBadge';
 import { DEMO_PROFILE_BANNER } from '@/lib/demoLabel';
 import { ReviewSocial } from './ReviewThread';
+import { listUrl } from './listLinks';
+import { ListFan, VISIBILITY, filmsLabel } from './listShared';
 import { FavouriteFour, FavouritesEditor, ProfileBanner } from './ProfileFavourites';
 import { CountUp, ProgressRing, RingAvatar, SlidingTabs, nameHue, stagger, useInView, type SlidingTab } from './SocialMotion';
 import { useLiveFollowCounts } from './hooks/useLiveFollowCounts';
@@ -659,16 +661,17 @@ export function PublicProfileView({
                   ) : (
                     <div className="pp-list-grid">
                       {lists.map((l, i) => (
-                        <div key={l.id} className="glass pp-list sx-lift sx-in" style={stagger(i, 45)}>
+                        <a key={l.id} href={listUrl(l.id)} className="glass pp-list sx-lift sx-in" style={stagger(i, 45)}>
+                          <span className="ls-cover"><ListFan covers={(l.coverPosters || []).filter((p: string | null): p is string => Boolean(p))} /></span>
                           <div className="pp-list-head">
                             <h4>{l.name}</h4>
-                            <span className="outline-pill pp-list-vis">{l.visibility}</span>
+                            {l.visibility !== 'public' && <span className="outline-pill pp-list-vis">{VISIBILITY[l.visibility as VisibilityLevel]?.label}</span>}
                           </div>
                           {l.description && <p className="pp-list-desc">{l.description}</p>}
                           <div className="pp-list-meta">
-                            {l.itemCount || 0} title{l.itemCount === 1 ? '' : 's'} • {l.isRanked ? 'Ranked' : 'Unranked'}
+                            {filmsLabel(l.itemCount || 0)}{l.isRanked ? ' · Ranked' : ''}{l.likesCount ? ` · ${l.likesCount} ${l.likesCount === 1 ? 'like' : 'likes'}` : ''}
                           </div>
-                        </div>
+                        </a>
                       ))}
                     </div>
                   )

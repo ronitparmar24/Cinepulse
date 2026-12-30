@@ -5,6 +5,7 @@ import type { Person, PersonCredit } from '@/lib/types';
 import { api, dateLabel } from './client';
 import { useApp } from './Context';
 import { ErrorBox, Modal } from './UI';
+import { FollowPersonButton } from './FollowPerson';
 import './person-detail.css';
 
 type Filter = 'all' | 'movie' | 'tv' | 'crew';
@@ -150,6 +151,7 @@ export function PersonDetail({ personId, onClose }: { personId: number; onClose:
                 {stats.from && <div><b>{stats.from === stats.to ? stats.from : `${stats.from}–${stats.to}`}</b><small>on screen</small></div>}
                 {stats.upcoming > 0 && <div className="is-new"><b>{stats.upcoming}</b><small>upcoming</small></div>}
               </div>
+              <div className="pd-follow"><FollowPersonButton personId={person.id} name={person.name} /></div>
             </div>
           </header>
 

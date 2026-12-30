@@ -14,7 +14,7 @@ let database: Database | undefined;
 let sqliteConnection: DatabaseSync | undefined;
 
 /** The schema version understood by this application. */
-export const CURRENT_SCHEMA_VERSION = 33;
+export const CURRENT_SCHEMA_VERSION = 34;
 const MAINTENANCE_BATCH_SIZE = 100;
 const CACHE_LIMIT = 500;
 
@@ -894,6 +894,38 @@ function migrate(d: DatabaseSync): void {
       `);
       d.exec('PRAGMA user_version = 33');
       version = 33;
+    }
+    if (version < 34) {
+      // v34: follow cast & crew. Mirrors migrations/pg/0024.
+      d.exec(`
+        CREATE TABLE IF NOT EXISTS people_watch (
+          person_id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          profile_path TEXT,
+          department TEXT,
+          known_json TEXT NOT NULL DEFAULT '[]',
+          projects_json TEXT NOT NULL DEFAULT '[]',
+          checked_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS person_follows (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          person_id TEXT NOT NULL REFERENCES people_watch(person_id) ON DELETE CASCADE,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, person_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_person_follows_person ON person_follows(person_id);
+        CREATE TABLE IF NOT EXISTS person_alerts (
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title_id TEXT NOT NULL,
+          person_id TEXT NOT NULL,
+          person_name TEXT NOT NULL,
+          title_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, title_id)
+        );
+      `);
+      d.exec('PRAGMA user_version = 34');
+      version = 34;
     }
     if (!hasColumn(d, 'users', 'region')) {
       d.exec("ALTER TABLE users ADD COLUMN region TEXT DEFAULT 'IN'");

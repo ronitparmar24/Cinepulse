@@ -17,6 +17,28 @@ async function runReminders() {
   return runReleaseReminders({ loadTitle: titleById, sendEmail: sendReleaseReminderEmail });
 }
 
+/**
+ * Vercel stops a function at 300 s. The jobs before the forecast warm-up take anything from seconds
+ * to minutes, so the warm-up gets what is left (with room for its last title to finish) instead of
+ * a fixed slot: that fixed slot is what used to run past the limit.
+ */
+const CRON_LIMIT_MS = 300_000;
+const CRON_RESERVE_MS = 60_000;
+export function warmBudget(startedAt: number, wanted: number, at = Date.now()): number {
+  return Math.max(0, Math.min(wanted, CRON_LIMIT_MS - CRON_RESERVE_MS - (at - startedAt)));
+}
+const WARMED_KEY = 'cron:predictions-warmed';
+async function warmIfDue(startedAt: number, wanted: number, force: boolean) {
+  const { cacheGet, cacheSet } = await import('../../db');
+  // The AI tick can run every 20 minutes; forecasts are kept 12 hours, so once per 10 is plenty.
+  if (!force && (await cacheGet<string>(WARMED_KEY))) return { skipped: 'warmed recently' };
+  const budgetMs = warmBudget(startedAt, wanted);
+  if (budgetMs < 10_000) return { skipped: 'no time left' };
+  const result = await (await import('../../prediction/warm')).warmPredictions({ budgetMs, crew: true });
+  await cacheSet(WARMED_KEY, new Date().toISOString(), 10 * 3_600_000);
+  return result;
+}
+
 /** "Now on your services" alerts; bounded per run (lib/streamingAlerts.ts) and never fatal to other jobs. */
 async function runStreamingAlertsJob() {
   const { runStreamingAlerts } = await import('../../streamingAlerts');
@@ -26,6 +48,7 @@ async function runStreamingAlertsJob() {
 export async function handleOps({ request, parts, method, query }: ApiContext): Promise<Response | null> {
   if (parts[0] === 'cron' && parts[1] === 'resolve-calls' && (method === 'POST' || method === 'GET')) {
     requireCron(request);
+    const startedAt = Date.now();
     const summary = await resolvePendingCalls();
     // The daily run also sends release-day reminders (India's morning; the 12:00 UTC run covers the US).
     const reminders = await runReminders().catch((e: Error) => ({ error: e.message }));
@@ -35,11 +58,13 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
       .then(async (m) => ({ synced: (await m.syncStreamingExpiry('in')) + (await m.syncStreamingExpiry('us')) }))
       .then(async (s) => ({ ...s, ...(await import('../../leavingSoonAlerts').then((x) => x.runLeavingSoonAlerts())) }))
       .catch((e: Error) => ({ error: e.message }));
+    // New projects from the cast and crew members follow.
+    const people = await import('../../people').then((m) => m.runPersonAlerts({ deadline: startedAt + 150_000 })).catch((e: Error) => ({ error: e.message }));
     // Today's popularity reading for the Hype Radar (one cheap catalog read for all upcoming titles).
     const hypePulse = await import('../../hypeBoard').then((m) => m.recordPopularityPulse()).catch((e: Error) => ({ error: e.message }));
     // Pre-compute upcoming calls so Predict and the calendar open instantly.
-    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 180_000, crew: true })).catch((e: Error) => ({ error: e.message }));
-    return json({ ok: true, ...summary, reminders, streamingAlerts, leavingSoon, hypePulse, predictions });
+    const predictions = await warmIfDue(startedAt, 180_000, true).catch((e: Error) => ({ error: e.message }));
+    return json({ ok: true, ...summary, reminders, streamingAlerts, leavingSoon, people, hypePulse, predictions });
   }
 
   // ─── "Now on your services" alerts (also run from the daily job above and every AI tick) ───
@@ -82,6 +107,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     requireCron(request);
     // Cheap when nothing is due (one indexed query), so every tick can deliver reminders on time.
     const reminders = await runReminders().catch((e: Error) => ({ error: e.message }));
+    const startedAt = Date.now();
     // Runs alongside the AI tick (provider lookups are cached and capped per run).
     const alerts = runStreamingAlertsJob().catch((e: Error) => ({ error: e.message }));
     const { runAiTick } = await import('../../ai/runner');
@@ -90,7 +116,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const demoCrowd = await import('../../demoCrowdEngine').then((m) => m.runDemoTick()).catch((e: Error) => ({ error: e.message }));
     // AI Pulse Crew: labelled takes on a few real trending / in-cinemas / upcoming titles.
     const crewReviews = await import('../../ai/crewReviews').then((m) => m.crewReviewTick(4)).catch((e: Error) => ({ error: e.message }));
-    const predictions = await import('../../prediction/warm').then((m) => m.warmPredictions({ budgetMs: 120_000, crew: true })).catch((e: Error) => ({ error: e.message }));
+    const predictions = await warmIfDue(startedAt, 120_000, false).catch((e: Error) => ({ error: e.message }));
     return json({ ...(result as object), reminders, streamingAlerts: await alerts, demoCrowd, crewReviews, predictions });
   }
 

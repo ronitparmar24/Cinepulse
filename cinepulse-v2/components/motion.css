@@ -1,0 +1,40 @@
+/*
+ * Motion that follows the scroll position, run by the browser itself (no scroll listeners), plus the
+ * sliding highlight for filter pills. Rules to keep: `animation-timeline` always comes after the
+ * `animation` shorthand (which resets it), and nothing here hides content where it isn't supported.
+ */
+
+/* Filter pills: one highlight glides between buttons. Until it is measured, the old one shows. */
+.segmented { position: relative; }
+.seg-pill { display: none; }
+.segmented.has-pill .seg-pill { position: absolute; top: 0; left: 0; z-index: 0; display: block; width: var(--nav-w); height: var(--nav-h); border-radius: 9px; background: rgba(179, 243, 213, 0.14); box-shadow: inset 0 0 0 1px rgba(179, 243, 213, 0.22); transform: translate(var(--nav-x), var(--nav-y)); transition: transform 0.36s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.36s cubic-bezier(0.3, 0.9, 0.3, 1); pointer-events: none; }
+.segmented.has-pill button { position: relative; z-index: 1; transition: color 0.2s; }
+.segmented.has-pill button.active { background: none; box-shadow: none; }
+
+/* A title page scrolled past its hero: the artwork's endless loops stop until it is back in view. */
+/* Loops only: a paused scroll-driven animation would stay stuck where it was. */
+.ovx-hero.is-away :is(.ovx-hero-glow, .ovx-hero-grain) { animation-play-state: paused; }
+.ovx-hero.is-away .ovx-hero-bg { animation-play-state: paused, running; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: exit) {
+    /* Title page: the artwork lags behind and the words lift away as you scroll into the details. */
+    .ovx-hero { view-timeline: --ovx-hero block; }
+    .ovx-hero-bg.is-loaded {
+      animation: ovx-kenburns 28s ease-in-out 1.8s infinite alternate, mx-lag 1ms linear both;
+      animation-timeline: auto, --ovx-hero;
+      animation-range: normal, exit 0% exit 100%;
+    }
+    .ovx-hero-inner { animation: mx-lift 1ms linear both; animation-timeline: --ovx-hero; animation-range: exit 25% exit 100%; }
+
+    /* List page: the colour wash drifts behind the cover. */
+    .ls-hero { view-timeline: --ls-hero block; }
+    .ls-wash { animation: mx-lag 1ms linear both; animation-timeline: --ls-hero; animation-range: exit 0% exit 100%; }
+
+    /* Titles in a list and months in the line-up settle into place as they scroll in. */
+    .ls-film, .pv-month { animation: mx-settle 1ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@keyframes mx-lag { to { translate: 0 16%; } }
+@keyframes mx-lift { to { translate: 0 -34px; opacity: 0.15; } }
+@keyframes mx-settle { from { opacity: 0.25; translate: 0 26px; } }

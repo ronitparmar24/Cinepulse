@@ -37,7 +37,7 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   'login', 'logout', 'signin', 'signout', 'signup', 'register', 'join', 'verify', 'reset', 'password',
   'explore', 'discover', 'home', 'search', 'feed', 'community', 'notifications', 'messages', 'inbox',
   'film', 'films', 'movie', 'movies', 'tv', 'series', 'show', 'shows', 'title', 'titles',
-  'library', 'watchlist', 'diary', 'reviews', 'lists', 'list', 'predict', 'predictions', 'calendar',
+  'library', 'watchlist', 'diary', 'reviews', 'lists', 'list', 'people', 'person', 'cast', 'crew', 'predict', 'predictions', 'calendar',
   'leaderboard', 'receipts', 'accuracy', 'contrarian', 'hype', 'duel', 'blend', 'circles', 'wrapped', 'share', 'import', 'export',
   'anonymous', 'guest', 'everyone', 'here',
 ]);
@@ -507,39 +507,22 @@ export async function getPinnedLists(userId: string, viewerId: string | null): P
     LIMIT 3
   `, userId)) as any[];
 
-  return (await Promise.all(rows.map(async (r) => {
-    let filmCount = 0;
-    const coverPosters: Array<string | null> = [];
-    try {
-      const raw = r.title_ids || r.items_json;
-      const parsed = JSON.parse(raw || '[]');
-      const titleIds: string[] = Array.isArray(parsed)
-        ? parsed.map((it: any) => (typeof it === 'string' ? it : it?.titleId)).filter(Boolean)
-        : [];
-      filmCount = titleIds.length;
-      for (const tid of titleIds.slice(0, 4)) {
-        try {
-          const libRow = (await d.get(`SELECT title_json FROM library WHERE title_id = ? AND title_json IS NOT NULL LIMIT 1`, tid)) as any;
-          coverPosters.push(libRow?.title_json ? JSON.parse(libRow.title_json).poster || null : null);
-        } catch { coverPosters.push(null); }
-      }
-    } catch {}
-
-    const likeCount = ((await d.get(`SELECT COUNT(*) as count FROM likes WHERE target_type = 'list' AND target_id = ?`, r.id)) as any)?.count || 0;
-    const isLiked = viewerId ? Boolean((await d.get(`SELECT 1 FROM likes WHERE user_id = ? AND target_type = 'list' AND target_id = ?`, viewerId, r.id))) : false;
-
+  const { listFigures } = await import('./listFilms');
+  const figures = await listFigures(rows, viewerId);
+  return rows.map((r) => {
+    const f = figures.get(r.id)!;
     return {
       id: r.id,
       name: r.list_name,
       description: r.description,
-      filmCount,
-      coverPosters,
-      likesCount: Number(likeCount),
-      isLiked,
+      filmCount: f.filmCount,
+      coverPosters: f.coverPosters,
+      likesCount: f.likesCount,
+      isLiked: f.isLiked,
       updatedAt: r.updated_at,
       pinOrder: r.pin_order,
     };
-  })));
+  });
 }
 
 export async function pinList(userId: string, listId: string): Promise<{ success: boolean; error?: string }> {

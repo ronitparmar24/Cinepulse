@@ -283,7 +283,9 @@ button.pp2-chip:focus-visible { outline: 2px solid var(--mint); outline-offset: 
 
 /* Lists */
 .pp-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
-.glass.pp-list { padding: 22px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.06); }
+.glass.pp-list { display: block; overflow: hidden; color: inherit; padding: 0 22px 20px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.06); }
+.pp-list .ls-cover { height: 158px; margin: 0 -22px 16px; }
+.pp-list:hover .ls-fan img { transform: translateX(calc(-50% + var(--p) * 44%)) rotate(calc(var(--p) * 9deg)); }
 .pp-list-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
 .pp-list-head h4 { font-size: 17px; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .pp-list-vis { font-size: 12px; text-transform: capitalize; }

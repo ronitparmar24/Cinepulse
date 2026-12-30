@@ -6,7 +6,8 @@ import type { Title } from './types';
 export interface RecommendationReason {
   reasonType: 'taste_match' | 'director_follow' | 'genre_affinity' | 'contrarian_pick' | 'box_office_momentum';
   reasonText: string;
-  matchScore: number;
+  /** Measured taste match, or null when there is not enough to measure. */
+  matchScore: number | null;
   sharedSignals: string[];
   referencedTitle?: { id: string; title: string; rating?: number };
 }

@@ -1,11 +1,15 @@
 'use client';
 import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
-import { Trophy, Bell, BellRing, Heart, MessageCircle, PlayCircle, UserPlus, Star, ListChecks, ChevronRight } from 'lucide-react';
+import { Clapperboard, Target, Trophy, Bell, BellRing, Heart, MessageCircle, PlayCircle, UserPlus, Star, ListChecks, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { NotificationRecord } from '@/lib/types';
-import { api } from './client';
+import { api, money } from './client';
 import { useApp } from './Context';
 import { milestoneText } from '@/lib/goalText';
+import { openList } from './listLinks';
+
+/** Alerts about a title rather than something a person did. */
+const TITLE_ALERTS = new Set(['release_day', 'now_streaming', 'leaving_soon', 'person_project', 'call_resolved']);
 
 export function NotificationsBell({
   currentUser,
@@ -221,8 +225,9 @@ export function NotificationsBell({
 
   /** Where a tap on a notification goes: the title it's about, else the person who did it. */
   function destination(n: NotificationRecord): (() => void) | null {
-    const alertTitleId = n.title?.id || (n.type === 'release_day' ? n.targetId : n.type === 'now_streaming' || n.type === 'leaving_soon' ? String(n.targetId || '').split('|')[0] : null);
-    if ((n.type === 'release_day' || n.type === 'now_streaming' || n.type === 'leaving_soon') && alertTitleId) return () => openTitle(alertTitleId);
+    if (n.targetType === 'list' && n.targetId) { const id = String(n.targetId); return () => openList(id); }
+    const alertTitleId = n.title?.id || (n.type === 'release_day' || n.type === 'person_project' || n.type === 'call_resolved' ? n.targetId : n.type === 'now_streaming' || n.type === 'leaving_soon' ? String(n.targetId || '').split('|')[0] : null);
+    if (TITLE_ALERTS.has(n.type)) return alertTitleId ? () => openTitle(alertTitleId, n.type === 'call_resolved' ? 'pulse' : 'overview') : null;
     if (n.targetTitleId && ['liked_review', 'commented', 'replied', 'friend_review', 'mention'].includes(n.type)) {
       const id = n.targetTitleId;
       return () => openTitle(id, 'reviews');
@@ -241,7 +246,8 @@ export function NotificationsBell({
     const actorName = n.actor?.displayName || n.actor?.username || n.actorDisplayName || 'Someone';
     const isNew = fresh.has(n.id);
     const go = destination(n);
-    const isTitleAlert = n.type === 'release_day' || n.type === 'now_streaming' || n.type === 'leaving_soon';
+    const isTitleAlert = TITLE_ALERTS.has(n.type);
+    const on = n.targetType === 'list' ? 'list' : 'review';
     const of = (word: string) => (n.targetTitle ? <> {word} <em>{n.targetTitle}</em></> : null);
     let text: React.ReactNode;
     switch (n.type) {
@@ -249,12 +255,16 @@ export function NotificationsBell({
       case 'release_day': text = <><b>{n.title?.title || 'A title you’re waiting for'}</b> is out today.</>; break;
       case 'now_streaming': text = <><b>{n.title?.title || 'A title on your watchlist'}</b> is now on {n.provider || 'one of your services'}.</>; break;
       case 'leaving_soon': text = <><b>{n.title?.title || 'A title on your watchlist'}</b> leaves {n.provider || 'streaming soon'}. Catch it while you can.</>; break;
+      case 'person_project': text = <><b>{n.person?.name || 'Someone you follow'}</b> has a new project: <em>{n.title?.title || 'details inside'}</em>.</>; break;
+      case 'call_resolved': text = n.outcome
+        ? <>Your {n.outcome.choice} call on <b>{n.title?.title}</b> was {n.outcome.correct ? 'right' : 'wrong'}{n.outcome.revenue ? `: it made ${money(n.outcome.revenue)}` : ''}.</>
+        : <>Your call on <b>{n.title?.title || 'a film'}</b> is settled.</>; break;
       case 'taste_recommendation': text = <><b>Taste match:</b> a film that fits your taste is in cinemas now.</>; break;
       case 'follow_request': text = <><b>{actorName}</b> asked to follow you.</>; break;
       case 'followed_you': text = <><b>{actorName}</b> started following you.</>; break;
       case 'liked_review': text = <><b>{actorName}</b> liked your review{of('of')}.</>; break;
-      case 'liked_list': text = <><b>{actorName}</b> liked your list.</>; break;
-      case 'commented': text = <><b>{actorName}</b> commented on your review{of('of')}.</>; break;
+      case 'liked_list': text = <><b>{actorName}</b> liked your list{of('')}.</>; break;
+      case 'commented': text = <><b>{actorName}</b> commented on your {on}{of(on === 'list' ? '' : 'of')}.</>; break;
       case 'replied': text = <><b>{actorName}</b> replied to your comment{of('on')}.</>; break;
       case 'friend_review': text = <><b>{actorName}</b> reviewed {n.targetTitle ? <em>{n.targetTitle}</em> : 'a film'}.</>; break;
       case 'mention': text = <><b>{actorName}</b> mentioned you.</>; break;
@@ -268,7 +278,7 @@ export function NotificationsBell({
     if (isTitleAlert) {
       avatar = n.title?.poster
         ? <img className="nt-poster" src={n.title.poster.replace('/w500/', '/w185/')} alt="" width={36} height={54} />
-        : <span className="nt-icon">{n.type === 'release_day' ? <BellRing size={16} /> : <PlayCircle size={16} />}</span>;
+        : <span className="nt-icon">{n.type === 'release_day' ? <BellRing size={16} /> : n.type === 'call_resolved' ? <Target size={16} /> : n.type === 'person_project' ? <Clapperboard size={16} /> : <PlayCircle size={16} />}</span>;
     } else if (n.type === 'milestone' || n.type === 'taste_recommendation') {
       avatar = <span className="nt-icon">{n.type === 'milestone' ? <Trophy size={16} /> : <ListChecks size={16} />}</span>;
     } else {

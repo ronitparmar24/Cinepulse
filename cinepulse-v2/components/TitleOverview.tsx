@@ -216,6 +216,16 @@ export function OverviewHero({
   const runtime = title.runtime && title.runtime > 0 ? `${Math.floor(title.runtime / 60)}h ${title.runtime % 60}m` : null;
   const finePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
 
+  // Drift, glow and film grain never stop on their own, so pause them while the hero is off screen.
+  const heroRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => el.classList.toggle('is-away', !entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   function tilt(event: React.PointerEvent<HTMLDivElement>) {
     const el = posterRef.current;
     if (!el || reducedMotion || !finePointer) return;
@@ -236,6 +246,7 @@ export function OverviewHero({
 
   return (
     <div
+      ref={heroRef}
       className={`ovx-hero ${art ? '' : 'ovx-hero-empty'} ${reducedMotion ? 'ovx-still' : ''}`}
       style={ambient ? ({ '--ambient': ambient } as CSSProperties) : undefined}
     >

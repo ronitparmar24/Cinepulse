@@ -20,6 +20,7 @@
 .pd-stats b { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.4px; }
 .pd-stats small { font-size: 11px; font-weight: 700; color: #8fa39b; text-transform: uppercase; letter-spacing: 1px; }
 .pd-stats .is-new b { color: #fbbf24; }
+.pd-follow { margin-top: 6px; }
 .pd-body { padding: 30px 40px 40px; display: flex; flex-direction: column; gap: 34px; }
 .pd-section { animation: pd-rise .5s .15s ease both; }
 .pd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }

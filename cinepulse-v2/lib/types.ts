@@ -327,8 +327,12 @@ export interface UserList {
   createdAt: string;
   updatedAt: string;
   likesCount?: number;
+  bookmarksCount?: number;
   isLiked?: boolean;
   hasLiked?: boolean;
+  coverPosters?: Array<string | null>;
+  /** Set when the caller asked about one title: whether this list holds it. */
+  contains?: boolean;
 }
 
 export type NotificationType =
@@ -345,7 +349,8 @@ export type NotificationType =
   | 'taste_recommendation'
   | 'release_day'
   | 'now_streaming'
-  | 'leaving_soon';
+  | 'leaving_soon'
+  | 'person_project';
 
 export interface NotificationRecord {
   id: number;
@@ -369,6 +374,10 @@ export interface NotificationRecord {
   targetType?: string | null;
   targetId?: string | null;
   targetTitle?: string | null;
+  /** person_project: whose new project this is. */
+  person?: { id: number; name: string };
+  /** call_resolved: how the member's call turned out. */
+  outcome?: { choice: 'hit' | 'flop'; correct: boolean; revenue: number | null };
   /** For review likes / comments / friend reviews: the reviewed title, so the row can open it. */
   targetTitleId?: string | null;
   /** For release-day and now-streaming alerts: the title concerned. */
@@ -532,6 +541,7 @@ export interface TrendingList {
   listId: string;
   name: string;
   description: string | null;
+  isRanked?: boolean;
   owner: { id: string; username: string; displayName: string; avatarUrl: string | null };
   filmCount: number;
   coverPosters: Array<string | null>;

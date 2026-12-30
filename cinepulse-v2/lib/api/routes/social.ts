@@ -37,7 +37,7 @@ import {
   unblockUser,
   unmuteUser,
 } from '../../social/interactions';
-import { createList, deleteList, getUserLists, updateList } from '../../social/lists';
+import { createList, deleteList, getMyLists, getUserLists, setListFilm, updateList } from '../../social/lists';
 import { getGroupedNotifications, getNotifications, getUnreadCount, markNotificationsAsRead } from '../../social/notifications';
 import {
   checkUsernameAvailability,
@@ -346,10 +346,24 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
     return json({ settings: next });
   }
 
+  // The signed-in member's own lists; ?title=<id> also says which of them hold that title.
+  if (parts[0] === 'lists' && parts.length === 2 && parts[1] === 'mine' && method === 'GET') {
+    const user = await requireUser(request);
+    return json({ lists: await getMyLists(user.id, query.get('title') || undefined) }, 200, { 'Cache-Control': 'private, no-store' });
+  }
+
+  // Put one film on a list / take it off.
+  if (parts[0] === 'lists' && parts.length === 4 && parts[2] === 'films' && (method === 'PUT' || method === 'DELETE')) {
+    const user = await requireUser(request);
+    const res = await setListFilm(user.id, param(parts, 1, 'id'), param(parts, 3, 'title id'), method === 'PUT');
+    if (!res.success) return json({ error: res.error }, 400);
+    return json(res);
+  }
+
   // User lists
   if (parts[0] === 'lists' && parts.length === 1 && method === 'POST') {
     const user = await requireUser(request);
-    const b = (await body(request)) as any;
+    const b = (await body(request, 128 * 1024)) as any;
     const res = await createList(user.id, b);
     if (!res.success) return json({ error: res.error }, 400);
     return json({ list: res.list });
@@ -358,7 +372,7 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
   if (parts[0] === 'lists' && parts.length === 2 && method === 'PUT') {
     const user = await requireUser(request);
     const listId = param(parts, 1, 'id');
-    const b = (await body(request)) as any;
+    const b = (await body(request, 128 * 1024)) as any;
     const res = await updateList(user.id, listId, b);
     if (!res.success) return json({ error: res.error }, 400);
     return json({ ok: true });

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { replaceAddress } from '../historyAddress';
 import { isView, parseNavigation, navigationUrl, sectionOf, VIEW_LABELS, type DetailTab, type NavigationState, type View } from '@/lib/navigation';
 
 // The page's own title on first load (kept for Home), so view changes can name the view instead.
@@ -132,7 +133,7 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
       if (mode === 'push') {
         window.history.pushState(historyState || null, '', url);
       } else {
-        window.history.replaceState({ ...window.history.state, ...historyState }, '', url);
+        replaceAddress(url, historyState);
       }
     },
     []
@@ -194,6 +195,8 @@ export function useNavigation(options: UseNavigationOptions = {}): UseNavigation
         }
       };
       updateUrl({ view: next, titleId: null, tab: 'overview' }, 'push', { cinepulseNavigation: true });
+      // Views that keep their own place in the address (an open list) go back to their front page.
+      window.dispatchEvent(new Event('cinepulse:navigated'));
       const from = viewRef.current;
       viewRef.current = next;
       // Cross-fade + short slide between views with the browser's native View Transitions

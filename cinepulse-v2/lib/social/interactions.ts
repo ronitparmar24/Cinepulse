@@ -1,7 +1,14 @@
 import { db, now } from '../db';
 import { getUserByUsername, getUserById } from './profile';
 import { createNotification } from './notifications';
-import type { CommentRecord, TargetType } from '../types';
+import { resolveVisibility } from './visibility';
+import type { CommentRecord, TargetType, VisibilityLevel } from '../types';
+
+/** May this person see the list at all? (private, followers-only, private account, blocks) */
+async function listVisibleTo(viewerId: string | null, listId: string): Promise<boolean> {
+  const row = (await db().get('SELECT user_id, visibility FROM user_lists WHERE id = ?', listId)) as { user_id: string; visibility: VisibilityLevel | null } | undefined;
+  return Boolean(row && (await resolveVisibility(viewerId, row.user_id, 'list', row.visibility || 'public')).allowed);
+}
 
 // ─── Likes ──────────────────────────────────────────────────────────────────
 
@@ -18,6 +25,9 @@ export async function toggleLike(
   if (likeAction && targetType === 'comment') {
     const exists = (await d.get('SELECT 1 FROM comments WHERE id = ? AND deleted_at IS NULL AND hidden_at IS NULL', Number(targetId)));
     if (!exists) return { liked: false, likesCount: 0, error: 'That comment is no longer available' };
+  }
+  if (likeAction && targetType === 'list' && !(await listVisibleTo(userId, targetId))) {
+    return { liked: false, likesCount: 0, error: 'This list is not available' };
   }
   if (likeAction) {
     (await d.run(`
@@ -99,7 +109,7 @@ export async function addComment(
     targetOwnerId = row.user_id;
   } else if (targetType === 'list') {
     const row = (await d.get('SELECT user_id, visibility FROM user_lists WHERE id = ?', targetId)) as { user_id: string; visibility: string } | undefined;
-    if (!row || (row.visibility === 'private' && row.user_id !== userId)) return { success: false, error: 'This list is not available', httpStatus: 404 };
+    if (!row || !(await listVisibleTo(userId, targetId))) return { success: false, error: 'This list is not available', httpStatus: 404 };
     targetOwnerId = row.user_id;
   } else {
     const row = (await d.get('SELECT user_id FROM activity_events WHERE id = ?', targetId)) as { user_id: string } | undefined;
@@ -210,6 +220,8 @@ export async function getComments(
   viewerId?: string | null
 ): Promise<CommentRecord[]> {
   const d = db();
+  // Comments are only as public as the list they are on.
+  if (targetType === 'list' && !(await listVisibleTo(viewerId ?? null, targetId))) return [];
 
   // Find target owner
   let targetOwnerId: string | null = null;

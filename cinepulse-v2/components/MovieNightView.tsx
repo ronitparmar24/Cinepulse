@@ -1,4 +1,5 @@
 'use client';
+import { replaceAddress } from './historyAddress';
 import { tmdbImg } from './client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -40,7 +41,7 @@ const recentRooms = (): string[] => { try { return JSON.parse(localStorage.getIt
 function setRoomInUrl(code: string | null) {
   const url = new URL(window.location.href);
   if (code) url.searchParams.set('room', code); else url.searchParams.delete('room');
-  window.history.replaceState(window.history.state, '', url.toString());
+  replaceAddress(url.toString());
 }
 
 async function roomApi<T>(path: string, method: 'GET' | 'POST', token: string | null, body?: unknown): Promise<T> {

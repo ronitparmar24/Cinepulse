@@ -20,7 +20,7 @@ const walk = (d) => {
   for (const f of readdirSync(d)) {
     const p = join(d, f);
     if (statSync(p).isDirectory()) walk(p);
-    else if (/\.tsx?$/.test(p) && !skip.has(p)) files.push(p);
+    else if (/\.tsx?$/.test(p) && !skip.has(p.replaceAll('\\', '/'))) files.push(p);
   }
 };
 roots.forEach(walk);
@@ -45,6 +45,10 @@ function groupByIssues(sql) {
   const re = /SELECT\s+(DISTINCT\s+)?([\s\S]*?)\s+FROM\s[\s\S]*?GROUP\s+BY\s+([\s\S]*?)(\s+HAVING|\s+ORDER|\s+LIMIT|\)|$)/gi;
   let m;
   while ((m = re.exec(sql))) {
+    const before = m[0].slice(0, m[0].search(/GROUP\s+BY/i));
+    // An unclosed "(" before GROUP BY means it belongs to an inner query (a joined subquery):
+    // look again from inside this SELECT so the inner one is checked against its own columns.
+    if (before.split('(').length > before.split(')').length) { re.lastIndex = m.index + 6; continue; }
     const select = m[2];
     if (/\(\s*SELECT/i.test(select)) continue;
     // Outer query over a derived table: its GROUP BY belongs to the inner query.

@@ -24,6 +24,7 @@ import { usePointerFx } from './hooks/usePointerFx';
 import { BackToTop } from './BackToTop';
 import './polish.css';
 import './chrome.css';
+import './motion.css';
 import { InstallPrompt } from './InstallPrompt';
 import { DownloadStage } from './DownloadStage';
 import { SiteNotice } from './SiteNotice';
@@ -49,6 +50,8 @@ const AccuracyView = dynamic(() => import('./AccuracyView').then((m) => m.Accura
 const LeaderboardView = dynamic(() => import('./LeaderboardView').then((m) => m.LeaderboardView), { loading: ViewLoading });
 const DuelView = dynamic(() => import('./DuelView').then((m) => m.DuelView), { loading: ViewLoading });
 const HypeRadarView = dynamic(() => import('./HypeRadarView').then((m) => m.HypeRadarView), { loading: ViewLoading });
+const ListsView = dynamic(() => import('./ListsView').then((m) => m.ListsView), { loading: ViewLoading });
+const PeopleView = dynamic(() => import('./PeopleView').then((m) => m.PeopleView), { loading: ViewLoading });
 const ContrarianDesk = dynamic(() => import('./ContrarianDesk').then((m) => m.ContrarianDesk), { loading: ViewLoading });
 const MovieNightView = dynamic(() => import('./MovieNightView').then((m) => m.MovieNightView), { loading: ViewLoading });
 const WatchCirclesView = dynamic(() => import('./WatchCirclesView').then((m) => m.WatchCirclesView), { loading: ViewLoading });
@@ -61,7 +64,7 @@ const CommandPalette = dynamic(() => import('./CommandPalette').then(m => m.Comm
 const ShortcutsDialog = dynamic(() => import('./KeyboardShortcuts').then(m => m.ShortcutsDialog), { ssr: false });
 
 const FOOTER_LINKS: Array<{ heading: string; links: Array<{ label: string; view: View }> }> = [
-  { heading: 'Discover', links: [{ label: 'Home', view: 'discover' }, { label: 'Explore', view: 'explore' }, { label: 'Release calendar', view: 'calendar' }] },
+  { heading: 'Discover', links: [{ label: 'Home', view: 'discover' }, { label: 'Explore', view: 'explore' }, { label: 'Release calendar', view: 'calendar' }, { label: 'Lists', view: 'lists' }, { label: 'Cast & crew', view: 'people' }] },
   { heading: 'Predict', links: [{ label: 'Open calls', view: 'predictions' }, { label: 'Receipts', view: 'receipts' }, { label: 'Leaderboard', view: 'leaderboard' }, { label: 'Accuracy', view: 'accuracy' }] },
   { heading: 'Community', links: [{ label: 'Reviews', view: 'community' }, { label: 'Activity', view: 'feed' }, { label: 'Watch circles', view: 'circles' }, { label: 'Movie night', view: 'movie-night' }] },
 ];
@@ -459,7 +462,6 @@ export default function Cinepulse({
           <ExplorePage
             onOpenTitle={openTitle}
             onOpenProfile={(username) => { window.location.href = `/u/${encodeURIComponent(username)}`; }}
-            onOpenList={(id) => { /* future: open list detail modal */ }}
           />
         ) : view === 'predictions' ? (
           <PredictionHub />
@@ -469,6 +471,10 @@ export default function Cinepulse({
           <WatchCirclesView />
         ) : view === 'duel' ? (
           <DuelView />
+        ) : view === 'lists' ? (
+          <ListsView />
+        ) : view === 'people' ? (
+          <PeopleView />
         ) : view === 'hype' ? (
           <HypeRadarView />
         ) : view === 'contrarian' ? (

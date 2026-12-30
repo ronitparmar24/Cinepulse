@@ -1,4 +1,5 @@
 import { db, now } from '../db';
+import { snapshotsFor } from './listFilms';
 import type { NotificationRecord, NotificationType, TargetType } from '../types';
 
 export async function createNotification(
@@ -117,6 +118,8 @@ export async function getNotifications(
     ...(r.review_title_id ? { targetTitleId: String(r.review_title_id), targetTitle: r.review_title_name ? String(r.review_title_name) : null } : {}),
   }));
 
+  await addDetails(userId, items);
+
   let nextCursor: string | null = null;
   if (hasMore && itemsSlice.length > 0) {
     const last = itemsSlice[itemsSlice.length - 1];
@@ -124,6 +127,42 @@ export async function getNotifications(
   }
 
   return { items, nextCursor, hasMore };
+}
+
+/** What the row needs to say, for the kinds that point at a list, a followed person or a settled call. */
+async function addDetails(userId: string, items: NotificationRecord[]): Promise<void> {
+  const d = db();
+  const targets = (type: string) => [...new Set(items.filter((n) => n.type === type && n.targetId).map((n) => String(n.targetId)))];
+  const marks = (ids: string[]) => ids.map(() => '?').join(',');
+  const listIds = [...new Set(items.filter((n) => n.targetType === 'list' && n.targetId).map((n) => String(n.targetId)))];
+  const projectIds = targets('person_project');
+  const callIds = targets('call_resolved');
+  const [lists, projects, calls, titles] = await Promise.all([
+    listIds.length ? d.all(`SELECT id, title FROM user_lists WHERE id IN (${marks(listIds)})`, ...listIds) : [],
+    projectIds.length ? d.all(`SELECT title_id, title_json, person_id, person_name FROM person_alerts WHERE user_id = ? AND title_id IN (${marks(projectIds)})`, userId, ...projectIds) : [],
+    callIds.length ? d.all(
+      `SELECT f.title_id, f.choice, MAX(p.title_name) AS title_name, MAX(p.actual_hit) AS actual_hit, MAX(p.actual_revenue) AS actual_revenue
+       FROM forecasts f JOIN predictions_log p ON p.title_id = f.title_id AND p.actual_hit IS NOT NULL
+       WHERE f.user_id = ? AND f.title_id IN (${marks(callIds)}) GROUP BY f.title_id, f.choice`, userId, ...callIds) : [],
+    snapshotsFor(callIds),
+  ]);
+  const listName = new Map((lists as any[]).map((l) => [String(l.id), String(l.title)]));
+  const project = new Map((projects as any[]).map((p) => [String(p.title_id), p]));
+  const call = new Map((calls as any[]).map((c) => [String(c.title_id), c]));
+  for (const n of items) {
+    const id = String(n.targetId || '');
+    if (n.targetType === 'list') n.targetTitle = listName.get(id) ?? null;
+    if (n.type === 'person_project' && project.has(id)) {
+      const p = project.get(id);
+      n.title = reminderTitle(p.title_json, id);
+      n.person = { id: Number(p.person_id), name: String(p.person_name) };
+    }
+    if (n.type === 'call_resolved') {
+      const c = call.get(id);
+      n.title = { id, title: titles.get(id)?.title || c?.title_name || 'A film you called', poster: titles.get(id)?.poster ?? null };
+      if (c) n.outcome = { choice: c.choice === 'hit' ? 'hit' : 'flop', correct: (c.choice === 'hit') === Boolean(Number(c.actual_hit)), revenue: Number(c.actual_revenue) || null };
+    }
+  }
 }
 
 export async function markNotificationsAsRead(userId: string, ids?: number[]): Promise<void> {
@@ -243,6 +282,7 @@ export async function getGroupedNotifications(
       case 'friend_review': label = `${actorStr} reviewed${group.targetTitle ? ` "${group.targetTitle}"` : ' a film'}`; break;
       case 'milestone': label = group.targetTitle || 'You reached a milestone! 🎉'; break;
       case 'call_resolved': label = `Your prediction${targetStr} has been resolved`; break;
+      case 'person_project': label = 'Someone you follow has a new project'; break;
       case 'now_streaming': label = `${group.targetTitle || 'A title on your watchlist'} is now on ${group.provider || 'one of your services'}`; break;
       case 'leaving_soon': label = `${group.targetTitle || 'A title on your watchlist'} leaves ${group.provider || 'streaming soon'}`; break;
       default: label = `${actorStr} interacted with your content`;

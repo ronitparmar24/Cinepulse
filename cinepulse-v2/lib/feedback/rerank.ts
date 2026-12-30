@@ -72,7 +72,7 @@ function deriveReason(
     return {
       reasonType: 'contrarian_pick',
       reasonText: 'Outside your usual taste',
-      matchScore: tasteScore ?? 70,
+      matchScore: tasteScore,
       sharedSignals: snapshot.genres.slice(0, 2),
       referencedTitle: referenceTitle,
     };
@@ -82,7 +82,7 @@ function deriveReason(
     return {
       reasonType: 'taste_match',
       reasonText: `Because you liked ${referenceTitle.title}`,
-      matchScore: tasteScore ?? 85,
+      matchScore: tasteScore,
       sharedSignals: snapshot.genres.slice(0, 2),
       referencedTitle: referenceTitle,
     };
@@ -95,7 +95,7 @@ function deriveReason(
     return {
       reasonType: 'genre_affinity',
       reasonText: `More like the ${matchedGenre.toLowerCase()} you're into`,
-      matchScore: tasteScore ?? 82,
+      matchScore: tasteScore,
       sharedSignals: [matchedGenre],
       referencedTitle: referenceTitle,
     };
@@ -107,7 +107,7 @@ function deriveReason(
       return {
         reasonType: 'director_follow',
         reasonText: `From director ${snapshot.director}`,
-        matchScore: tasteScore ?? 80,
+        matchScore: tasteScore,
         sharedSignals: [snapshot.director],
         referencedTitle: referenceTitle,
       };
@@ -123,7 +123,7 @@ function deriveReason(
       return {
         reasonType: 'taste_match',
         reasonText: `Fewer ${topSuppressed.toLowerCase()} picks since you said not interested`,
-        matchScore: tasteScore ?? 75,
+        matchScore: tasteScore,
         sharedSignals: snapshot.genres.slice(0, 2),
         referencedTitle: referenceTitle,
       };
@@ -134,7 +134,7 @@ function deriveReason(
     return {
       reasonType: 'genre_affinity',
       reasonText: `Shared aesthetic: ${snapshot.genres.slice(0, 2).join(' & ')}`,
-      matchScore: tasteScore ?? 72,
+      matchScore: tasteScore,
       sharedSignals: snapshot.genres.slice(0, 2),
       referencedTitle: referenceTitle,
     };
@@ -143,7 +143,7 @@ function deriveReason(
   return {
     reasonType: 'box_office_momentum',
     reasonText: 'Trending with high community resonance',
-    matchScore: tasteScore ?? 70,
+    matchScore: tasteScore,
     sharedSignals: [],
     referencedTitle: referenceTitle,
   };

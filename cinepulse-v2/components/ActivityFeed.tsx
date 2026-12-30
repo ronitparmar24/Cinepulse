@@ -14,6 +14,7 @@ import { getCachedFeed, setCachedFeed } from './catalogCache';
 import { AiBadge } from './AiBadge';
 import { DemoBadge } from './DemoBadge';
 import { timeAgo } from './ReviewThread';
+import { openList } from './listLinks';
 import { RingAvatar, SlidingTabs, stagger } from './SocialMotion';
 import './feed.css';
 
@@ -202,7 +203,7 @@ export function ActivityFeed() {
           </>
         );
       case 'created_list':
-        return <>created a new list: <strong className="fd-mint">{meta.listName || 'Curated List'}</strong></>;
+        return <>created a new list: {event.targetId ? <button type="button" className="fd-mint fd-strong fd-list" onClick={() => openList(String(event.targetId))}>{meta.listName || 'Untitled list'}</button> : <strong className="fd-mint">{meta.listName || 'Untitled list'}</strong>}</>;
       case 'followed':
         return <>started following <a href={`/u/${meta.username}`} className="fd-mint fd-strong">@{meta.username}</a></>;
       default:

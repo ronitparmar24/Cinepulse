@@ -1,5 +1,7 @@
 import { db, now } from '../db';
 import type { TrendingList } from '../types';
+import { listFigures, parseListItems, resolveListFilms } from './listFilms';
+import { resolveVisibility } from './visibility';
 
 export async function bookmarkList(
   userId: string,
@@ -35,7 +37,7 @@ export async function getBookmarkedLists(userId: string): Promise<TrendingList[]
 
   const rows = (await d.all(`
     SELECT
-      ul.id, ul.title as list_name, ul.description, ul.updated_at, ul.title_ids, ul.items_json, ul.visibility,
+      ul.id, ul.title as list_name, ul.description, ul.updated_at, ul.title_ids, ul.items_json, ul.visibility, ul.is_ranked,
       u.id as owner_id, u.username, u.display_name, u.name, u.avatar_url
     FROM list_bookmarks lb
     JOIN user_lists ul ON ul.id = lb.list_id
@@ -45,43 +47,28 @@ export async function getBookmarkedLists(userId: string): Promise<TrendingList[]
     ORDER BY lb.created_at DESC
   `, userId)) as any[];
 
-  return (await Promise.all(rows.map(async (r) => {
-    let filmCount = 0;
-    const coverPosters: Array<string | null> = [];
+  return toTrendingLists(rows, userId);
+}
 
-    try {
-      const raw = r.title_ids || r.items_json;
-      const parsed = JSON.parse(raw || '[]');
-      const titleIds: string[] = Array.isArray(parsed)
-        ? parsed.map((it: any) => (typeof it === 'string' ? it : it?.titleId)).filter(Boolean)
-        : [];
-      filmCount = titleIds.length;
-
-      for (const tid of titleIds.slice(0, 4)) {
-        try {
-          const libRow = (await d.get(`SELECT title_json FROM library WHERE title_id = ? AND title_json IS NOT NULL LIMIT 1`, tid)) as any;
-          let poster: string | null = null;
-          if (libRow?.title_json) poster = JSON.parse(libRow.title_json).poster || null;
-          coverPosters.push(poster);
-        } catch { coverPosters.push(null); }
-      }
-    } catch {}
-
-    const likeCount = ((await d.get(`SELECT COUNT(*) as count FROM likes WHERE target_type = 'list' AND target_id = ?`, r.id)) as any)?.count || 0;
-    const bookmarkCount = ((await d.get(`SELECT COUNT(*) as count FROM list_bookmarks WHERE list_id = ?`, r.id)) as any)?.count || 0;
-
+/** List rows (joined with their owner) as list cards. */
+export async function toTrendingLists(rows: any[], viewerId: string | null): Promise<TrendingList[]> {
+  const figures = await listFigures(rows, viewerId);
+  return rows.map((r) => {
+    const f = figures.get(r.id)!;
     return {
       listId: r.id,
       name: r.list_name,
       description: r.description,
+      isRanked: Boolean(Number(r.is_ranked || 0)),
       owner: { id: r.owner_id, username: r.username, displayName: r.display_name || r.name, avatarUrl: r.avatar_url },
-      filmCount,
-      coverPosters,
-      likesCount: Number(likeCount),
-      bookmarksCount: Number(bookmarkCount),
+      filmCount: f.filmCount,
+      coverPosters: f.coverPosters,
+      likesCount: f.likesCount,
+      bookmarksCount: f.bookmarksCount,
       updatedAt: r.updated_at,
+      viewerBookmarked: f.isBookmarked,
     };
-  })));
+  });
 }
 
 export async function getListById(
@@ -106,46 +93,20 @@ export async function getListById(
 
   // Visibility check
   const isOwner = viewerId === row.user_id;
-  if (row.visibility === 'private' && !isOwner) {
-    return { allowed: false, error: 'This list is private', httpStatus: 403 };
+  // The one shared rule: private lists, followers-only lists, private accounts and blocks.
+  const decision = await resolveVisibility(viewerId, row.user_id, 'list', row.visibility || 'public');
+  if (!decision.allowed) {
+    const why = row.visibility === 'private' ? 'This list is private' : row.visibility === 'followers_only' ? 'Only followers can see this list' : 'This list is not available';
+    return { allowed: false, error: why, httpStatus: 403 };
   }
 
-  let titleIds: string[] = [];
-  try {
-    const raw = row.title_ids || row.items_json;
-    const parsed = JSON.parse(raw || '[]');
-    titleIds = Array.isArray(parsed)
-      ? parsed.map((it: any) => (typeof it === 'string' ? it : it?.titleId)).filter(Boolean)
-      : [];
-  } catch {}
-
-  // Resolve film details for all titles in list (skipping ids the current catalogue can't open)
-  const { titleIdAvailable } = await import('../catalog');
-  titleIds = titleIds.filter(titleIdAvailable);
-  const films = (await Promise.all(titleIds.map(async (tid, index) => {
-    let titleData: any = {};
-    try {
-      const libRow = (await d.get(`SELECT title_json FROM library WHERE title_id = ? AND title_json IS NOT NULL LIMIT 1`, tid)) as any;
-      if (libRow?.title_json) titleData = JSON.parse(libRow.title_json);
-    } catch {}
-    return {
-      titleId: tid,
-      title: titleData.title || tid,
-      poster: titleData.poster || null,
-      releaseDate: titleData.releaseDate || null,
-      mediaType: titleData.mediaType || 'movie',
-      rank: index + 1,
-    };
-  })));
-
-  const likeCount = ((await d.get(`SELECT COUNT(*) as count FROM likes WHERE target_type = 'list' AND target_id = ?`, listId)) as any)?.count || 0;
-  const isLiked = viewerId
-    ? Boolean((await d.get(`SELECT 1 FROM likes WHERE user_id = ? AND target_type = 'list' AND target_id = ?`, viewerId, listId)))
-    : false;
-  const bookmarkCount = ((await d.get(`SELECT COUNT(*) as count FROM list_bookmarks WHERE list_id = ?`, listId)) as any)?.count || 0;
-  const isBookmarked = viewerId
-    ? Boolean((await d.get(`SELECT 1 FROM list_bookmarks WHERE user_id = ? AND list_id = ?`, viewerId, listId)))
-    : false;
+  const [resolved, figures, comments] = await Promise.all([
+    resolveListFilms(parseListItems(row)),
+    listFigures([row], viewerId),
+    d.get(`SELECT COUNT(*) AS n FROM comments WHERE target_type = 'list' AND target_id = ? AND deleted_at IS NULL AND hidden_at IS NULL`, listId),
+  ]);
+  const films = resolved.map((f, index) => ({ ...f, rank: index + 1 }));
+  const { likesCount, isLiked, bookmarksCount, isBookmarked } = figures.get(listId)!;
 
   return {
     allowed: true,
@@ -153,7 +114,7 @@ export async function getListById(
       id: row.id,
       name: row.title || row.name,
       description: row.description,
-      isRanked: Boolean(row.is_ranked),
+      isRanked: Boolean(Number(row.is_ranked)),
       visibility: row.visibility,
       owner: {
         id: row.user_id,
@@ -164,9 +125,10 @@ export async function getListById(
       },
       films,
       filmCount: films.length,
-      likesCount: Number(likeCount),
+      likesCount,
       isLiked,
-      bookmarksCount: Number(bookmarkCount),
+      commentsCount: Number((comments as any)?.n || 0),
+      bookmarksCount,
       isBookmarked,
       createdAt: row.created_at,
       updatedAt: row.updated_at,

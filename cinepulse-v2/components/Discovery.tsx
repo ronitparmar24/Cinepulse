@@ -23,6 +23,7 @@ const LANGUAGES = [
 ];
 import {api,dateLabel,kindLabel} from './client';
 import { loadTitleLogo, useTitleLogo } from './titleLogos';
+import { Segmented } from './Segmented';
 import {useApp} from './Context';
 import {Empty,ErrorBox,Poster,Modal} from './UI';
 import {getCachedCatalog,setCachedCatalog,getCachedGenres,setCachedGenres,formatCacheAge} from './catalogCache';
@@ -1055,7 +1056,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
       reason: {
        reasonType: 'genre_affinity',
        reasonText: 'Fresh pick based on your updated taste',
-       matchScore: 78,
+       matchScore: null,
        sharedSignals: nextSuggestion.genres?.slice(0, 2) || []
       }
      };
@@ -1389,7 +1390,7 @@ export function Discovery({search,calendar}:{search:string;calendar:boolean}){
 
   {/* Primary filter bar */}
   <div className="filter-bar">
-   <div className="segmented glass">{[['all','Everything',Compass],['movie','Movies',Film],['tv','Series',Tv]].map(([id,label,Icon])=>{const I=Icon as typeof Film;return <button key={id as string} onClick={()=>{setMedia(id as string);setGenre('');}} className={media===id?'active':''}><I size={15}/>{label as string}</button>;})}</div>
+   <Segmented value={media}>{[['all','Everything',Compass],['movie','Movies',Film],['tv','Series',Tv]].map(([id,label,Icon])=>{const I=Icon as typeof Film;return <button key={id as string} onClick={()=>{setMedia(id as string);setGenre('');}} className={media===id?'active':''}><I size={15}/>{label as string}</button>;})}</Segmented>
    <div className="filter-selects">
     <label><SlidersHorizontal size={15}/><select aria-label="Filter by genre" value={genre} disabled={searchActive||genreLoading} onChange={e=>setGenre(e.target.value)}>
      <option value="">{genreLoading?'Loading moods…':'All moods'}</option>

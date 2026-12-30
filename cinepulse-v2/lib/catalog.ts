@@ -647,6 +647,86 @@ export async function person(personId:number): Promise<Person> {
   (await cacheSet(key,result,3_600_000)); return result;
 }
 
+/** Jobs worth following someone for (besides acting). */
+const FOLLOW_JOBS=new Set(['Director','Writer','Screenplay','Original Music Composer','Director of Photography','Creator']);
+export interface PersonProjects {
+  id:number; name:string; profilePath:string|null; department:string;
+  /** Everything not out yet that has a date, soonest first. */
+  projects:PersonCredit[];
+  /** Every title id they are credited on, to spot new ones later. */
+  allIds:string[];
+  /** Credits with no date yet: possibly just announced, possibly an old obscure title. */
+  undated:PersonCredit[];
+}
+/** A followed person's real upcoming work from TMDB (talk shows and "as themselves" left out). */
+export async function personProjects(personId:number, options:{refresh?:boolean}={}): Promise<PersonProjects> {
+  if (!Number.isInteger(personId)||personId<1) throw bad('Invalid person id');
+  if (mode()!=='tmdb') throw upstream('Person profiles require TMDB mode');
+  const key=cacheKey(`person-projects:${personId}`);
+  const cached=options.refresh?null:(await cacheGet<PersonProjects>(key)); if (cached) return cached;
+  let data:any;
+  try { data=await tmdb(`person/${personId}`,{append_to_response:'combined_credits'}); } catch (error) { return sanitizeTmdbError(error); }
+  if (!data||!Number.isInteger(data.id)) throw upstream('TMDB returned invalid person data');
+  const raw:any[]=[
+    ...(Array.isArray(data.combined_credits?.cast)?data.combined_credits.cast.map((c:any)=>({...c,_role:'cast'})):[]),
+    ...(Array.isArray(data.combined_credits?.crew)?data.combined_credits.crew.filter((c:any)=>FOLLOW_JOBS.has(c.job)).map((c:any)=>({...c,_role:'crew'})):[]),
+  ].filter((c:any)=>c&&c.id!=null&&!c.adult&&(c.media_type==='movie'||c.media_type==='tv')&&!isAppearanceCredit(c));
+  const byId=new Map<string,PersonCredit>();
+  for (const c of raw) {
+    const id=`${c.media_type}-${c.id}`;
+    if (byId.has(id)) continue;
+    byId.set(id,{id,title:String(c.title||c.name||'Untitled'),character:c._role==='cast'?String(c.character||''):'',job:c._role==='crew'?String(c.job||''):'',
+      poster:c.poster_path?`https://image.tmdb.org/t/p/w342${c.poster_path}`:null,releaseDate:normalizedDate(c.release_date||c.first_air_date),mediaType:c.media_type as MediaType});
+  }
+  const today=new Date().toISOString().slice(0,10);
+  const all=[...byId.values()];
+  const result:PersonProjects={
+    id:Number(data.id),name:String(data.name),profilePath:data.profile_path?`https://image.tmdb.org/t/p/w342${data.profile_path}`:null,department:String(data.known_for_department||'Acting'),
+    projects:all.filter(c=>c.releaseDate&&c.releaseDate>=today).sort((a,b)=>a.releaseDate!.localeCompare(b.releaseDate!)),
+    allIds:all.map(c=>c.id),undated:all.filter(c=>!c.releaseDate),
+  };
+  (await cacheSet(key,result,12*3_600_000)); return result;
+}
+/** Is this undated title really being made? TMDB says so for announced work; "Rumored" does not count. */
+export async function isInTheWorks(id:string): Promise<boolean> {
+  if (mode()!=='tmdb'||!/^(movie|tv)-[1-9]\d{0,9}$/.test(id)) return false;
+  const [kind,numeric]=id.split('-');
+  try { const raw=await tmdb(`${kind}/${numeric}`); return ['Planned','In Production','Post Production','Pilot'].includes(String(raw?.status||'')); } catch { return false; }
+}
+export interface PersonSummary { id:number; name:string; profilePath:string|null; department:string; knownFor:string[] }
+/**
+ * TMDB rarely flags adult performers as such, and they show up in its trending people. Their titles
+ * have a few dozen votes at most; anyone widely known has one with hundreds. So people are only
+ * suggested with a widely rated title behind them, and a little-rated title is never named under one.
+ */
+const WIDELY_RATED=300;
+const widelyRated=(k:any)=>!k?.adult&&Number(k?.vote_count||0)>=WIDELY_RATED;
+export const isSuggestablePerson=(p:any):boolean=>!p?.adult&&Boolean(p?.profile_path)&&Array.isArray(p?.known_for)&&p.known_for.some(widelyRated);
+export const toPeople=(data:any):PersonSummary[]=>(Array.isArray(data?.results)?data.results:[])
+  .filter((p:any)=>Number.isInteger(p?.id)&&p.name&&!p.adult)
+  .map((p:any)=>({id:p.id,name:String(p.name),profilePath:p.profile_path?`https://image.tmdb.org/t/p/w342${p.profile_path}`:null,department:String(p.known_for_department||'Acting'),
+    knownFor:(Array.isArray(p.known_for)?p.known_for:[]).filter(widelyRated).map((k:any)=>String(k?.title||k?.name||'')).filter(Boolean).slice(0,2)}));
+/** People TMDB visitors are looking up this week. */
+export async function trendingPeople(): Promise<PersonSummary[]> {
+  if (mode()!=='tmdb') return [];
+  const key=cacheKey('people:trending'); const cached=(await cacheGet<PersonSummary[]>(key)); if (cached) return cached;
+  let data:any;
+  try { data=await tmdb('trending/person/week'); } catch (error) { return sanitizeTmdbError(error); }
+  const people=toPeople({results:(Array.isArray(data?.results)?data.results:[]).filter(isSuggestablePerson)});
+  (await cacheSet(key,people,6*3_600_000)); return people;
+}
+
+/** Actors, directors, writers and composers by name. */
+export async function searchPeople(raw: string): Promise<PersonSummary[]> {
+  const q=raw.trim().replace(/\s+/g,' ').slice(0,60);
+  if (q.length<2||mode()!=='tmdb') return [];
+  const key=cacheKey(`people:search:${q.toLowerCase()}`); const cached=(await cacheGet<PersonSummary[]>(key)); if (cached) return cached;
+  let data:any;
+  try { data=await tmdb('search/person',{query:q,include_adult:'false'}); } catch (error) { return sanitizeTmdbError(error); }
+  const people=toPeople(data).slice(0,12);
+  (await cacheSet(key,people,6*3_600_000)); return people;
+}
+
 export async function allTitles(): Promise<Title[]> {
   const res = await catalog({ media: 'all', collection: 'trending', page: 1 });
   return res.items;

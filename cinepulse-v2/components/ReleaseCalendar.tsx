@@ -7,6 +7,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowUpRight, Bookmark, BookmarkCheck, CalendarDays, ChevronLeft, ChevronRight, Film, LayoutGrid, List } from 'lucide-react';
 import type { Title } from '@/lib/types';
+import { Segmented } from './Segmented';
 import { useApp } from './Context';
 import { kindLabel } from './client';
 import { Empty } from './UI';
@@ -104,10 +105,10 @@ export function ReleaseCalendar({ items, onOpen }: { items: Title[]; onOpen: (id
 
   const toolbar = (
     <div className="rc-toolbar">
-      <div className="segmented glass rc-views" role="group" aria-label="Calendar view">
+      <Segmented value={view} className="rc-views" role="group" aria-label="Calendar view">
         <button type="button" className={view === 'week' ? 'active' : ''} aria-pressed={view === 'week'} onClick={() => setView('week')}><List size={15} /> Week</button>
         <button type="button" className={view === 'month' ? 'active' : ''} aria-pressed={view === 'month'} onClick={() => setView('month')}><LayoutGrid size={15} /> Month</button>
-      </div>
+      </Segmented>
       <button type="button" className={`rc-filter${watchlistOnly ? ' is-on' : ''}`} aria-pressed={watchlistOnly} onClick={() => setWatchlistOnly((v) => !v)}>
         {watchlistOnly ? <BookmarkCheck size={14} /> : <Bookmark size={14} />} My watchlist only
       </button>

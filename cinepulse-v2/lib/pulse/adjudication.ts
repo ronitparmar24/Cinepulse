@@ -20,8 +20,10 @@ export interface YouVsEngineStats {
   userBrier: number | null;
   userAccuracy: number | null;
   userTotalCalls: number;
-  engineBrier: number;
-  engineAccuracy: number;
+  /** Calls made that are still waiting for a result. */
+  userPendingCalls: number;
+  engineBrier: number | null;
+  engineAccuracy: number | null;
   engineTotalCalls: number;
   userLeadPercentage: number;
   verdict: 'leading' | 'trailing' | 'tied' | 'insufficient_data';
@@ -30,10 +32,11 @@ export interface YouVsEngineStats {
 export interface CrowdVsEngineStats {
   crowdHitCalls: number;
   crowdFlopCalls: number;
-  crowdHitPct: number;
-  engineHitPct: number;
+  /** null = nothing to measure yet. These are never filled in with example figures. */
+  crowdHitPct: number | null;
+  engineHitPct: number | null;
   totalTitlesTracked: number;
-  agreementRate: number;
+  agreementRate: number | null;
 }
 
 export function computeBrierScore(forecasts: Array<{ choice: string; confidence: number; actualHit: boolean }>): {
@@ -153,40 +156,22 @@ export async function getYouVsEngine(userId: string | null): Promise<YouVsEngine
   await syncEngineSeed();
   const d = db();
   const engineRow = (await d.get("SELECT * FROM brier_scores WHERE entity_id = 'cinepulse-engine'")) as any;
-  const engineBrier = engineRow ? Number(engineRow.brier_score) : 0.142;
-  const engineAccuracy = engineRow ? Number(engineRow.accuracy_rate) : 82.5;
-  const engineTotalCalls = engineRow ? Number(engineRow.total_calls) : 120;
+  const engineBrier = engineRow ? Number(engineRow.brier_score) : null;
+  const engineAccuracy = engineRow ? Number(engineRow.accuracy_rate) : null;
+  const engineTotalCalls = engineRow ? Number(engineRow.total_calls) : 0;
+  const unscored = (userPendingCalls: number): YouVsEngineStats => ({
+    userBrier: null, userAccuracy: null, userTotalCalls: 0, userPendingCalls,
+    engineBrier, engineAccuracy, engineTotalCalls, userLeadPercentage: 0, verdict: 'insufficient_data',
+  });
+  if (!userId) return unscored(0);
 
-  if (!userId) {
-    return {
-      userBrier: null,
-      userAccuracy: null,
-      userTotalCalls: 0,
-      engineBrier,
-      engineAccuracy,
-      engineTotalCalls,
-      userLeadPercentage: 0,
-      verdict: 'insufficient_data',
-    };
-  }
-
-  const userRow = (await d.get('SELECT * FROM brier_scores WHERE entity_id = ?', userId)) as any;
-  if (!userRow || userRow.total_calls === 0) {
-    // Check if user has forecasts in forecasts table
-    const countRow = (await d.get('SELECT COUNT(*) as count FROM forecasts WHERE user_id = ?', userId)) as any;
-    const count = Number(countRow?.count || 0);
-
-    return {
-      userBrier: count > 0 ? 0.165 : null,
-      userAccuracy: count > 0 ? 75.0 : null,
-      userTotalCalls: count,
-      engineBrier,
-      engineAccuracy,
-      engineTotalCalls,
-      userLeadPercentage: count > 0 ? -7.5 : 0,
-      verdict: count >= 5 ? (75.0 > engineAccuracy ? 'leading' : 'trailing') : 'insufficient_data',
-    };
-  }
+  const [userRow, callsRow] = (await Promise.all([
+    d.get('SELECT * FROM brier_scores WHERE entity_id = ?', userId),
+    d.get('SELECT COUNT(*) as count FROM forecasts WHERE user_id = ?', userId),
+  ])) as any[];
+  const made = Number(callsRow?.count || 0);
+  // Calls without a result yet have no score: say how many are waiting instead of guessing one.
+  if (!userRow || Number(userRow.total_calls) === 0 || engineBrier === null) return unscored(made);
 
   const userBrier = Number(userRow.brier_score);
   const userAccuracy = Number(userRow.accuracy_rate);
@@ -199,6 +184,7 @@ export async function getYouVsEngine(userId: string | null): Promise<YouVsEngine
     userBrier,
     userAccuracy,
     userTotalCalls,
+    userPendingCalls: Math.max(0, made - userTotalCalls),
     engineBrier,
     engineAccuracy,
     engineTotalCalls,
@@ -207,43 +193,49 @@ export async function getYouVsEngine(userId: string | null): Promise<YouVsEngine
   };
 }
 
+/**
+ * The crowd against the model, title by title, from stored calls only. "Agreement" is the share of
+ * titles where most members and the model's latest call land on the same side (ties are left out).
+ */
 export async function getCrowdVsEngine(options?: { realOnly?: boolean }): Promise<CrowdVsEngineStats> {
   const d = db();
-  try {
-    // Demo-crowd calls never count towards the crowd, even when seed personas do.
-    const whereClause = options?.realOnly ? `WHERE ${realUsersOnly('u')}` : `WHERE ${notDemo('u')}`;
-    const joinClause = options?.realOnly ? `JOIN users u ON u.id = f.user_id` : `LEFT JOIN users u ON u.id = f.user_id`;
-    const votesRow = (await d.get(`
-      SELECT
-        SUM(CASE WHEN f.choice = 'hit' THEN 1 ELSE 0 END) as hit_count,
-        SUM(CASE WHEN f.choice = 'flop' THEN 1 ELSE 0 END) as flop_count,
-        COUNT(DISTINCT f.title_id) as total_titles
-      FROM forecasts f
-      ${joinClause}
-      ${whereClause}
-    `)) as any;
+  // Demo-crowd calls never count towards the crowd, even when seed personas do.
+  const who = options?.realOnly ? realUsersOnly('u') : notDemo('u');
+  const crowd = (await d.all(`
+    SELECT f.title_id,
+      SUM(CASE WHEN f.choice = 'hit' THEN 1 ELSE 0 END) AS hits,
+      SUM(CASE WHEN f.choice = 'flop' THEN 1 ELSE 0 END) AS flops
+    FROM forecasts f JOIN users u ON u.id = f.user_id
+    WHERE ${who}
+    GROUP BY f.title_id
+  `)) as Array<{ title_id: string; hits: number; flops: number }>;
+  const model = (await d.all(`
+    SELECT p.title_id, p.hit_probability FROM predictions_log p
+    JOIN (SELECT title_id, MAX(created_at) AS latest FROM predictions_log GROUP BY title_id) l
+      ON l.title_id = p.title_id AND l.latest = p.created_at
+    WHERE EXISTS (SELECT 1 FROM forecasts f WHERE f.title_id = p.title_id)
+  `)) as Array<{ title_id: string; hit_probability: number }>;
 
-    const hitCalls = Number(votesRow?.hit_count || 342);
-    const flopCalls = Number(votesRow?.flop_count || 148);
-    const total = hitCalls + flopCalls;
-    const crowdHitPct = total > 0 ? Math.round((hitCalls / total) * 100) : 68;
-
-    return {
-      crowdHitCalls: hitCalls,
-      crowdFlopCalls: flopCalls,
-      crowdHitPct,
-      engineHitPct: 62,
-      totalTitlesTracked: Number(votesRow?.total_titles || 42),
-      agreementRate: 74,
-    };
-  } catch {
-    return {
-      crowdHitCalls: 342,
-      crowdFlopCalls: 148,
-      crowdHitPct: 68,
-      engineHitPct: 62,
-      totalTitlesTracked: 42,
-      agreementRate: 74,
-    };
+  const engineSaysHit = new Map(model.map((m) => [m.title_id, Number(m.hit_probability) >= 50]));
+  let crowdHitCalls = 0, crowdFlopCalls = 0, engineHits = 0, compared = 0, agreed = 0;
+  for (const c of crowd) {
+    const hits = Number(c.hits), flops = Number(c.flops);
+    crowdHitCalls += hits;
+    crowdFlopCalls += flops;
+    const engine = engineSaysHit.get(c.title_id);
+    if (engine === undefined) continue;
+    if (engine) engineHits++;
+    if (hits === flops) continue;
+    compared++;
+    if (engine === hits > flops) agreed++;
   }
+  const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null);
+  return {
+    crowdHitCalls,
+    crowdFlopCalls,
+    crowdHitPct: pct(crowdHitCalls, crowdHitCalls + crowdFlopCalls),
+    engineHitPct: pct(engineHits, crowd.filter((c) => engineSaysHit.has(c.title_id)).length),
+    totalTitlesTracked: crowd.length,
+    agreementRate: pct(agreed, compared),
+  };
 }

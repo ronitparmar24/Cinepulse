@@ -1,5 +1,5 @@
 'use client';
-import { Popcorn, Download, Bookmark, CalendarDays, Trophy, ShieldCheck, Rss, Zap, User as UserIcon, LogIn, Info, ChevronRight, X, Sparkles, Users, MapPin } from 'lucide-react';
+import { Popcorn, Download, Bookmark, CalendarDays, Trophy, ShieldCheck, Rss, Zap, User as UserIcon, LogIn, Info, ChevronRight, X, Sparkles, Users, UsersRound, ListVideo, MapPin } from 'lucide-react';
 import type { User } from '@/lib/types';
 import type { View } from '@/lib/navigation';
 import { Modal } from './UI';
@@ -30,6 +30,8 @@ const moreDestinations: { id: View; label: string; description: string; Icon: an
   { id: 'accuracy', label: 'Accuracy Desk', description: 'Model calibration, Brier score, and MAE audits', Icon: ShieldCheck },
   { id: 'feed', label: 'Activity Feed', description: 'Real-time forecasts and reviews from film lovers', Icon: Rss },
   { id: 'contrarian', label: 'Contrarian Desk', description: 'Model vs Crowd divergent opportunities', Icon: Zap },
+  { id: 'lists', label: 'Lists', description: 'Make, rank and share your own film lists', Icon: ListVideo },
+  { id: 'people', label: 'Cast & crew', description: 'Follow actors and directors, see what’s next', Icon: UsersRound },
   { id: 'duel', label: 'Daily Duel', description: 'Which film earned more? Five rounds a day', Icon: Trophy },
   { id: 'hype', label: 'Hype Radar', description: 'Upcoming titles rising and cooling this week', Icon: Zap },
 ];

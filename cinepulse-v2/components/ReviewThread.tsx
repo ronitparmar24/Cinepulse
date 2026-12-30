@@ -99,7 +99,8 @@ export function ReviewSocial({ reviewId, authorName, likesCount = 0, commentsCou
   );
 }
 
-export function ReviewThread({ reviewId, authorName, onCountChange }: { reviewId: string; authorName: string; onCountChange?: (n: number) => void }) {
+/** The comments under a review, or under a member list (`target="list"`, with the list's id). */
+export function ReviewThread({ reviewId, authorName, target = 'review', onCountChange }: { reviewId: string; authorName: string; target?: 'review' | 'list'; onCountChange?: (n: number) => void }) {
   const { user, needAuth, toast } = useApp();
   const [items, setItems] = useState<CommentRecord[] | null>(null);
   const [error, setError] = useState('');
@@ -114,14 +115,14 @@ export function ReviewThread({ reviewId, authorName, onCountChange }: { reviewId
   const load = async () => {
     setError('');
     try {
-      const r = await api<{ comments: CommentRecord[] }>(`/comments?targetType=review&targetId=${encodeURIComponent(reviewId)}`);
+      const r = await api<{ comments: CommentRecord[] }>(`/comments?targetType=${target}&targetId=${encodeURIComponent(reviewId)}`);
       setItems(r.comments || []);
     } catch (e) {
       setError((e as Error).message || 'Couldn’t load comments');
       setItems([]);
     }
   };
-  useEffect(() => { void load(); }, [reviewId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); }, [reviewId, target]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (items) onCountChange?.(items.filter((c) => !c.isDeleted).length);
@@ -158,7 +159,7 @@ export function ReviewThread({ reviewId, authorName, onCountChange }: { reviewId
     if (!body || posting || !needAuth()) return;
     setPosting(true);
     try {
-      const r = await api<{ comment: CommentRecord }>('/comments', 'POST', { targetType: 'review', targetId: reviewId, body, parentId: replyTo?.id ?? null });
+      const r = await api<{ comment: CommentRecord }>('/comments', 'POST', { targetType: target, targetId: reviewId, body, parentId: replyTo?.id ?? null });
       setItems((list) => [...(list ?? []), r.comment]);
       setFresh(r.comment.id);
       window.setTimeout(() => setFresh(null), 1600);
@@ -232,7 +233,7 @@ export function ReviewThread({ reviewId, authorName, onCountChange }: { reviewId
 
   const left = MAX - text.length;
   return (
-    <div className="rt" aria-label={`Comments on ${authorName}’s review`}>
+    <div className="rt" aria-label={`Comments on ${authorName}’s ${target}`}>
       {items === null ? (
         <div className="rt-skeleton" aria-label="Loading comments">
           {[0, 1].map((i) => <div key={i} className="rt-skel-row"><i /><span><b /><b /></span></div>)}

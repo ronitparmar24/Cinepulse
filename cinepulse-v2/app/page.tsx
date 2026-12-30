@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Cinepulse from '@/components/Cinepulse';
 import { titleById } from '@/lib/catalog';
 import { titlePath } from '@/lib/slug';
+import { getListById } from '@/lib/social/bookmarks';
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -18,6 +19,8 @@ const VIEWS: Record<string, { title: string; description: string; index?: boolea
   accuracy: { title: 'How accurate is the forecast?', description: 'Calibration and accuracy of CinePulse box-office forecasts, published in the open.', index: true },
   duel: { title: 'Daily Box-Office Duel', description: 'Five rounds a day: which film earned more? Keep your streak, beat your friends.', index: true },
   hype: { title: 'Hype Radar: what everyone is watching for', description: 'Upcoming films and series gaining or losing attention this week, tracked daily.', index: true },
+  lists: { title: 'Film lists by members', description: 'Ranked and themed film lists made by CinePulse members. Make your own, add notes and share it.', index: true },
+  people: { title: 'Follow cast and crew', description: 'Follow actors, directors, writers and composers and see every film and series they have coming.', index: true },
   contrarian: { title: 'Contrarian desk', description: 'Releases where the model, the crowd and the critics disagree most.', index: true },
   community: { title: 'Community reviews', description: 'Reviews and first impressions from the CinePulse community.', index: true },
 };
@@ -46,6 +49,30 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     } catch {
       // Unknown or unavailable title: fall through to the section / home metadata.
     }
+  }
+  const listId = one(params.list);
+  if (one(params.view) === 'lists' && /^[A-Za-z0-9_-]{1,80}$/.test(listId)) {
+    try {
+      // Read as a signed-out visitor: a private or followers-only list never shows up in a preview.
+      const { allowed, list } = await getListById(listId, null);
+      if (allowed && list.visibility === 'public') {
+        const title = `${list.name}, a list by ${list.owner.displayName || list.owner.username}`;
+        const names = list.films.slice(0, 5).map((f: { title: string }) => f.title).join(', ');
+        const description = (list.description || (names ? `${list.filmCount} titles, including ${names}.` : 'A film list on CinePulse.')).slice(0, 200);
+        const image = list.films.find((f: { poster: string | null }) => f.poster)?.poster;
+        const url = `${origin()}/?view=lists&list=${encodeURIComponent(listId)}`;
+        return {
+          title: `${title} — CinePulse`,
+          description,
+          alternates: { canonical: url },
+          openGraph: { title, description, url, images: image ? [{ url: image }] : undefined },
+          twitter: { card: 'summary', title, description, images: image ? [image] : undefined },
+        };
+      }
+    } catch {
+      // Database unavailable: the section's own title below still reads well.
+    }
+    return { title: 'Film list — CinePulse', robots: { index: false } };
   }
   const view = VIEWS[one(params.view)];
   if (view) {

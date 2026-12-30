@@ -67,14 +67,16 @@ export async function resolvePendingCalls(): Promise<CallResolutionSummary> {
 
       // Score user forecasts on this title
       const userForecasts = (await d.all(`
-        SELECT user_id, choice, confidence
-        FROM forecasts
-        WHERE title_id = ?
-      `, item.title_id)) as { user_id: string; choice: string; confidence: number }[];
+        SELECT f.user_id, f.choice, f.confidence,
+          CASE WHEN COALESCE(u.is_demo, 0) = 0 AND COALESCE(u.is_ai, 0) = 0 AND COALESCE(u.is_seed, 0) = 0 THEN 1 ELSE 0 END AS notify
+        FROM forecasts f JOIN users u ON u.id = f.user_id
+        WHERE f.title_id = ?
+      `, item.title_id)) as { user_id: string; choice: string; confidence: number; notify: number }[];
 
       for (const uf of userForecasts) {
         userCallsScored++;
         (await updateUserBrierScore(uf.user_id));
+        if (Number(uf.notify)) await notifyCallResolved(uf.user_id, item.title_id, resolvedStamp);
       }
     } catch {
       // Continue to next title if catalog query fails
@@ -118,6 +120,14 @@ export async function resolvePendingCalls(): Promise<CallResolutionSummary> {
     userCallsScored,
     engineScored: allResolvedEngine.length > 0,
   };
+}
+
+/** "Your call is settled": once per member and title. The result itself is read when it is shown. */
+export async function notifyCallResolved(userId: string, titleId: string, stamp = now()): Promise<boolean> {
+  const d = db();
+  if (await d.get(`SELECT 1 AS yes FROM notifications WHERE user_id = ? AND type = 'call_resolved' AND target_id = ?`, userId, titleId)) return false;
+  await d.run(`INSERT INTO notifications (user_id, actor_id, type, target_type, target_id, created_at) VALUES (?, ?, 'call_resolved', 'title', ?, ?)`, userId, userId, titleId, stamp);
+  return true;
 }
 
 export async function updateUserBrierScore(userId: string): Promise<void> {

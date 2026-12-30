@@ -164,7 +164,7 @@ export function LeaderboardView() {
                 {youVsEngine && youVsEngine.userBrier !== null ? <CountUp value={youVsEngine.userBrier} decimals={3} /> : '—'}
               </div>
               <small className="muted">
-                {youVsEngine?.userTotalCalls ? `${youVsEngine.userAccuracy}% acc (${youVsEngine.userTotalCalls} calls)` : 'Make your first call'}
+                {youVsEngine?.userTotalCalls ? `${youVsEngine.userAccuracy}% acc (${youVsEngine.userTotalCalls} scored)` : youVsEngine?.userPendingCalls ? `${youVsEngine.userPendingCalls} ${youVsEngine.userPendingCalls === 1 ? 'call' : 'calls'} waiting for results` : 'Make your first call'}
               </small>
             </div>
 
@@ -172,8 +172,8 @@ export function LeaderboardView() {
 
             <div className="yve-side engine">
               <span className="yve-label"><Brain size={14} /> CinePulse Engine</span>
-              <div className="yve-score mint">{youVsEngine ? <CountUp value={youVsEngine.engineBrier} decimals={3} /> : '—'}</div>
-              <small className="muted">{youVsEngine?.engineAccuracy}% acc ({youVsEngine?.engineTotalCalls} calls)</small>
+              <div className="yve-score mint">{youVsEngine && youVsEngine.engineBrier !== null ? <CountUp value={youVsEngine.engineBrier} decimals={3} /> : '—'}</div>
+              <small className="muted">{youVsEngine && youVsEngine.engineAccuracy !== null ? `${youVsEngine.engineAccuracy}% acc (${youVsEngine.engineTotalCalls} calls)` : 'No scored calls yet'}</small>
             </div>
           </div>
 
@@ -183,7 +183,7 @@ export function LeaderboardView() {
             ) : youVsEngine?.verdict === 'trailing' ? (
               <span className="lead-loss"><Brain size={14} /> The model currently has the edge</span>
             ) : (
-              <span className="lead-neu">Submit 3+ opening calls on upcoming films to rank</span>
+              <span className="lead-neu">{youVsEngine?.userPendingCalls ? 'You’re scored once your films have been out for 30 days' : 'Submit 3+ opening calls on upcoming films to rank'}</span>
             )}
           </div>
         </div>
@@ -193,21 +193,23 @@ export function LeaderboardView() {
             <Users size={16} className="mint" /> WISDOM OF THE CROWD VS MODEL
           </div>
           <p className="card-desc muted">
-            Tracking collective consensus against the algorithmic predictor over {crowdVsEngine?.totalTitlesTracked} upcoming releases.
+            {crowdVsEngine && crowdVsEngine.totalTitlesTracked > 0
+              ? <>Members’ calls against the model’s, title by title, over {crowdVsEngine.totalTitlesTracked} {crowdVsEngine.totalTitlesTracked === 1 ? 'title' : 'titles'}.</>
+              : 'No member calls yet. The comparison starts with the first one.'}
           </p>
           <div className="crowd-stat-row">
             <div className="crowd-stat">
-              <span className="crowd-num">{crowdVsEngine ? <CountUp value={crowdVsEngine.crowdHitPct} suffix="%" /> : '—'}</span>
+              <span className="crowd-num">{crowdVsEngine && crowdVsEngine.crowdHitPct !== null ? <CountUp value={crowdVsEngine.crowdHitPct} suffix="%" /> : '—'}</span>
               <span className="crowd-lbl">Crowd Hit Calls</span>
             </div>
             <div className="crowd-divider" />
             <div className="crowd-stat">
-              <span className="crowd-num mint">{crowdVsEngine ? <CountUp value={crowdVsEngine.engineHitPct} suffix="%" /> : '—'}</span>
+              <span className="crowd-num mint">{crowdVsEngine && crowdVsEngine.engineHitPct !== null ? <CountUp value={crowdVsEngine.engineHitPct} suffix="%" /> : '—'}</span>
               <span className="crowd-lbl">Model Hit Outlook</span>
             </div>
             <div className="crowd-divider" />
             <div className="crowd-stat">
-              <span className="crowd-num">{crowdVsEngine ? <CountUp value={crowdVsEngine.agreementRate} suffix="%" /> : '—'}</span>
+              <span className="crowd-num">{crowdVsEngine && crowdVsEngine.agreementRate !== null ? <CountUp value={crowdVsEngine.agreementRate} suffix="%" /> : '—'}</span>
               <span className="crowd-lbl">Consensus Agreement</span>
             </div>
           </div>

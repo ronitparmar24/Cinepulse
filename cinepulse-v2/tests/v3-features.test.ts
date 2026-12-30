@@ -107,11 +107,12 @@ test('Leaderboard surfaces official Engine and calculates You vs Engine', async 
   assert(engine !== undefined, 'Engine must be present on universal leaderboard');
 
   const yve = (await getYouVsEngine(null));
-  assert(yve.engineBrier !== 0.142, 'placeholder engine score replaced by the backtest or real calls');
+  assert(yve.engineBrier !== null && yve.engineBrier !== 0.142, 'placeholder engine score replaced by the backtest or real calls');
   assert(yve.engineBrier > 0 && yve.engineBrier < 0.25);
 
   const crowd = (await getCrowdVsEngine());
-  assert(crowd.crowdHitPct > 0);
+  // Percentages exist only when there are calls behind them.
+  assert.equal(crowd.crowdHitPct === null, crowd.crowdHitCalls + crowd.crowdFlopCalls === 0);
 });
 
 test('Currency converter provides valid USD to INR exchange rates', async () => {
