@@ -88,6 +88,9 @@ test('caching: shared endpoints are CDN-cacheable; interest counts come batched 
 });
 
 test('indexes: the hot-path indexes exist', async () => {
-  const names = (await db().all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'")).map((r) => r.name);
+  const sql = process.env.TEST_DATABASE_URL
+    ? 'SELECT indexname AS name FROM pg_indexes WHERE schemaname = current_schema()'
+    : "SELECT name FROM sqlite_master WHERE type = 'index'";
+  const names = (await db().all<{ name: string }>(sql)).map((r) => r.name);
   for (const idx of ['idx_forecasts_title', 'idx_reviews_title_created', 'idx_users_username_lower']) assert.ok(names.includes(idx), idx);
 });
