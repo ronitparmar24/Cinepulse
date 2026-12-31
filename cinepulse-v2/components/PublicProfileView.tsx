@@ -1,10 +1,10 @@
 'use client';
-import { useState, useEffect, useCallback, useMemo, type CSSProperties } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
-  Activity, ArrowLeft, Blend, Bookmark, Calendar, Check, EyeOff, Film, Lock, MapPin,
+  Activity, ArrowLeft, Blend, Bookmark, Calendar, Check, EyeOff, Film, List as ListIcon, Lock, MapPin,
   MessageCircle, Pencil, Share2, Sparkles, Star, UserCheck, UserPlus, UserX
 } from 'lucide-react';
 import type { PublicProfile, User, VisibilityLevel } from '@/lib/types';
@@ -29,7 +29,7 @@ const BlendDialog = dynamic(() => import('./BlendDialog').then((m) => m.BlendDia
 const ShareSheet = dynamic(() => import('./ShareSheet').then((m) => m.ShareSheet), { ssr: false });
 const ProfileDialog = dynamic(() => import('./Account').then((m) => m.ProfileDialog), { ssr: false });
 
-type ProfileTab = 'watchlist' | 'diary' | 'reviews' | 'lists' | 'predictions' | 'taste-dna';
+type ProfileTab = 'watchlist' | 'films' | 'diary' | 'reviews' | 'lists' | 'predictions' | 'taste-dna';
 
 interface PublicProfileViewProps {
   username: string;
@@ -66,6 +66,9 @@ export function PublicProfileView({
 
   // Sub-resource states
   const [watchlist, setWatchlist] = useState<any[]>([]);
+  const [films, setFilms] = useState<any[]>([]);
+  const [filmsNext, setFilmsNext] = useState<string | null>(null);
+  const [filmsBusy, setFilmsBusy] = useState(false);
   const [diary, setDiary] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [lists, setLists] = useState<any[]>([]);
@@ -136,6 +139,7 @@ export function PublicProfileView({
     const done = (fn: () => void) => { if (!alive) return; fn(); setLoadedTabs((s) => new Set(s).add(tab)); };
     const fail = (e: unknown) => done(() => setTabErrors((m) => ({ ...m, [tab]: (e as Error)?.message || 'Couldn’t load this right now' })));
     if (tab === 'watchlist') api<{ items: any[] }>(`${base}/watchlist`).then((r) => done(() => setWatchlist(r.items || []))).catch(fail);
+    else if (tab === 'films') api<{ items: any[]; nextCursor?: string | null }>(`${base}/films`).then((r) => done(() => { setFilms(r.items || []); setFilmsNext(r.nextCursor || null); })).catch(fail);
     else if (tab === 'diary') api<{ items: any[] }>(`${base}/diary`).then((r) => done(() => setDiary(r.items || []))).catch(fail);
     else if (tab === 'reviews') api<{ items: any[] }>(`${base}/reviews`).then((r) => done(() => setReviews(r.items || []))).catch(fail);
     else if (tab === 'lists') api<{ lists: any[] }>(`${base}/lists`).then((r) => done(() => setLists(r.lists || []))).catch(fail);
@@ -228,6 +232,32 @@ export function PublicProfileView({
       showToast((e as Error).message || 'Couldn’t save that right now');
     } finally {
       setSummaryBusy(false);
+    }
+  }
+
+  // The Films and Reviews boxes open their list further down the page.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  function showSection(id: ProfileTab) {
+    setTab(id);
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => {
+      tabsRef.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      // Keyboard and screen-reader users land on the opened tab too.
+      tabsRef.current?.querySelector<HTMLButtonElement>(`[data-tab="${id}"]`)?.focus({ preventScroll: true });
+    });
+  }
+
+  async function loadMoreFilms() {
+    if (!filmsNext || filmsBusy) return;
+    setFilmsBusy(true);
+    try {
+      const r = await api<{ items: any[]; nextCursor?: string | null }>(`/users/${encodeURIComponent(username)}/films?cursor=${encodeURIComponent(filmsNext)}`);
+      setFilms((list) => { const have = new Set(list.map((f) => f.titleId)); return [...list, ...(r.items || []).filter((f) => !have.has(f.titleId))]; });
+      setFilmsNext(r.nextCursor || null);
+    } catch (e) {
+      showToast((e as Error).message || 'Couldn’t load more right now');
+    } finally {
+      setFilmsBusy(false);
     }
   }
 
@@ -415,14 +445,14 @@ export function PublicProfileView({
           </button>
           {!isGated && (
             <>
-              <div className="pp2-chip is-static sx-in" style={stagger(2, 60)}>
+              <button type="button" className="pp2-chip sx-in" style={stagger(2, 60)} onClick={() => showSection('films')}>
                 <b><CountUp value={profile.stats.totalFilmsWatched || 0} /></b>
                 <small>Films</small>
-              </div>
-              <div className="pp2-chip is-static sx-in" style={stagger(3, 60)}>
+              </button>
+              <button type="button" className="pp2-chip sx-in" style={stagger(3, 60)} onClick={() => showSection('reviews')}>
                 <b><CountUp value={profile.stats.totalReviews || 0} /></b>
                 <small>Reviews</small>
-              </div>
+              </button>
             </>
           )}
         </div>
@@ -503,7 +533,7 @@ export function PublicProfileView({
             </div>
 
             {/* Navigation Tabs */}
-            <div className="pp-tabs pp2-tabs">
+            <div className="pp-tabs pp2-tabs" ref={tabsRef}>
               <SlidingTabs
                 tabs={PROFILE_TABS}
                 value={tab}
@@ -535,27 +565,26 @@ export function PublicProfileView({
                     </Empty>
                   ) : (
                     <div className="pp-grid">
-                      {watchlist.map((item, i) => (
-                        <div key={item.titleId} className="pp-film sx-in" style={stagger(i, 35)}>
-                          <button
-                            type="button"
-                            className="pp-poster"
-                            onClick={() => onOpenTitle?.(item.titleId)}
-                            disabled={!onOpenTitle}
-                            aria-label={`${item.title}${item.releaseDate ? ` (${String(item.releaseDate).slice(0, 4)})` : ''}`}
-                          >
-                            {item.poster ? (
-                              <img src={item.poster} alt="" loading="lazy" decoding="async" />
-                            ) : (
-                              <span className="pp-poster-ph">{item.title}</span>
-                            )}
-                            <span className="pp-shine" aria-hidden="true" />
-                          </button>
-                          <div className="pp-film-title">{item.title}</div>
-                          {item.releaseDate && <div className="pp-film-year">{String(item.releaseDate).slice(0, 4)}</div>}
-                        </div>
-                      ))}
+                      {watchlist.map((item, i) => <FilmCard key={item.titleId} item={item} i={i} onOpen={onOpenTitle} />)}
                     </div>
+                  )
+                )}
+
+                {/* Films Tab: everything marked as watched */}
+                {tab === 'films' && (
+                  films.length === 0 ? (
+                    <Empty title={isSelf ? 'No films watched yet.' : 'No films to show.'} icon={Film}>
+                      {isSelf ? 'Mark a film as Watched and it shows up here.' : `${name} hasn’t marked any films as watched yet.`}
+                    </Empty>
+                  ) : (
+                    <>
+                      <div className="pp-grid">
+                        {films.map((item, i) => <FilmCard key={item.titleId} item={item} i={i % 24} onOpen={onOpenTitle} />)}
+                      </div>
+                      {filmsNext && (
+                        <div className="pp-more"><button type="button" className="button secondary" onClick={() => void loadMoreFilms()} disabled={filmsBusy}>{filmsBusy ? 'Loading…' : 'Show more'}</button></div>
+                      )}
+                    </>
                   )
                 )}
 
@@ -757,12 +786,29 @@ export function PublicProfileView({
 
 const PROFILE_TABS: SlidingTab<ProfileTab>[] = [
   { id: 'watchlist', label: 'Watchlist', Icon: Bookmark },
+  { id: 'films', label: 'Films', Icon: Film },
   { id: 'diary', label: 'Diary', Icon: Calendar },
   { id: 'reviews', label: 'Reviews', Icon: MessageCircle },
   { id: 'taste-dna', label: 'Taste DNA', Icon: Sparkles },
-  { id: 'lists', label: 'Lists', Icon: Film },
+  { id: 'lists', label: 'Lists', Icon: ListIcon },
   { id: 'predictions', label: 'Prediction Calls', Icon: Activity },
 ];
+
+/** One poster in the Watchlist and Films grids; watched films show the member's stars when they share them. */
+function FilmCard({ item, i, onOpen }: { item: any; i: number; onOpen?: (id: string) => void }) {
+  const year = item.releaseDate ? String(item.releaseDate).slice(0, 4) : '';
+  const stars = item.rating != null ? Number(item.rating) : null;
+  return (
+    <div className="pp-film sx-in" style={stagger(i, 35)}>
+      <button type="button" className="pp-poster" onClick={() => onOpen?.(item.titleId)} disabled={!onOpen} aria-label={`${item.title}${year ? ` (${year})` : ''}${stars != null ? `, rated ${stars} out of 5` : ''}`}>
+        {item.poster ? <img src={item.poster} alt="" loading="lazy" decoding="async" /> : <span className="pp-poster-ph">{item.title}</span>}
+        <span className="pp-shine" aria-hidden="true" />
+      </button>
+      <div className="pp-film-title">{item.title}</div>
+      {(year || stars != null) && <div className="pp-film-year">{year}{stars != null && <span className="pp-film-stars" aria-hidden="true">★ {stars}</span>}</div>}
+    </div>
+  );
+}
 
 /** The avatar picture, or a tinted initial when there is none (or it fails to load). */
 function AvatarImage({ name, src }: { name: string; src?: string | null }) {
@@ -923,7 +969,7 @@ function ProfileHeaderSkeleton() {
 
 /** Shimmering stand-ins shaped like each tab's content while it loads. */
 function ProfileTabSkeleton({ tab }: { tab: string }) {
-  if (tab === 'watchlist') {
+  if (tab === 'watchlist' || tab === 'films') {
     return (
       <div aria-busy="true" role="status" aria-label="Loading" className="pp-grid">
         {Array.from({ length: 6 }).map((_, i) => <div key={i} className="ex-skel-film"><div className="ex-skel ex-skel-poster" /><div className="ex-skel ex-skel-line" /><div className="ex-skel ex-skel-line short" /></div>)}

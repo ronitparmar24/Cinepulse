@@ -55,7 +55,7 @@ import {
   unpinList,
   updateUserProfile,
 } from '../../social/profile';
-import { getUserDiary, getUserPredictions, getUserReviews, getUserWatchlist } from '../../social/subresources';
+import { getUserDiary, getUserFilms, getUserPredictions, getUserReviews, getUserWatchlist } from '../../social/subresources';
 import { getPrivacySettings, resolveVisibility, updatePrivacySettings } from '../../social/visibility';
 import { db } from '../../db';
 import { getTasteDnaState } from '../../tasteDna';
@@ -114,6 +114,11 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
     }
     if (parts[2] === 'watchlist') {
       const res = await getUserWatchlist(username, viewerId, Number(query.get('limit')) || 20, query.get('cursor'));
+      if (!res.allowed) return json({ error: res.reason || 'Forbidden' }, 403);
+      return json(res);
+    }
+    if (parts[2] === 'films') {
+      const res = await getUserFilms(username, viewerId, Number(query.get('limit')) || 24, query.get('cursor'));
       if (!res.allowed) return json({ error: res.reason || 'Forbidden' }, 403);
       return json(res);
     }

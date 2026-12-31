@@ -13,25 +13,39 @@ export interface SubResourceResult<T> {
   hasMore?: boolean;
 }
 
-export async function getUserWatchlist(
+export async function getUserWatchlist(targetUsername: string, viewerId: string | null, limit = 20, cursor?: string | null): Promise<SubResourceResult<any>> {
+  return libraryPage(targetUsername, viewerId, 'watchlist', limit, cursor);
+}
+
+/**
+ * Everything the member marked as watched: the list behind the "Films" number on their profile.
+ * It is their watch history, so it follows the diary privacy setting; the stars follow the ratings one.
+ */
+export async function getUserFilms(targetUsername: string, viewerId: string | null, limit = 24, cursor?: string | null): Promise<SubResourceResult<any>> {
+  return libraryPage(targetUsername, viewerId, 'watched', limit, cursor);
+}
+
+async function libraryPage(
   targetUsername: string,
   viewerId: string | null,
-  limit = 20,
+  shelf: 'watchlist' | 'watched',
+  limit: number,
   cursor?: string | null
 ): Promise<SubResourceResult<any>> {
   const target = (await getUserByUsername(targetUsername));
   if (!target) return { allowed: false, status: 'denied', reason: 'User not found' };
 
-  const decision = (await resolveVisibility(viewerId, target.id, 'watchlist'));
+  const decision = (await resolveVisibility(viewerId, target.id, shelf === 'watched' ? 'diary' : 'watchlist'));
   if (!decision.allowed) {
     return { allowed: false, status: decision.status, reason: decision.reason };
   }
+  const showRating = (await resolveVisibility(viewerId, target.id, 'ratings')).allowed;
 
   const d = db();
   const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 50);
 
   let cursorClause = '';
-  const params: any[] = [target.id];
+  const params: any[] = [target.id, shelf];
 
   if (cursor) {
     const [cursorUpdatedAt, cursorTitleId] = cursor.split('|');
@@ -46,16 +60,16 @@ export async function getUserWatchlist(
   const rows = (await d.all(`
     SELECT title_id, title_json, rating, updated_at
     FROM library
-    WHERE user_id = ? AND status = 'watchlist'
+    WHERE user_id = ? AND status = ?
     ${cursorClause}
     ORDER BY updated_at DESC, title_id DESC
     LIMIT ?
   `, ...params)) as any[];
 
   const hasMore = rows.length > safeLimit;
-  const itemsSlice = (hasMore ? rows.slice(0, safeLimit) : rows).filter((r) => titleIdAvailable(String(r.title_id)));
+  const page = hasMore ? rows.slice(0, safeLimit) : rows;
 
-  const items = itemsSlice.map((r) => {
+  const items = page.filter((r) => titleIdAvailable(String(r.title_id))).map((r) => {
     let titleData: any = {};
     try {
       titleData = JSON.parse(r.title_json);
@@ -66,14 +80,14 @@ export async function getUserWatchlist(
       poster: titleData.poster || null,
       releaseDate: titleData.releaseDate || null,
       mediaType: titleData.mediaType || 'movie',
-      rating: r.rating,
+      rating: showRating ? r.rating : null,
       addedAt: r.updated_at,
     };
   });
 
   let nextCursor: string | null = null;
-  if (hasMore && itemsSlice.length > 0) {
-    const last = itemsSlice[itemsSlice.length - 1];
+  if (hasMore) {
+    const last = page[page.length - 1];
     nextCursor = `${last.updated_at}|${last.title_id}`;
   }
 
