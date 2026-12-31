@@ -1,111 +1,38 @@
 /**
- * CinePulse v8 — Daily Hype Snapshot Cron (Track L)
+ * Daily hype snapshot: for every upcoming title on the board, one row a day with the public
+ * attention it gets before release.
  *
- * For every upcoming title in the next 120 days, store one row per day
- * with pre-release hype signals. This builds the unique data moat described
- * in the v8 improvement prompts.
+ * - Titles come from the live catalog (the same list the Hype Radar shows).
+ * - Wikipedia: page views over the last 7 days. The article is found by the title's exact TMDB id
+ *   on Wikidata, never guessed from its name ("Dune" is a hill of sand first).
+ * - YouTube: views, likes and comments of the official trailer.
+ * - Anything a source doesn't have stays empty; nothing is estimated.
  *
- * Properties:
- * - Idempotent: unique (title_id, date) index prevents double-writes
- * - Rate-limited through the existing token buckets in fetchers/base.ts
- * - Never throws — wraps every operation in try/catch
- *
- * Called by: app/api/cron/snapshot/route.ts (protected by CRON_SECRET)
- * Also: .github/workflows/snapshot.yml (daily via GitHub Actions)
+ * One row per title per day. The midnight job (recordPopularityPulse) usually creates it with the
+ * popularity reading; this one fills in the rest. Runs from Vercel Cron: see vercel.json.
  */
 
 import { db, now } from '../db';
-import { getWikipediaPageviews } from '../fetchers/wikipedia';
-import { getYouTubeTrailerStats } from '../fetchers/youtube';
+import { unifiedFetch } from '../fetchers/base';
 import type { Title } from '../types';
 
-interface SnapshotResult {
-  titleId: string;
-  titleName: string;
-  snapshotDate: string;
-  saved: boolean;
-  skipped: boolean;
-  reason?: string;
+export interface SnapshotData {
+  wikiViews7d?: number | null;
+  wikiSlope?: number | null;
+  ytViews?: number | null;
+  ytLikes?: number | null;
+  ytComments?: number | null;
+  tmdbPopularity?: number | null;
+  tmdbVoteCount?: number | null;
+  redditMentions?: number | null;
 }
 
-/**
- * Sleep helper for rate-limit compliance.
- */
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-/**
- * Get all upcoming titles releasing in the next `daysAhead` days.
- * Only returns titles with a future release date.
- */
-async function getUpcomingTitles(daysAhead: number = 120): Promise<Title[]> {
+/** Saves the day's row, or fills the gaps in the one already there (a value once recorded is kept). */
+export async function saveSnapshot(titleId: string, takenAt: string, data: SnapshotData, sourceFlags: Record<string, boolean>): Promise<boolean> {
   try {
     const d = db();
-    const cutoff = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const today = new Date().toISOString().slice(0, 10);
-
-    const rows = (await d.all(`
-      SELECT id, title, media_type, release_date, genres_json, runtime, budget, revenue,
-             poster, backdrop, overview, tagline, popularity, vote_average, vote_count,
-             status, cast_json, trailer_key, director
-      FROM titles
-      WHERE release_date > ? AND release_date <= ?
-      ORDER BY release_date ASC
-      LIMIT 200
-    `, today, cutoff)) as Record<string, unknown>[];
-
-    return rows.map(r => ({
-      id: r.id as string,
-      source: 'tmdb',
-      mediaType: (r.media_type as 'movie' | 'tv') || 'movie',
-      title: r.title as string,
-      releaseDate: r.release_date as string,
-      releaseDateSource: 'tmdb-primary-release-date',
-      releaseDateRegion: null,
-      genres: r.genres_json ? JSON.parse(r.genres_json as string) : [],
-      runtime: r.runtime as number | null,
-      budget: r.budget as number | null,
-      revenue: r.revenue as number | null,
-      poster: r.poster as string || '',
-      backdrop: r.backdrop as string | null,
-      overview: r.overview as string || '',
-      tagline: r.tagline as string || '',
-      popularity: r.popularity as number | null,
-      voteAverage: r.vote_average as number | null,
-      voteCount: (r.vote_count as number) || 0,
-      status: (r.status as 'upcoming' | 'released') || 'upcoming',
-      cast: r.cast_json ? JSON.parse(r.cast_json as string) : [],
-      trailerKey: r.trailer_key as string | null,
-      director: r.director as string | null,
-      seasons: null,
-    } as Title));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Save a snapshot row. Idempotent via unique (title_id, date(taken_at)) index.
- */
-export async function saveSnapshot(
-  titleId: string,
-  takenAt: string,
-  data: {
-    wikiViews7d?: number | null;
-    wikiSlope?: number | null;
-    ytViews?: number | null;
-    ytLikes?: number | null;
-    ytComments?: number | null;
-    tmdbPopularity?: number | null;
-    tmdbVoteCount?: number | null;
-    redditMentions?: number | null;
-  },
-  sourceFlags: Record<string, boolean>
-): Promise<boolean> {
-  try {
-    const d = db();
-    (await d.run(`
+    const flags = JSON.stringify(sourceFlags);
+    const added = await d.run(`
       INSERT INTO hype_snapshots (
         title_id, taken_at,
         wiki_views_7d, wiki_slope,
@@ -113,142 +40,166 @@ export async function saveSnapshot(
         tmdb_popularity, tmdb_vote_count,
         reddit_mentions, source_flags, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
-    `, titleId,
-      takenAt,
-      data.wikiViews7d ?? null,
-      data.wikiSlope ?? null,
-      data.ytViews ?? null,
-      data.ytLikes ?? null,
-      data.ytComments ?? null,
-      data.tmdbPopularity ?? null,
-      data.tmdbVoteCount ?? null,
-      data.redditMentions ?? null,
-      JSON.stringify(sourceFlags),
-      now()));
+    `, titleId, takenAt,
+      data.wikiViews7d ?? null, data.wikiSlope ?? null,
+      data.ytViews ?? null, data.ytLikes ?? null, data.ytComments ?? null,
+      data.tmdbPopularity ?? null, data.tmdbVoteCount ?? null,
+      data.redditMentions ?? null, flags, now());
+    if (!added.changes && (data.wikiViews7d != null || data.ytViews != null)) {
+      await d.run(`
+        UPDATE hype_snapshots SET
+          wiki_views_7d = COALESCE(wiki_views_7d, ?), wiki_slope = COALESCE(wiki_slope, ?),
+          yt_views = COALESCE(yt_views, ?), yt_likes = COALESCE(yt_likes, ?), yt_comments = COALESCE(yt_comments, ?),
+          tmdb_popularity = COALESCE(tmdb_popularity, ?), tmdb_vote_count = COALESCE(tmdb_vote_count, ?),
+          source_flags = ?
+        WHERE title_id = ? AND substr(taken_at, 1, 10) = ?
+      `, data.wikiViews7d ?? null, data.wikiSlope ?? null,
+        data.ytViews ?? null, data.ytLikes ?? null, data.ytComments ?? null,
+        data.tmdbPopularity ?? null, data.tmdbVoteCount ?? null,
+        flags, titleId, takenAt.slice(0, 10));
+    }
     return true;
-  } catch {
+  } catch (error) {
+    console.warn(`[snapshotHype] could not save ${titleId}:`, (error as Error).message);
     return false;
   }
 }
 
-/**
- * Snapshot hype signals for a single title.
- * Rate-limited: waits between API calls.
- */
-async function snapshotTitle(title: Title): Promise<SnapshotResult> {
-  const takenAt = new Date().toISOString();
-  const snapshotDate = takenAt.slice(0, 10);
-  const sourceFlags: Record<string, boolean> = {};
-
-  // Check if already snapshotted today (idempotency shortcut)
-  try {
-    const d = db();
-    const existing = (await d.get('SELECT id FROM hype_snapshots WHERE title_id = ? AND date(taken_at) = ?', title.id, snapshotDate));
-    if (existing) {
-      return { titleId: title.id, titleName: title.title, snapshotDate, saved: false, skipped: true, reason: 'already_snapshotted_today' };
+/** English Wikipedia articles for TMDB titles, matched by id on Wikidata. Titles without one are left out. */
+export async function wikipediaArticles(ids: string[]): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  const lookups = (['movie', 'tv'] as const).flatMap((kind) => {
+    const numbers = ids.map((id) => id.match(/^(movie|tv)-(\d+)$/)).filter((m) => m?.[1] === kind).map((m) => m![2]);
+    const chunks: string[][] = [];
+    for (let i = 0; i < numbers.length; i += 50) chunks.push(numbers.slice(i, i + 50));
+    return chunks.map((chunk) => ({ kind, chunk }));
+  });
+  for (const { kind, chunk } of lookups) {
+    // P4947 = TMDB movie ID, P4983 = TMDB TV series ID.
+    const query = `SELECT ?id ?article WHERE { VALUES ?id { ${chunk.map((n) => `"${n}"`).join(' ')} } ?item wdt:${kind === 'movie' ? 'P4947' : 'P4983'} ?id . ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> . }`;
+    const res = await unifiedFetch<{ results?: { bindings?: Array<{ id?: { value: string }; article?: { value: string } }> } }>({
+      provider: 'wikidata', endpoint: 'https://query.wikidata.org/sparql', params: { query, format: 'json' }, timeoutMs: 20_000, ttlMs: 20 * 3_600_000,
+    });
+    for (const row of res.data?.results?.bindings ?? []) {
+      const slug = row.article?.value.split('/wiki/')[1];
+      if (row.id && slug) found.set(`${kind}-${row.id.value}`, decodeURIComponent(slug));
     }
-  } catch {
-    // Table might not exist yet; continue to let saveSnapshot fail gracefully
   }
-
-  let wikiViews7d: number | null = null;
-  let wikiSlope: number | null = null;
-  let ytViews: number | null = null;
-  let ytLikes: number | null = null;
-  let ytComments: number | null = null;
-
-  // 1. Wikipedia pageviews
-  try {
-    const wiki = await getWikipediaPageviews('', title.title, title.releaseDate || undefined);
-    if (wiki) {
-      const last7 = wiki.dailyViews.slice(-7).reduce((sum, d) => sum + d.views, 0);
-      wikiViews7d = last7;
-      wikiSlope = wiki.slope7d;
-      sourceFlags.wikipedia = true;
-    }
-  } catch {
-    sourceFlags.wikipedia = false;
-  }
-
-  // Rate-limit pause between API calls
-  await sleep(300);
-
-  // 2. YouTube trailer stats
-  try {
-    const trailerKey = title.trailerKey;
-    if (trailerKey) {
-      const yt = await getYouTubeTrailerStats(title.id, trailerKey);
-      if (yt) {
-        ytViews = yt.viewCount;
-        ytLikes = yt.likeCount;
-        ytComments = yt.commentCount;
-        sourceFlags.youtube = true;
-      }
-    }
-  } catch {
-    sourceFlags.youtube = false;
-  }
-
-  const saved = (await saveSnapshot(title.id, takenAt, {
-    wikiViews7d,
-    wikiSlope,
-    ytViews,
-    ytLikes,
-    ytComments,
-    tmdbPopularity: title.popularity,
-    tmdbVoteCount: (title as unknown as { voteCount?: number }).voteCount ?? 0,
-  }, sourceFlags));
-
-  return { titleId: title.id, titleName: title.title, snapshotDate, saved, skipped: false };
+  return found;
 }
 
+interface ArticleViews { week: number; slope: number }
+
 /**
- * Main entry point: snapshot all upcoming titles.
- * Called by the cron route and GitHub Action.
+ * Views over the last 7 counted days and their change against the 7 before, for up to 50 articles per
+ * request. (The per-article statistics API refuses bursts, so asking one by one loses most of them.)
  */
-export async function snapshotUpcomingTitles(daysAhead: number = 120): Promise<{
+export async function articleViews(slugs: string[]): Promise<Map<string, ArticleViews>> {
+  const out = new Map<string, ArticleViews>();
+  const unique = [...new Set(slugs)];
+  type Page = { title?: string; pageviews?: Record<string, number | null> };
+  for (let i = 0; i < unique.length; i += 50) {
+    const chunk = unique.slice(i, i + 50);
+    const daily = new Map<string, Record<string, number | null>>();
+    let more: Record<string, string> | undefined = {};
+    for (let page = 0; more && page < 10; page++) {
+      const res: { data: { query?: { pages?: Page[] }; continue?: Record<string, string> } | null } = await unifiedFetch({
+        provider: 'wikipedia', endpoint: 'https://en.wikipedia.org/w/api.php', timeoutMs: 15_000, ttlMs: 6 * 3_600_000,
+        params: { action: 'query', prop: 'pageviews', titles: chunk.join('|'), pvipdays: 16, format: 'json', formatversion: 2, ...more },
+      });
+      for (const p of res.data?.query?.pages ?? []) if (p.title && p.pageviews) daily.set(p.title, { ...daily.get(p.title), ...p.pageviews });
+      more = res.data?.continue;
+    }
+    for (const slug of chunk) {
+      // The newest day or two are null until Wikipedia has counted them.
+      const days = Object.entries(daily.get(slug.replace(/_/g, ' ')) ?? {}).filter(([, v]) => v !== null).sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => Number(v));
+      if (!days.length) continue;
+      const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+      const week = sum(days.slice(-7)), before = sum(days.slice(-14, -7));
+      out.set(slug, { week, slope: before > 0 ? Number(((week - before) / before).toFixed(3)) : week > 0 ? 1 : 0 });
+    }
+  }
+  return out;
+}
+
+interface TrailerCounts { views: number; likes: number | null; comments: number | null }
+
+/** Public counts for these YouTube videos (50 per request). Hidden like or comment counts stay null. */
+async function trailerCounts(keys: string[]): Promise<Map<string, TrailerCounts>> {
+  const out = new Map<string, TrailerCounts>();
+  const key = process.env.YOUTUBE_API_KEY;
+  const valid = [...new Set(keys)].filter((k) => /^[A-Za-z0-9_-]{6,20}$/.test(k));
+  if (!key) return out;
+  for (let i = 0; i < valid.length; i += 50) {
+    const res = await unifiedFetch<{ items?: Array<{ id?: string; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }> }>({
+      provider: 'youtube', endpoint: 'https://www.googleapis.com/youtube/v3/videos',
+      params: { part: 'statistics', id: valid.slice(i, i + 50).join(','), key }, ttlMs: 6 * 3_600_000, cost: 1,
+    });
+    for (const it of res.data?.items ?? []) {
+      const s = it.statistics;
+      if (it.id && s?.viewCount) out.set(it.id, { views: Number(s.viewCount), likes: s.likeCount ? Number(s.likeCount) : null, comments: s.commentCount ? Number(s.commentCount) : null });
+    }
+  }
+  return out;
+}
+
+/** Runs `work` over the items a few at a time; items not started by the deadline are left out. */
+async function each<T>(items: T[], limit: number, deadline: number, work: (item: T) => Promise<void>): Promise<void> {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, async () => {
+    while (queue.length && Date.now() < deadline) await work(queue.shift()!);
+  }));
+}
+
+export interface SnapshotSummary {
   processed: number;
   saved: number;
-  skipped: number;
+  withWikipedia: number;
+  withTrailer: number;
+  /** Titles that have an article whose views could not be read. */
+  wikipediaMissed: number;
   errors: number;
-}> {
-  const titles = (await getUpcomingTitles(daysAhead));
-  let saved = 0;
-  let skipped = 0;
-  let errors = 0;
+}
 
-  console.log(`[snapshotHype] Snapshotting ${titles.length} upcoming titles...`);
+/** The daily job. `budgetMs` keeps it inside Vercel's 300 s limit; a re-run the same day fills what is missing. */
+export async function snapshotUpcomingTitles(options: { titles?: Title[]; budgetMs?: number } = {}): Promise<SnapshotSummary> {
+  const deadline = Date.now() + (options.budgetMs ?? 200_000);
+  const titles = options.titles ?? (await (await import('../hypeBoard')).upcomingTitles());
+  const { titleById } = await import('../catalog');
 
-  // Step 2 & 3: Batch YouTube trailer calls up front (up to 50 IDs per call) instead of looping
-  try {
-    const { getBatchYouTubeTrailerStats } = await import('../fetchers/youtube');
-    const trailerItems = titles
-      .filter(t => Boolean(t.trailerKey))
-      .map(t => ({ titleId: t.id, videoKey: t.trailerKey! }));
-    if (trailerItems.length > 0) {
-      await getBatchYouTubeTrailerStats(trailerItems);
-    }
-  } catch { /* best-effort pre-batch */ }
+  const trailers = new Map<string, string>();
+  const [articles] = await Promise.all([
+    wikipediaArticles(titles.map((t) => t.id)).catch(() => new Map<string, string>()),
+    // Lists don't carry trailers; the title's own details do (cached for hours).
+    each(titles, 6, deadline, async (t) => {
+      const key = t.trailerKey || (await titleById(t.id).then((x) => x.trailerKey).catch(() => null));
+      if (key) trailers.set(t.id, key);
+    }),
+  ]);
+  const [counts, views] = await Promise.all([
+    trailerCounts([...trailers.values()]).catch(() => new Map<string, TrailerCounts>()),
+    articleViews([...articles.values()]).catch(() => new Map<string, ArticleViews>()),
+  ]);
 
-  for (const title of titles) {
-    try {
-      const result = await snapshotTitle(title);
-      if (result.skipped) skipped++;
-      else if (result.saved) {
-        saved++;
-        console.log(`[snapshotHype] ✓ ${title.title} (${result.snapshotDate})`);
-      }
-    } catch {
-      errors++;
-      console.warn(`[snapshotHype] ✗ ${title.title} — unexpected error`);
-    }
-
-    // Polite pause between titles to respect API rate limits
-    await sleep(500);
-  }
-
-  console.log(`[snapshotHype] Done — saved: ${saved}, skipped: ${skipped}, errors: ${errors}`);
-  return { processed: titles.length, saved, skipped, errors };
+  const summary: SnapshotSummary = { processed: 0, saved: 0, withWikipedia: 0, withTrailer: 0, wikipediaMissed: 0, errors: 0 };
+  await each(titles, 4, deadline, async (t) => {
+    summary.processed++;
+    const article = articles.get(t.id);
+    const wiki = article ? views.get(article) : undefined;
+    const yt = counts.get(trailers.get(t.id) ?? '');
+    const saved = await saveSnapshot(t.id, now(), {
+      wikiViews7d: wiki?.week ?? null, wikiSlope: wiki?.slope ?? null,
+      ytViews: yt?.views ?? null, ytLikes: yt?.likes ?? null, ytComments: yt?.comments ?? null,
+      tmdbPopularity: Number(t.popularity) || null, tmdbVoteCount: t.voteCount ?? null,
+    }, { ...(wiki && { wikipedia: true }), ...(yt && { youtube: true }), pulse: true });
+    if (!saved) { summary.errors++; return; }
+    summary.saved++;
+    if (wiki) summary.withWikipedia++;
+    else if (article) summary.wikipediaMissed++;
+    if (yt) summary.withTrailer++;
+  });
+  console.log('[snapshotHype]', JSON.stringify(summary));
+  return summary;
 }
 
 /**
@@ -270,7 +221,7 @@ export async function computeHypeFeatures(titleId: string, releaseDate: string):
     const snapshots = (await d.all(`
       SELECT taken_at, wiki_views_7d, wiki_slope, yt_views, tmdb_popularity
       FROM hype_snapshots
-      WHERE title_id = ? AND date(taken_at) <= ?
+      WHERE title_id = ? AND substr(taken_at, 1, 10) <= ?
       ORDER BY taken_at ASC
     `, titleId, cutoff)) as Array<{
       taken_at: string;

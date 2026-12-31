@@ -84,4 +84,4 @@ jobs:
         run: npm ci
 
       - name: Run database tests on Postgres
-        run: npx tsx --import ./tests/setup.ts --test --test-concurrency=2 tests/verification.test.ts tests/admin-power.test.ts tests/admin-extras.test.ts tests/admin-console.test.ts tests/username-change.test.ts tests/social-api.test.ts
+        run: npx tsx --import ./tests/setup.ts --test --test-concurrency=2 tests/verification.test.ts tests/admin-power.test.ts tests/admin-extras.test.ts tests/admin-console.test.ts tests/username-change.test.ts tests/social-api.test.ts tests/hype-snapshot-job.test.ts tests/hype-snapshots.test.ts

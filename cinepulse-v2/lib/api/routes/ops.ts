@@ -83,7 +83,8 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
   if (parts[0] === 'cron' && parts[1] === 'snapshot' && parts.length === 2 && (method === 'POST' || method === 'GET')) {
     requireCron(request);
     const result = await snapshotUpcomingTitles();
-    return json({ ok: true, ...result });
+    // Nothing saved means something is broken: say so, or the schedule shows a success that did nothing.
+    return json({ ok: result.saved > 0, ...result }, result.saved > 0 ? 200 : 502);
   }
 
   // ─── Track L3b: Cache Prewarm Cron ──────────────────────────────────────────

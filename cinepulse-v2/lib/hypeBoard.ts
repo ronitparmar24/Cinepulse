@@ -49,7 +49,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const dayOffset = (n: number) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
 
 /** Upcoming titles from the catalog (popularity-ranked pages, de-duplicated). */
-async function upcomingTitles(pages = 3): Promise<Title[]> {
+export async function upcomingTitles(pages = 3): Promise<Title[]> {
   const lists = await Promise.all(
     Array.from({ length: pages }, (_, i) => catalog({ media: 'all', collection: 'upcoming', page: i + 1 }).then((r) => r.items).catch(() => [] as Title[])),
   );
