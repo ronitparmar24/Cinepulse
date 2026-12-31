@@ -1,12 +1,15 @@
 /**
  * Admin console: members (search, detail, suspend / unsuspend, sign out everywhere), content
- * moderation (any review or comment, hide / restore), the full audit log (filters, paging, CSV) and
- * the activity stream. Every action an admin takes here is written to the audit log.
+ * moderation (any review or comment, hide / restore). The audit log and activity stream live in
+ * adminTrail.ts. Every action an admin takes here is written to the audit log.
  */
 import { db, now, realUsersOnly } from './db';
 import { bad, forbidden } from './errors';
 import { isAdminUser } from './auth/guards';
 import { recordAudit } from './adminInsights';
+import { listAudit, titleCards } from './adminTrail';
+
+export { csv, auditCsv, listAudit, listActivity, activityCsv, activitySummary, auditSummary, titleActivity } from './adminTrail';
 
 type Admin = { id: string; email?: string | null };
 const clampInt = (v: unknown, min: number, max: number, dflt: number) => {
@@ -80,10 +83,11 @@ export async function memberDetail(id: string) {
       (SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?) AS sessions`, id, id, id, id, id, id, now()),
     d.all('SELECT id, title_id, title_name, rating, kind, body, hidden_at, created_at FROM reviews WHERE user_id = ? ORDER BY created_at DESC LIMIT 12', id),
     d.all('SELECT title_id, choice, confidence, created_at FROM forecasts WHERE user_id = ? ORDER BY created_at DESC LIMIT 12', id),
-    d.all('SELECT id, category, action, actor_email, target, created_at FROM audit_log WHERE actor_id = ? OR target = ? ORDER BY created_at DESC LIMIT 30', id, `user:${id}`),
+    listAudit({ involves: id, limit: 30 }).then((r) => r.items),
     d.all('SELECT device, platform, standalone, path, view, first_seen, last_seen, pings FROM presence WHERE user_id = ? ORDER BY last_seen DESC LIMIT 10', id),
     d.all('SELECT platform, device, source, installed_at, last_open, opens FROM app_installs WHERE user_id = ? ORDER BY installed_at DESC LIMIT 10', id),
-  ]) as [any, any[], any[], any[], any[], any[]];
+  ]) as [any, any[], any[], Awaited<ReturnType<typeof listAudit>>['items'], any[], any[]];
+  const titles = await titleCards(calls.map((c) => c.title_id));
   return {
     id: u.id, name: u.display_name || u.name, username: u.username, email: u.email, avatarUrl: u.avatar_url || null, bio: u.bio || '',
     region: u.region || null, createdAt: u.created_at, visibility: u.profile_visibility || 'public', google: !!num(u.oauth),
@@ -91,8 +95,8 @@ export async function memberDetail(id: string) {
     suspended: u.suspended_at ? { at: u.suspended_at, reason: u.suspended_reason || null } : null,
     counts: { reviews: num(counts?.reviews), calls: num(counts?.calls), library: num(counts?.library), followers: num(counts?.followers), following: num(counts?.following), sessions: num(counts?.sessions) },
     reviews: reviews.map((r) => ({ id: r.id, titleId: r.title_id, titleName: r.title_name, rating: r.rating, kind: r.kind, body: String(r.body || '').slice(0, 280), hidden: !!r.hidden_at, createdAt: r.created_at })),
-    calls: calls.map((c) => ({ titleId: c.title_id, choice: c.choice, confidence: num(c.confidence), createdAt: c.created_at })),
-    audit: audit.map((a) => ({ id: a.id, category: a.category, action: a.action, actor: a.actor_email, target: a.target, at: a.created_at })),
+    calls: calls.map((c) => ({ titleId: c.title_id, title: titles[c.title_id] ?? null, choice: c.choice, confidence: num(c.confidence), createdAt: c.created_at })),
+    audit,
     devices: devices.map((p) => ({ device: p.device, platform: p.platform, inApp: num(p.standalone) === 1, view: p.view, firstSeen: num(p.first_seen), lastSeen: num(p.last_seen), pings: num(p.pings) })),
     installs: installs.map((i) => ({ platform: i.platform, device: i.device, source: i.source, installedAt: num(i.installed_at), lastOpen: num(i.last_open), opens: num(i.opens) })),
   };
@@ -168,56 +172,4 @@ export async function setHidden(admin: Admin, type: unknown, id: unknown, hidden
   if (!res.changes) throw bad('Content not found');
   await recordAudit('admin', hidden ? 'content_hidden' : 'content_restored', admin, `${table === 'reviews' ? 'review' : 'comment'}:${id}`);
   return { ok: true, hidden: !!hidden };
-}
-
-// ─── Audit log + activity ────────────────────────────────────────────────────
-
-export async function listAudit(opts: { category?: string | null; q?: string | null; before?: string | null; limit?: unknown }) {
-  const limit = clampInt(opts.limit, 1, 1000, 100);
-  const where: string[] = [];
-  const params: unknown[] = [];
-  if (opts.category === 'account' || opts.category === 'admin') { where.push('category = ?'); params.push(opts.category); }
-  const q = (opts.q || '').trim().slice(0, 80);
-  if (q) { where.push(`(LOWER(action) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(actor_email, '')) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(target, '')) LIKE ? ESCAPE '\\')`); params.push(like(q), like(q), like(q)); }
-  if (opts.before && /^\d{4}-\d{2}-\d{2}T/.test(opts.before)) { where.push('created_at < ?'); params.push(opts.before); }
-  const rows = (await db().all(
-    `SELECT id, category, action, actor_id, actor_email, target, detail_json, created_at FROM audit_log
-     ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`, ...params, limit + 1,
-  )) as any[];
-  const items = rows.slice(0, limit).map((r) => {
-    let detail: Record<string, unknown> = {};
-    try { detail = JSON.parse(r.detail_json || '{}'); } catch {}
-    return { id: r.id, category: r.category, action: r.action, actorId: r.actor_id, actor: r.actor_email, target: r.target, detail, at: r.created_at };
-  });
-  return { items, nextBefore: rows.length > limit ? items[items.length - 1]?.at ?? null : null };
-}
-
-export function csv(header: string[], rows: unknown[][]): string {
-  const cell = (v: unknown) => {
-    const s = v === null || v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v);
-    // Spreadsheet-safe: quote everything, and neutralise leading = + - @ so cells can't run formulas.
-    return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
-  };
-  return [header.join(','), ...rows.map((r) => r.map(cell).join(','))].join('\r\n');
-}
-
-export function auditCsv(items: Awaited<ReturnType<typeof listAudit>>['items']): string {
-  return csv(['time', 'category', 'action', 'actor', 'target', 'detail'], items.map((a) => [a.at, a.category, a.action, a.actor, a.target, a.detail]));
-}
-
-export async function listActivity(opts: { type?: string | null; before?: string | null }) {
-  const where: string[] = [];
-  const params: unknown[] = [];
-  if (opts.type && /^[a-z_]{2,40}$/.test(opts.type)) { where.push('e.event_type = ?'); params.push(opts.type); }
-  if (opts.before && /^\d{4}-\d{2}-\d{2}/.test(opts.before)) { where.push('e.created_at < ?'); params.push(opts.before); }
-  const rows = (await db().all(
-    `SELECT e.id, e.event_type, e.metadata_json, e.user_id, e.created_at, u.username FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
-     ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY e.created_at DESC LIMIT 101`, ...params,
-  )) as any[];
-  const items = rows.slice(0, 100).map((r) => {
-    let meta: Record<string, unknown> = {};
-    try { meta = JSON.parse(r.metadata_json || '{}'); } catch {}
-    return { id: r.id, type: r.event_type, userId: r.user_id, username: r.username || null, meta, at: r.created_at };
-  });
-  return { items, nextBefore: rows.length > 100 ? items[items.length - 1]?.at ?? null : null };
 }

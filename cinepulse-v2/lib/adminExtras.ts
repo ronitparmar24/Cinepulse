@@ -9,6 +9,7 @@ import { db, now, realUsersOnly } from './db';
 import { bad, forbidden } from './errors';
 import { isAdminUser } from './auth/guards';
 import { recordAudit } from './adminInsights';
+import { titleCards } from './adminTrail';
 
 type Admin = { id: string; email?: string | null };
 const num = (v: unknown) => Number(v || 0);
@@ -174,11 +175,8 @@ export async function getInsights(rangeDays = 30) {
   ]) as [any, any, any[], any[], any, any[], any[], any, any[], any[]];
 
   // Title names for the most-opened list (cached catalogue lookups, bounded).
-  const { titleById } = await import('./catalog');
-  const named = await Promise.all(topTitles.filter((r) => r.title_id).map(async (r) => {
-    const title = await Promise.race([titleById(String(r.title_id)).then((x) => x?.title ?? null).catch(() => null), new Promise<null>((res) => setTimeout(() => res(null), 2500))]);
-    return { titleId: String(r.title_id), title: title || String(r.title_id), opens: num(r.n) };
-  }));
+  const cards = await titleCards(topTitles.map((r) => r.title_id));
+  const named = topTitles.filter((r) => r.title_id).map((r) => ({ titleId: String(r.title_id), title: cards[r.title_id]?.name ?? String(r.title_id), opens: num(r.n) }));
   return {
     days,
     active: { dau: num(active?.dau), wau: num(active?.wau), mau: num(active?.mau), signedInMau: num(active?.signed_mau), returning7d: num(returning?.n) },
@@ -236,7 +234,10 @@ export async function listRecords(kind: string, q: string | null, offset: unknow
   const where = query ? `WHERE (${r.search.replace(/LIKE \?/g, "LIKE ? ESCAPE '\\'")})` : '';
   const params = query ? [like(query), like(query), like(query)] : [];
   const rows = (await db().all(`${r.sql(where)} LIMIT 51 OFFSET ?`, ...params, off)) as any[];
+  // Calls are stored by film id: show the film's name.
+  const names = r.columns.includes('title') ? await titleCards(rows.slice(0, 50).map((row) => row.title).filter((t) => typeof t === 'string' && !t.startsWith('{'))) : {};
   const cell = (k: string, v: unknown) => {
+    if (k === 'title' && typeof v === 'string' && names[v]) return names[v].name;
     if ((k === 'title') && typeof v === 'string' && v.startsWith('{')) return parse<any>(v, {}).title || '';
     if (k === 'items' && typeof v === 'string') return String(parse<unknown[]>(v, []).length);
     return v === null || v === undefined ? '' : String(v).slice(0, 140);

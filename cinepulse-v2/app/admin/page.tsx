@@ -13,6 +13,7 @@ import {
 import { api } from '@/components/client';
 import './admin-console.css';
 import { DataTab, InsightsTab, MemberMore, SystemTab } from './AdminMore';
+import { ActivityTab, AuditRows, AuditTab, type AuditItem } from './AdminTrail';
 import { AttentionCard, MemberNotes, QuickFind, VerificationTab, useAttention, type AttentionTab } from './AdminPower';
 import { Avatar, Card, ConfirmButton, DeviceIcon, LoadFailed, Seg, Who, ago, dateOf, downloadFile, label, span, useDebounced } from './shared';
 import { VerifiedMark, refreshVerified } from '@/components/VerifiedBadge';
@@ -28,20 +29,18 @@ interface Overview {
   audit: AuditItem[];
   activityCounts: Array<{ type: string; n: number }>;
 }
-interface AuditItem { id: string; category: string; action: string; actor: string | null; target: string | null; detail?: Record<string, unknown>; at: string }
 interface Member { id: string; name: string; username: string | null; email: string; avatarUrl: string | null; createdAt: string; google: boolean; suspended: boolean; verified: boolean; reviews: number; calls: number; followers: number; lastSeen: number | null; admin: boolean }
 interface MemberDetail {
   id: string; name: string; username: string | null; email: string; avatarUrl: string | null; bio: string; region: string | null; createdAt: string; visibility: string; google: boolean; isAi: boolean; isDemo: boolean; admin: boolean; verified: boolean; verifiedAt: string | null;
   suspended: { at: string; reason: string | null } | null;
   counts: { reviews: number; calls: number; library: number; followers: number; following: number; sessions: number };
   reviews: Array<{ id: string; titleId: string; titleName: string; rating: number | null; kind: string; body: string; hidden: boolean; createdAt: string }>;
-  calls: Array<{ titleId: string; choice: string; confidence: number; createdAt: string }>;
+  calls: Array<{ titleId: string; title: { name: string; year: string | null } | null; choice: string; confidence: number; createdAt: string }>;
   audit: AuditItem[];
   devices: Array<{ device: string; platform: string | null; inApp: boolean; view: string | null; firstSeen: number; lastSeen: number; pings: number }>;
   installs: Array<{ platform: string | null; device: string; source: string; installedAt: number; opens: number }>;
 }
 interface ContentItem { id: string; userId: string; name: string; username: string | null; isAi: boolean; body: string; hidden: boolean; createdAt: string; reports: number; titleName: string | null; rating: number | null; kind: string | null; deleted: boolean }
-interface EventItem { id: string; type: string; userId: string | null; username: string | null; meta: Record<string, unknown>; at: string }
 type Tab = 'overview' | 'insights' | 'members' | 'verification' | 'content' | 'data' | 'audit' | 'activity' | 'system';
 
 function Trend({ data }: { data: Overview['trend'] }) {
@@ -159,10 +158,10 @@ function MemberDrawer({ id, onClose, onChanged, toast, openMember }: { id: strin
             ))}</ul> : <p className="cpa-empty">No reviews.</p>}
 
             <h4>Recent calls</h4>
-            {m.calls.length ? <ul className="cpa-mini">{m.calls.map((c, i) => <li key={i}><span><b className={c.choice === 'hit' ? 'is-hit' : 'is-flop'}>{label(c.choice)}</b> · <code>{c.titleId}</code> · {c.confidence}%</span><small>{ago(c.createdAt)}</small></li>)}</ul> : <p className="cpa-empty">No calls.</p>}
+            {m.calls.length ? <ul className="cpa-mini">{m.calls.map((c, i) => <li key={i}><span><b className={c.choice === 'hit' ? 'is-hit' : 'is-flop'}>{label(c.choice)}</b> · <a href={`/?title=${encodeURIComponent(c.titleId)}`} target="_blank" rel="noreferrer">{c.title?.name ?? c.titleId}</a> · {c.confidence}%</span><small>{ago(c.createdAt)}</small></li>)}</ul> : <p className="cpa-empty">No calls.</p>}
 
             <h4>Audit trail</h4>
-            {m.audit.length ? <ul className="cpa-mini">{m.audit.map((a) => <li key={a.id}><span><span className={`cpa-tag is-${a.category}`}>{a.category}</span> {label(a.action)}{a.actor && a.category === 'admin' ? <small> by {a.actor}</small> : null}</span><small>{dateOf(a.at)}</small></li>)}</ul> : <p className="cpa-empty">Nothing logged for this member yet.</p>}
+            {m.audit.length ? <AuditRows items={m.audit} openMember={(other) => { if (other !== id) openMember(other); }} toast={toast} /> : <p className="cpa-empty">Nothing logged for this member yet.</p>}
           </>
         )}
       </aside>
@@ -227,24 +226,10 @@ function OverviewTab({ data, attention, days, setDays, openMember, goTab }: { da
           )}
         </Card>
         <Card title="Latest audit entries" icon={<KeyRound size={15} />} wide extra={<button type="button" className="cpa-link" onClick={() => goTab('audit')}>Full audit log →</button>}>
-          {!data ? <div className="cpa-skel" /> : <AuditRows items={data.audit.slice(0, 8)} />}
+          {!data ? <div className="cpa-skel" /> : <AuditRows items={data.audit.slice(0, 8)} openMember={openMember} />}
         </Card>
       </div>
     </>
-  );
-}
-
-function AuditRows({ items, onActor }: { items: AuditItem[]; onActor?: (a: AuditItem) => void }) {
-  if (!items.length) return <p className="cpa-empty">Nothing logged yet. Sign-ins and admin actions appear here as they happen.</p>;
-  return (
-    <ul className="cpa-audit">{items.map((a) => (
-      <li key={a.id}>
-        <span className={`cpa-tag is-${a.category}`}>{a.category === 'admin' ? 'Admin' : 'Account'}</span>
-        <b>{label(a.action)}</b>
-        <span className="cpa-audit-who">{onActor && a.target?.startsWith('user:') ? <button type="button" className="cpa-link" onClick={() => onActor(a)}>{a.actor || 'Unknown'}</button> : a.actor || 'Unknown'}{a.target ? <> → <code>{a.target}</code></> : null}{a.detail && Object.keys(a.detail).length ? <small> {Object.entries(a.detail).map(([k, v]) => `${k}: ${String(v)}`).join(' · ')}</small> : null}</span>
-        <time title={dateOf(a.at)}>{ago(a.at)}</time>
-      </li>
-    ))}</ul>
   );
 }
 
@@ -382,79 +367,6 @@ function ContentTab({ openMember, toast }: { openMember: (id: string) => void; t
   );
 }
 
-function AuditTab({ openMember }: { openMember: (id: string) => void }) {
-  const [category, setCategory] = useState<'all' | 'account' | 'admin'>('all');
-  const [q, setQ] = useState('');
-  const dq = useDebounced(q);
-  const [items, setItems] = useState<AuditItem[] | null>(null);
-  const [next, setNext] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [err, setErr] = useState('');
-  const qs = `category=${category}&q=${encodeURIComponent(dq)}`;
-  const load = useCallback(async (before?: string) => {
-    setErr('');
-    try {
-      const r = await api<{ items: AuditItem[]; nextBefore: string | null }>(`/admin/audit?${qs}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
-      setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
-    } catch (e) { setErr((e as Error).message || 'Couldn’t load the audit log.'); }
-  }, [qs]);
-  useEffect(() => { setItems(null); void load(); }, [load]);
-  const exportCsv = async () => {
-    setExporting(true);
-    try {
-      await downloadFile(`/api/admin/audit/export.csv?${qs}`, `cinepulse-audit-${new Date().toISOString().slice(0, 10)}.csv`);
-    } catch (e) { setErr((e as Error).message); } finally { setExporting(false); }
-  };
-  return (
-    <Card title="Audit log" icon={<KeyRound size={15} />} wide extra={
-      <div className="cpa-filters">
-        <Seg value={category} onChange={setCategory} options={[['all', 'All'], ['account', 'Sign-ins'], ['admin', 'Admin actions']]} />
-        <label className="cpa-search"><Search size={14} /><input placeholder="Action, email or target" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <button type="button" className="cpa-btn is-ok" onClick={() => void exportCsv()} disabled={exporting}><Download size={14} /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
-      </div>
-    }>
-      {err && !items ? <LoadFailed message={err} onRetry={() => void load()} /> : !items ? <div className="cpa-skel" /> : <AuditRows items={items} onActor={(a) => openMember(a.target!.slice(5))} />}
-      {err && items && <LoadFailed message={err} onRetry={() => void load(next ?? undefined)} />}
-      {next && <button type="button" className="cpa-more" onClick={() => void load(next)}>Load older</button>}
-    </Card>
-  );
-}
-
-function ActivityTab({ counts, openMember }: { counts: Overview['activityCounts']; openMember: (id: string) => void }) {
-  const [type, setType] = useState('');
-  const [items, setItems] = useState<EventItem[] | null>(null);
-  const [next, setNext] = useState<string | null>(null);
-  const [err, setErr] = useState('');
-  const load = useCallback(async (before?: string) => {
-    setErr('');
-    try {
-      const r = await api<{ items: EventItem[]; nextBefore: string | null }>(`/admin/activity?type=${encodeURIComponent(type)}${before ? `&before=${encodeURIComponent(before)}` : ''}`);
-      setItems((prev) => (before ? [...(prev ?? []), ...r.items] : r.items)); setNext(r.nextBefore);
-    } catch (e) { setErr((e as Error).message || 'Couldn’t load activity.'); }
-  }, [type]);
-  useEffect(() => { setItems(null); void load(); }, [load]);
-  return (
-    <Card title="Activity" icon={<Activity size={15} />} wide extra={
-      <div className="cpa-chips">
-        <button type="button" className={!type ? 'is-on' : ''} onClick={() => setType('')}>All</button>
-        {counts.map((c) => <button key={c.type} type="button" className={type === c.type ? 'is-on' : ''} onClick={() => setType(c.type)}>{label(c.type)} <b>{c.n}</b></button>)}
-      </div>
-    }>
-      {err && !items ? <LoadFailed message={err} onRetry={() => void load()} /> : !items ? <div className="cpa-skel" /> : items.length === 0 ? <p className="cpa-empty">No activity.</p> : (
-        <ul className="cpa-audit">{items.map((e) => (
-          <li key={e.id}>
-            <span className="cpa-tag is-event">Event</span>
-            <b>{label(e.type)}</b>
-            <span className="cpa-audit-who">{e.userId && e.username ? <button type="button" className="cpa-link" onClick={() => openMember(e.userId!)}>@{e.username}</button> : 'Guest'}{typeof e.meta.titleId === 'string' ? <> · <code>{e.meta.titleId}</code></> : null}{typeof e.meta.query === 'string' ? <> · “{String(e.meta.query).slice(0, 40)}”</> : null}</span>
-            <time title={dateOf(e.at)}>{ago(e.at)}</time>
-          </li>
-        ))}</ul>
-      )}
-      {next && <button type="button" className="cpa-more" onClick={() => void load(next)}>Load older</button>}
-    </Card>
-  );
-}
-
 // ─── Page ────────────────────────────────────────────────────────────────────
 const TABS: Tab[] = ['overview', 'insights', 'members', 'verification', 'content', 'data', 'audit', 'activity', 'system'];
 
@@ -558,8 +470,8 @@ export default function AdminConsole() {
         {tab === 'members' && <MembersTab openMember={setMember} refreshKey={refreshKey} toast={toast} onChanged={() => setRefreshKey((n) => n + 1)} />}
         {tab === 'verification' && <VerificationTab openMember={setMember} refreshKey={refreshKey} toast={toast} onChanged={() => setRefreshKey((n) => n + 1)} />}
         {tab === 'content' && <ContentTab openMember={setMember} toast={toast} />}
-        {tab === 'audit' && <AuditTab openMember={setMember} />}
-        {tab === 'activity' && <ActivityTab counts={data?.activityCounts ?? []} openMember={setMember} />}
+        {tab === 'audit' && <AuditTab openMember={setMember} toast={toast} />}
+        {tab === 'activity' && <ActivityTab openMember={setMember} />}
         {tab === 'insights' && <InsightsTab openMember={setMember} />}
         {tab === 'data' && <DataTab openMember={setMember} />}
         {tab === 'system' && <SystemTab toast={toast} />}

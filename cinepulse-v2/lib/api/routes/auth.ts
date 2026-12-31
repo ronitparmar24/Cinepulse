@@ -340,6 +340,7 @@ export async function handleAuth({ request, parts, method, query }: ApiContext):
   if (parts[0] === 'export' && parts.length === 1 && method === 'GET') {
     const user = await requireUser(request);
     const response = json(await exportAccount(user));
+    await import('../../adminInsights').then((m) => m.recordAudit('account', 'data_exported', user));
     response.headers.set('Content-Disposition', 'attachment; filename="cinepulse-export.json"');
     return response;
   }

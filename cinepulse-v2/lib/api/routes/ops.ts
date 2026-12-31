@@ -242,16 +242,31 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
       const b = await body(request, 1024);
       return json(await c.setHidden(admin, b.type, b.id, !!b.hidden), 200, noStore);
     }
+    const auditFilters = { category: query.get('category'), action: query.get('action'), actor: query.get('actor'), target: query.get('target'), q: query.get('q'), range: query.get('range') };
     if (parts[1] === 'audit' && parts.length === 2 && method === 'GET') {
-      return json(await c.listAudit({ category: query.get('category'), q: query.get('q'), before: query.get('before') }), 200, noStore);
+      const before = query.get('before');
+      const [page, summary] = await Promise.all([c.listAudit({ ...auditFilters, before }), before ? undefined : c.auditSummary(auditFilters)]);
+      return json({ ...page, summary }, 200, noStore);
     }
     if (parts[1] === 'audit' && parts[2] === 'export.csv' && method === 'GET') {
-      const { items } = await c.listAudit({ category: query.get('category'), q: query.get('q'), limit: 1000 });
+      const { items } = await c.listAudit({ ...auditFilters, limit: 5000 });
       await import('../../adminInsights').then((m) => m.recordAudit('admin', 'audit_exported', admin, null, { rows: items.length }));
       return new Response(c.auditCsv(items), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="cinepulse-audit-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'private, no-store' } });
     }
+    const activityFilters = { type: query.get('type'), user: query.get('user'), title: query.get('title'), q: query.get('q'), range: query.get('range') };
     if (parts[1] === 'activity' && parts.length === 2 && method === 'GET') {
-      return json(await c.listActivity({ type: query.get('type'), before: query.get('before') }), 200, noStore);
+      const before = query.get('before');
+      const [page, summary] = await Promise.all([c.listActivity({ ...activityFilters, before }), before || query.get('summary') === '0' ? undefined : c.activitySummary(activityFilters)]);
+      return json({ ...page, summary }, 200, noStore);
+    }
+    if (parts[1] === 'activity' && parts[2] === 'export.csv' && method === 'GET') {
+      const rows = await c.listActivity({ ...activityFilters, limit: 5000 });
+      await import('../../adminInsights').then((m) => m.recordAudit('admin', 'activity_exported', admin, null, { rows: rows.items.length }));
+      return new Response(c.activityCsv(rows), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="cinepulse-activity-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'private, no-store' } });
+    }
+    if (parts[1] === 'activity' && parts[2] === 'title' && parts.length === 4 && method === 'GET') {
+      const film = await c.titleActivity(param(parts, 3, 'id'));
+      return film ? json(film, 200, noStore) : json({ error: 'This film isn’t in the catalogue any more.' }, 404);
     }
   }
 

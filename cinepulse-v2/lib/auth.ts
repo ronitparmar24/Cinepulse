@@ -287,6 +287,7 @@ export async function register(input: any): Promise<{user:User;token:string}> {
     }
   }
   runAfterResponse('welcome email', () => sendWelcomeEmail({ to: user.email, name: user.name }));
+  auditAccount('account_created', user, { method: 'password' });
   return {user,token:await createSession(user.id)};
 }
 
@@ -436,6 +437,7 @@ export async function verifyEmailOtp(input: any): Promise<{ user: User; token: s
   const cleanUsername = (await generateUniqueUsername(d, row.name, e, user.id));
   try {
     (await d.run('INSERT INTO users(id, name, email, password_hash, created_at, username, display_name, profile_visibility) VALUES(?, ?, ?, ?, ?, ?, ?, ?)', user.id, user.name, user.email, row.password_hash, user.createdAt, cleanUsername, user.name, 'public'));
+    auditAccount('account_created', user, { method: 'email code' });
     try {
       await sendWelcomeEmail({ to: user.email, name: user.name });
     } catch (e) {
@@ -475,6 +477,10 @@ export async function resendEmailOtp(input: any): Promise<{ ok: boolean; devMode
   return { ok: true, ...otpDeliveryResult(result, code), notice: result.notice };
 }
 
+/** Notes an account event in the admin audit log after the response, so it never slows or blocks it. */
+function auditAccount(action: string, actor: { id: string; email?: string | null }, detail: Record<string, unknown> = {}) {
+  runAfterResponse(`audit ${action}`, async () => (await import('./adminInsights')).recordAudit('account', action, actor, null, detail));
+}
 export async function login(input: any, _request: Request): Promise<{user:User;token:string}> {
   const rawId = String(input?.email || input?.username || '').trim();
   if (!rawId) throw bad('Email or username is required');
@@ -506,7 +512,11 @@ export async function login(input: any, _request: Request): Promise<{user:User;t
   }
 
   const row = (await db().get('SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)', rawId, rawId)) as any;
-  if (!row || Number(row.is_demo) === 1 || !(await checkPassword(p, row.password_hash))) throw unauthorized();
+  if (!row || Number(row.is_demo) === 1 || !(await checkPassword(p, row.password_hash))) {
+    // Only for accounts that exist: whatever else was typed into the box is never stored.
+    if (row && Number(row.is_demo) !== 1) auditAccount('sign_in_failed', { id: row.id, email: row.email });
+    throw unauthorized();
+  }
   try {
     await sendLoginNotificationEmail({ to: row.email, name: row.name, time: loginTimestamp() });
   } catch (e) {
@@ -520,6 +530,7 @@ export async function syncSupabaseUserToLocal(user: User): Promise<void> {
   if (!existing) {
     const cleanUsername = (await generateUniqueUsername(d, user.name, user.email || '', user.id));
     (await d.run('INSERT INTO users(id,name,email,password_hash,created_at,username,display_name,profile_visibility) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, email=excluded.email', user.id, user.name, user.email, 'oauth:supabase:' + user.id, user.createdAt, cleanUsername, user.name || cleanUsername, 'public'));
+    auditAccount('account_created', user, { method: user.isGoogle ? 'google' : 'email' });
   }
 }
 export async function createSession(userId: string): Promise<string> {
@@ -625,6 +636,8 @@ export async function deleteAccountWithOtp(user: User, otp: unknown): Promise<vo
     } catch {}
     (await db().run('DELETE FROM users WHERE id=?', user.id));
   }));
+  // No email here: the person asked to be gone, so only the username they went by is noted.
+  auditAccount('account_deleted', { id: user.id }, user.username ? { username: user.username } : {});
 }
 export async function exportAccount(user: User): Promise<any> {
   const d=db(); const library=(await d.all('SELECT title_json,status,rating,updated_at FROM library WHERE user_id=? ORDER BY updated_at DESC', user.id)) as any[];
@@ -764,6 +777,7 @@ export async function loginOrRegisterGoogleUser(profile: GoogleUserInfo): Promis
     };
     const cleanUsername = (await generateUniqueUsername(d, u.name, e, u.id));
     (await d.run('INSERT INTO users(id, name, email, password_hash, created_at, username, display_name, profile_visibility) VALUES(?,?,?,?,?,?,?,?)', u.id, u.name, u.email, `oauth:google:${profile.sub}`, u.createdAt, cleanUsername, u.name, 'public'));
+    auditAccount('account_created', u, { method: 'google' });
     row = { id: u.id, name: u.name, email: u.email, created_at: u.createdAt, password_hash: `oauth:google:${profile.sub}` };
     if (picture) {
       try { (await d.run('UPDATE users SET avatar_url=? WHERE id=? AND avatar_url IS NULL', picture, u.id)); row.avatar_url = picture; } catch {}

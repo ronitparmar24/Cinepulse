@@ -3,18 +3,31 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Laptop, Smartphone, Tablet } from 'lucide-react';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { parseTime } from '@/lib/time';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-export const toMs = (v: string | number) => (typeof v === 'number' ? v : Date.parse(v.includes('T') ? v : v.replace(' ', 'T') + 'Z'));
+export const toMs = parseTime;
 export function ago(v: string | number | null): string {
   if (v === null) return 'never';
+  if (!Number.isFinite(toMs(v))) return 'time unknown';
   const s = Math.max(0, Math.round((Date.now() - toMs(v)) / 1000));
   if (s < 45) return 'just now';
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;
   return `${Math.round(s / 86400)}d ago`;
 }
-export const dateOf = (v: string | number) => new Date(toMs(v)).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (v: string | number, o: Intl.DateTimeFormatOptions) => { const ms = toMs(v); return Number.isFinite(ms) ? new Date(ms).toLocaleString([], o) : 'Time unknown'; };
+export const dateOf = (v: string | number) => when(v, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const fullDate = (v: string | number) => when(v, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const timeOf = (v: string | number) => when(v, { hour: '2-digit', minute: '2-digit' });
+/** "Today", "Yesterday" or the date, in the reader's own time zone: the headings of the logs. */
+export function dayOf(v: string | number): string {
+  const ms = toMs(v);
+  if (!Number.isFinite(ms)) return 'Time unknown';
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const back = Math.round((start(new Date()) - start(new Date(ms))) / 86_400_000);
+  return back === 0 ? 'Today' : back === 1 ? 'Yesterday' : new Date(ms).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
 export const span = (a: number, b: number) => { const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 export const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 export function useDebounced<T>(value: T, ms = 300): T {

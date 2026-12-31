@@ -8,6 +8,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { db, now, realUsersOnly } from './db';
+import { listAudit } from './adminTrail';
 import { isDummyOrTestEmail } from './mailer';
 
 const LIVE_WINDOW_MS = 2 * 60_000;
@@ -124,7 +125,7 @@ export async function getAdminOverview(rangeDays = 14) {
            FROM app_installs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.installed_at DESC LIMIT 60`), [] as any[]),
     timed('signups', d.all(`SELECT u.id, u.username, COALESCE(NULLIF(u.display_name, ''), u.name) AS name, u.email, u.created_at, u.password_hash LIKE 'oauth:%' AS oauth
            FROM users u WHERE ${real} ORDER BY u.created_at DESC LIMIT 120`), [] as any[]),
-    timed('audit', d.all('SELECT id, category, action, actor_email, target, detail_json, created_at FROM audit_log ORDER BY created_at DESC LIMIT 120'), [] as any[]),
+    timed('audit', listAudit({ limit: 30 }).then((r) => r.items), [] as any[]),
     timed('events', d.all(`SELECT e.event_type, e.metadata_json, e.created_at, u.username FROM analytics_events e LEFT JOIN users u ON u.id = e.user_id
            ORDER BY e.created_at DESC LIMIT 60`), [] as any[]),
     timed('eventCounts', d.all('SELECT event_type, COUNT(*) AS n FROM analytics_events WHERE created_at >= ? GROUP BY event_type ORDER BY n DESC LIMIT 12', iso(t - 86_400_000).replace('T', ' ').slice(0, 19)), [] as any[]),
@@ -161,11 +162,7 @@ export async function getAdminOverview(rangeDays = 14) {
     })),
     // Test / placeholder addresses are left out of the newest-members list.
     signups: signupRows.filter((r) => !isDummyOrTestEmail(String(r.email || ''))).slice(0, 25).map((r) => ({ id: r.id, name: r.name, username: r.username, email: r.email, createdAt: r.created_at, google: !!num(r.oauth) })),
-    audit: auditRows.map((r) => {
-      let detail: Record<string, unknown> = {};
-      try { detail = JSON.parse(r.detail_json || '{}'); } catch {}
-      return { id: r.id, category: r.category, action: r.action, actor: r.actor_email || null, target: r.target || null, detail, at: r.created_at };
-    }),
+    audit: auditRows,
     activity: eventRows.map((r) => {
       let meta: Record<string, unknown> = {};
       try { meta = JSON.parse(r.metadata_json || '{}'); } catch {}
