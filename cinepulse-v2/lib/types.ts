@@ -350,7 +350,9 @@ export type NotificationType =
   | 'release_day'
   | 'now_streaming'
   | 'leaving_soon'
-  | 'person_project';
+  | 'person_project'
+  | 'verified'
+  | 'verification_declined';
 
 export interface NotificationRecord {
   id: number;

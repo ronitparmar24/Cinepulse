@@ -636,6 +636,7 @@ export async function exportAccount(user: User): Promise<any> {
   let releaseReminders: any[] = [];
   let notificationPrefs: any = null;
   let streamingServices: string[] = [];
+  const verificationRequests = (await d.all('SELECT category, statement, link, status, created_at, decided_at, note FROM verification_requests WHERE user_id=? ORDER BY created_at DESC', user.id)) as any[];
   try {
     releaseReminders = (await d.all('SELECT title_id, title_json, release_date, source, created_at, notified_at FROM release_reminders WHERE user_id=? ORDER BY release_date ASC', user.id)) as any[];
     notificationPrefs = (await d.get('SELECT watchlist_reminders, email_reminders, updated_at FROM notification_prefs WHERE user_id=?', user.id)) ?? null;
@@ -656,6 +657,7 @@ export async function exportAccount(user: User): Promise<any> {
     userAffinities,
     releaseReminders: releaseReminders.map((x) => ({ titleId: x.title_id, title: (() => { try { return JSON.parse(x.title_json); } catch { return null; } })(), releaseDate: x.release_date, source: x.source, createdAt: x.created_at, notifiedAt: x.notified_at })),
     streamingServices,
+    verificationRequests: verificationRequests.map((x) => ({ category: x.category, statement: x.statement, link: x.link, status: x.status, createdAt: x.created_at, decidedAt: x.decided_at, note: x.note })),
     notificationPrefs: notificationPrefs ? { watchlistReminders: Number(notificationPrefs.watchlist_reminders) === 1, emailReminders: Number(notificationPrefs.email_reminders) === 1, updatedAt: notificationPrefs.updated_at } : null,
   };
 }

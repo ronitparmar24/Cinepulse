@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   Activity, ArrowLeft, Blend, Bookmark, Calendar, Check, EyeOff, Film, Lock, MapPin,
-  MessageCircle, Pencil, Share2, ShieldCheck, Sparkles, Star, UserCheck, UserPlus, UserX
+  MessageCircle, Pencil, Share2, Sparkles, Star, UserCheck, UserPlus, UserX
 } from 'lucide-react';
 import type { PublicProfile, User, VisibilityLevel } from '@/lib/types';
 import { api } from './client';
@@ -13,6 +13,7 @@ import { Empty, Modal } from './UI';
 import { TasteDnaView } from './TasteDnaView';
 import { AiBadge } from './AiBadge';
 import { DemoBadge } from './DemoBadge';
+import { VerifiedMark } from './VerifiedBadge';
 import { DEMO_PROFILE_BANNER } from '@/lib/demoLabel';
 import { ReviewSocial } from './ReviewThread';
 import { listUrl } from './listLinks';
@@ -342,7 +343,7 @@ export function PublicProfileView({
               {profile.isAi && <AiBadge size="md" />}
               {profile.isDemo && <DemoBadge size="md" />}
               {profile.isVerified && (
-                <span title="Verified member" className="pp-verified"><ShieldCheck size={20} /><span className="sr-only">Verified member</span></span>
+                <VerifiedMark size={24} className="is-lg" />
               )}
               {isPrivate && (
                 <span className="pp2-tag"><Lock size={12} /> Private</span>

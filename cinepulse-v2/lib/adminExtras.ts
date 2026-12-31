@@ -103,13 +103,6 @@ export async function updateMemberProfile(admin: Admin, id: string, input: Recor
   return { ok: true, changed: sets.length };
 }
 
-export async function setVerified(admin: Admin, id: string, verified: boolean) {
-  const t = await target(admin, id, { allowAdmins: true });
-  await db().run('UPDATE users SET is_verified = ? WHERE id = ?', verified ? 1 : 0, id);
-  await recordAudit('admin', verified ? 'member_verified' : 'member_unverified', admin, `user:${id}`, { email: t.email });
-  return { ok: true, verified };
-}
-
 export async function revokeSession(admin: Admin, id: string, sessionId: unknown) {
   if (typeof sessionId !== 'string' || !/^[a-f0-9]{16}$/i.test(sessionId)) throw bad('Unknown session');
   const t = await target(admin, id, { allowAdmins: id === admin.id });
@@ -276,6 +269,13 @@ const INTEGRATIONS: Array<[string, string, string[]]> = [
   ['redis', 'Upstash Redis', ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']],
   ['cron', 'Cron secret', ['CRON_SECRET']],
 ];
+/** Services with some of their settings filled in but not all: these fail in confusing ways. Names only, never values. */
+export function partialIntegrations(): Array<{ key: string; label: string; missing: string[] }> {
+  return INTEGRATIONS.flatMap(([key, label, vars]) => {
+    const missing = vars.filter((v) => !process.env[v]);
+    return missing.length && missing.length < vars.length ? [{ key, label, missing }] : [];
+  });
+}
 const COUNT_TABLES = ['users', 'sessions', 'reviews', 'comments', 'forecasts', 'library', 'follows', 'user_lists', 'notifications', 'analytics_events', 'audit_log', 'presence', 'api_cache', 'predictions_log'];
 
 export async function getSystemHealth() {

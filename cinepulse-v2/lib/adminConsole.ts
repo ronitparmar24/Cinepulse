@@ -30,6 +30,7 @@ export async function listMembers(opts: { q?: string | null; sort?: string | nul
     params.push(like(q), like(q), like(q), like(q));
   }
   if (opts.status === 'suspended') where.push('u.suspended_at IS NOT NULL');
+  if (opts.status === 'verified') where.push('u.is_verified = 1');
   if (opts.status === 'google') where.push(`u.password_hash LIKE 'oauth:%'`);
   // The list is wrapped in a subquery so every sort can use the computed columns (Postgres can't
   // use output aliases inside ORDER BY expressions such as COALESCE).
@@ -38,7 +39,7 @@ export async function listMembers(opts: { q?: string | null; sort?: string | nul
     : opts.sort === 'followers' ? 'x.followers DESC, x.created_at DESC'
     : 'x.created_at DESC';
   const rows = (await d.all(
-    `SELECT * FROM (SELECT u.id, u.name, u.display_name, u.username, u.email, u.avatar_url, u.created_at, u.suspended_at,
+    `SELECT * FROM (SELECT u.id, u.name, u.display_name, u.username, u.email, u.avatar_url, u.created_at, u.suspended_at, COALESCE(u.is_verified, 0) AS is_verified,
             u.password_hash LIKE 'oauth:%' AS oauth,
             (SELECT COUNT(*) FROM reviews r WHERE r.user_id = u.id) AS reviews,
             (SELECT COUNT(*) FROM forecasts f WHERE f.user_id = u.id) AS calls,
@@ -54,7 +55,7 @@ export async function listMembers(opts: { q?: string | null; sort?: string | nul
     hasMore: rows.length > limit,
     members: rows.slice(0, limit).map((r) => ({
       id: r.id, name: r.display_name || r.name, username: r.username, email: r.email, avatarUrl: r.avatar_url || null,
-      createdAt: r.created_at, google: !!num(r.oauth), suspended: !!r.suspended_at,
+      createdAt: r.created_at, google: !!num(r.oauth), suspended: !!r.suspended_at, verified: num(r.is_verified) === 1,
       reviews: num(r.reviews), calls: num(r.calls), followers: num(r.followers), lastSeen: r.last_seen ? num(r.last_seen) : null,
       admin: isAdminUser({ email: r.email }),
     })),
@@ -64,7 +65,7 @@ export async function listMembers(opts: { q?: string | null; sort?: string | nul
 export async function memberDetail(id: string) {
   const d = db();
   const u = (await d.get(
-    `SELECT id, name, display_name, username, email, avatar_url, bio, region, created_at, suspended_at, suspended_reason,
+    `SELECT id, name, display_name, username, email, avatar_url, bio, region, created_at, suspended_at, suspended_reason, COALESCE(is_verified, 0) AS is_verified, verified_at,
             profile_visibility, password_hash LIKE 'oauth:%' AS oauth, COALESCE(is_ai, 0) AS is_ai, COALESCE(is_demo, 0) AS is_demo
      FROM users WHERE id = ?`, id,
   )) as any;
@@ -86,7 +87,7 @@ export async function memberDetail(id: string) {
   return {
     id: u.id, name: u.display_name || u.name, username: u.username, email: u.email, avatarUrl: u.avatar_url || null, bio: u.bio || '',
     region: u.region || null, createdAt: u.created_at, visibility: u.profile_visibility || 'public', google: !!num(u.oauth),
-    isAi: !!num(u.is_ai), isDemo: !!num(u.is_demo), admin: isAdminUser({ email: u.email }),
+    isAi: !!num(u.is_ai), isDemo: !!num(u.is_demo), verified: num(u.is_verified) === 1, verifiedAt: num(u.is_verified) === 1 ? u.verified_at || null : null, admin: isAdminUser({ email: u.email }),
     suspended: u.suspended_at ? { at: u.suspended_at, reason: u.suspended_reason || null } : null,
     counts: { reviews: num(counts?.reviews), calls: num(counts?.calls), library: num(counts?.library), followers: num(counts?.followers), following: num(counts?.following), sessions: num(counts?.sessions) },
     reviews: reviews.map((r) => ({ id: r.id, titleId: r.title_id, titleName: r.title_name, rating: r.rating, kind: r.kind, body: String(r.body || '').slice(0, 280), hidden: !!r.hidden_at, createdAt: r.created_at })),
@@ -191,13 +192,17 @@ export async function listAudit(opts: { category?: string | null; q?: string | n
   return { items, nextBefore: rows.length > limit ? items[items.length - 1]?.at ?? null : null };
 }
 
-export function auditCsv(items: Awaited<ReturnType<typeof listAudit>>['items']): string {
+export function csv(header: string[], rows: unknown[][]): string {
   const cell = (v: unknown) => {
     const s = v === null || v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v);
     // Spreadsheet-safe: quote everything, and neutralise leading = + - @ so cells can't run formulas.
     return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
-  return ['time,category,action,actor,target,detail', ...items.map((a) => [a.at, a.category, a.action, a.actor, a.target, a.detail].map(cell).join(','))].join('\r\n');
+  return [header.join(','), ...rows.map((r) => r.map(cell).join(','))].join('\r\n');
+}
+
+export function auditCsv(items: Awaited<ReturnType<typeof listAudit>>['items']): string {
+  return csv(['time', 'category', 'action', 'actor', 'target', 'detail'], items.map((a) => [a.at, a.category, a.action, a.actor, a.target, a.detail]));
 }
 
 export async function listActivity(opts: { type?: string | null; before?: string | null }) {

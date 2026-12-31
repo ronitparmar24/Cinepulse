@@ -163,7 +163,7 @@ export async function handleSocial({ request, parts, method, query }: ApiContext
     if (!res.success) {
       return json({ error: res.error, code: res.code, nextChangeAt: res.nextChangeAt, suggestions: res.suggestions }, res.status || 400);
     }
-    return json({ ok: true, username: res.username, nextChangeAt: res.nextChangeAt ?? null });
+    return json({ ok: true, username: res.username, nextChangeAt: res.nextChangeAt ?? null, verificationReset: res.verificationReset === true });
   }
 
   // Live username check while typing: GET /api/profile/username-available?u=name

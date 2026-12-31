@@ -8,6 +8,7 @@ import { useApp } from './Context';
 import { getCachedLeaderboard, setCachedLeaderboard, formatCacheAge } from './catalogCache';
 import { AiBadge } from './AiBadge';
 import { DemoBadge } from './DemoBadge';
+import { VerifiedBadge } from './VerifiedBadge';
 import { CountUp, GrowBar, PkHero, PkTabs, stagger, useReveal } from './PredictKit';
 
 type BoardTab = 'humans' | 'crew' | 'demo';
@@ -28,7 +29,7 @@ function Podium({ entries, meId }: { entries: LeaderboardEntry[]; meId?: string 
       {byPlace.map(({ place, entry }) => entry ? (
         <div key={place} className={`pk-pod p${place} ${entry.entityId === meId ? 'is-me' : ''}`}>
           <span className="pk-pod-avatar"><Avatar entry={entry} /><span className="pk-pod-medal" aria-hidden="true">{place}</span></span>
-          <span className="pk-pod-name" title={entry.entityName}>{entry.entityName}{entry.entityId === meId && <span className="me-tag">YOU</span>}</span>
+          <span className="pk-pod-name" title={entry.entityName}>{entry.entityName}<VerifiedBadge id={entry.entityId} size={14} />{entry.entityId === meId && <span className="me-tag">YOU</span>}</span>
           {entry.isDemo && <DemoBadge className="demo-badge-lead" />}
           <div className="pk-pod-block">
             <CountUp value={entry.brierScore} decimals={3} />
@@ -278,7 +279,7 @@ export function LeaderboardView() {
                       <div className="participant-cell">
                         <span className="participant-avatar"><Avatar entry={entry} /></span>
                         <div>
-                          <strong>{entry.entityName}</strong>
+                          <strong>{entry.entityName}</strong><VerifiedBadge id={entry.entityId} />
                           {entry.isAi && <AiBadge />}
                           {entry.isDemo && <DemoBadge />}
                           {isEngine && <span className="engine-tag">OFFICIAL ENGINE</span>}

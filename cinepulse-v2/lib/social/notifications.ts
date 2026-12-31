@@ -137,7 +137,8 @@ async function addDetails(userId: string, items: NotificationRecord[]): Promise<
   const listIds = [...new Set(items.filter((n) => n.targetType === 'list' && n.targetId).map((n) => String(n.targetId)))];
   const projectIds = targets('person_project');
   const callIds = targets('call_resolved');
-  const [lists, projects, calls, titles] = await Promise.all([
+  const declinedIds = targets('verification_declined');
+  const [lists, projects, calls, titles, declined] = await Promise.all([
     listIds.length ? d.all(`SELECT id, title FROM user_lists WHERE id IN (${marks(listIds)})`, ...listIds) : [],
     projectIds.length ? d.all(`SELECT title_id, title_json, person_id, person_name FROM person_alerts WHERE user_id = ? AND title_id IN (${marks(projectIds)})`, userId, ...projectIds) : [],
     callIds.length ? d.all(
@@ -145,13 +146,16 @@ async function addDetails(userId: string, items: NotificationRecord[]): Promise<
        FROM forecasts f JOIN predictions_log p ON p.title_id = f.title_id AND p.actual_hit IS NOT NULL
        WHERE f.user_id = ? AND f.title_id IN (${marks(callIds)}) GROUP BY f.title_id, f.choice`, userId, ...callIds) : [],
     snapshotsFor(callIds),
+    declinedIds.length ? d.all(`SELECT id, note FROM verification_requests WHERE user_id = ? AND id IN (${marks(declinedIds)})`, userId, ...declinedIds) : [],
   ]);
+  const reason = new Map((declined as any[]).map((r) => [String(r.id), r.note ? String(r.note) : null]));
   const listName = new Map((lists as any[]).map((l) => [String(l.id), String(l.title)]));
   const project = new Map((projects as any[]).map((p) => [String(p.title_id), p]));
   const call = new Map((calls as any[]).map((c) => [String(c.title_id), c]));
   for (const n of items) {
     const id = String(n.targetId || '');
     if (n.targetType === 'list') n.targetTitle = listName.get(id) ?? null;
+    if (n.type === 'verification_declined') n.targetTitle = reason.get(id) ?? null; // what the admin wrote, if anything
     if (n.type === 'person_project' && project.has(id)) {
       const p = project.get(id);
       n.title = reminderTitle(p.title_json, id);
@@ -282,6 +286,8 @@ export async function getGroupedNotifications(
       case 'friend_review': label = `${actorStr} reviewed${group.targetTitle ? ` "${group.targetTitle}"` : ' a film'}`; break;
       case 'milestone': label = group.targetTitle || 'You reached a milestone! 🎉'; break;
       case 'call_resolved': label = `Your prediction${targetStr} has been resolved`; break;
+      case 'verified': label = 'You’re verified: the blue tick is now on your profile'; break;
+      case 'verification_declined': label = 'Your verification request wasn’t approved this time'; break;
       case 'person_project': label = 'Someone you follow has a new project'; break;
       case 'now_streaming': label = `${group.targetTitle || 'A title on your watchlist'} is now on ${group.provider || 'one of your services'}`; break;
       case 'leaving_soon': label = `${group.targetTitle || 'A title on your watchlist'} leaves ${group.provider || 'streaming soon'}`; break;

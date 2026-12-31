@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Search, UserCheck, UserPlus, Users } from 'lucide-react';
 import { api } from './client';
 import { Modal } from './UI';
+import { VerifiedBadge } from './VerifiedBadge';
 import { useLiveFollowCounts } from './hooks/useLiveFollowCounts';
 import './follow-list.css';
 
@@ -187,7 +188,7 @@ export function FollowListDialog({ username, initialTab = 'followers', viewer, o
                         {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={44} height={44} loading="lazy" /> : <span>{name.trim().charAt(0).toUpperCase() || '?'}</span>}
                       </span>
                       <span className="fl-names">
-                        <b>{p.username}</b>
+                        <b>{p.username}<VerifiedBadge username={p.username} size={14} /></b>
                         <small>{name !== p.username ? name : p.bio || ' '}</small>
                       </span>
                     </button>

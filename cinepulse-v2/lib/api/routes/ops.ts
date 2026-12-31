@@ -156,6 +156,31 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     return json({ notice: await getSiteNotice() }, 200, { 'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=300' });
   }
 
+  // ─── Admin console, part three: attention inbox, blue-tick queue, growth, bulk actions, notes ───
+  if (parts[0] === 'admin' && (['attention', 'verification', 'growth'].includes(parts[1] ?? '') || (parts[1] === 'members' && (parts[2] === 'bulk' || parts[2] === 'export.csv' || parts[3] === 'notes')))) {
+    const admin = await requireAdmin(request);
+    const p = await import('../../adminPower');
+    const noStore = { 'Cache-Control': 'private, no-store' };
+    if (parts[1] === 'attention' && parts.length === 2 && method === 'GET') return json(await p.getAttention(), 200, noStore);
+    if (parts[1] === 'growth' && parts.length === 2 && method === 'GET') return json(await p.getGrowth(Number(query.get('days')) || 30), 200, noStore);
+    if (parts[1] === 'verification') {
+      const v = await import('../../verification');
+      if (parts.length === 2 && method === 'GET') return json(await v.listVerification(query.get('view')), 200, noStore);
+      if (parts.length === 3 && method === 'POST') return json(await v.decideVerification(admin, param(parts, 2, 'id'), await body(request, 2048)), 200, noStore);
+    }
+    if (parts[1] === 'members' && parts.length === 3 && parts[2] === 'bulk' && method === 'POST') return json(await p.bulkMembers(admin, await body(request, 8192)), 200, noStore);
+    if (parts[1] === 'members' && parts.length === 3 && parts[2] === 'export.csv' && method === 'GET') {
+      const text = await p.membersCsv(admin, { q: query.get('q'), sort: query.get('sort'), status: query.get('status') });
+      return new Response(text, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="cinepulse-members-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'private, no-store' } });
+    }
+    if (parts[1] === 'members' && parts[3] === 'notes') {
+      const id = param(parts, 2, 'id');
+      if (parts.length === 4 && method === 'GET') return json(await p.memberNotes(id), 200, noStore);
+      if (parts.length === 4 && method === 'POST') return json(await p.addNote(admin, id, await body(request, 8192)), 200, noStore);
+      if (parts.length === 5 && method === 'DELETE') return json(await p.removeNote(admin, id, param(parts, 4, 'note')), 200, noStore);
+    }
+  }
+
   // ─── Admin console, part two: member depth + actions, insights, records, system ───
   if (parts[0] === 'admin' && ['insights', 'records', 'system'].includes(parts[1] ?? '') || (parts[0] === 'admin' && parts[1] === 'members' && parts.length >= 4 && ['deep', 'profile', 'verify', 'session', 'export', 'delete'].includes(parts[3] ?? ''))) {
     const admin = await requireAdmin(request);
@@ -171,7 +196,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
       if (method === 'POST') {
         const b = await body(request, 4096);
         if (parts[3] === 'profile') return json(await x.updateMemberProfile(admin, id, b), 200, noStore);
-        if (parts[3] === 'verify') return json(await x.setVerified(admin, id, !!b.verified), 200, noStore);
+        if (parts[3] === 'verify') return json(await (await import('../../verification')).setVerified(admin, id, !!b.verified, b.note), 200, noStore);
         if (parts[3] === 'session') return json(await x.revokeSession(admin, id, b.session), 200, noStore);
         if (parts[3] === 'delete') return json(await x.deleteMember(admin, id, b.confirm), 200, noStore);
       }
@@ -197,7 +222,7 @@ export async function handleOps({ request, parts, method, query }: ApiContext): 
     const c = await import('../../adminConsole');
     const noStore = { 'Cache-Control': 'private, no-store' };
     if (parts[1] === 'members' && parts.length === 2 && method === 'GET') {
-      return json(await c.listMembers({ q: query.get('q'), sort: query.get('sort'), status: query.get('status'), offset: query.get('offset') }), 200, noStore);
+      return json(await c.listMembers({ q: query.get('q'), sort: query.get('sort'), status: query.get('status'), offset: query.get('offset'), limit: query.get('limit') ?? undefined }), 200, noStore);
     }
     if (parts[1] === 'members' && parts.length === 3 && method === 'GET') {
       const m = await c.memberDetail(param(parts, 2, 'id'));

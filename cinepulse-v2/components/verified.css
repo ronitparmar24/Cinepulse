@@ -1,0 +1,64 @@
+/* The blue tick, and the "Get verified" card in the profile dialog. */
+.vf-mark { display: inline-flex; flex: none; vertical-align: -0.16em; margin-left: 5px; }
+.vf-mark.is-lg { margin-left: 0; }
+.vf-mark svg { display: block; overflow: visible; }
+.vf-seal { fill: #1d9bf0; }
+.vf-check { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.vf-mark.is-ghost .vf-seal { fill: rgba(125, 190, 245, 0.16); stroke: rgba(125, 190, 245, 0.55); stroke-width: 1; }
+.vf-mark.is-ghost .vf-check { stroke: #9fd0fb; }
+
+.vf-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  margin: 12px 0 0; padding: 13px 14px; border-radius: 16px;
+  background: linear-gradient(130deg, rgba(29, 155, 240, 0.11), rgba(255, 255, 255, 0.02) 60%);
+  border: 1px solid rgba(125, 190, 245, 0.2);
+}
+.vf-card .vf-mark { margin: 0; }
+.vf-card.is-on { background: linear-gradient(130deg, rgba(29, 155, 240, 0.2), rgba(179, 243, 213, 0.05)); border-color: rgba(125, 190, 245, 0.4); }
+.vf-card.is-on .vf-check { stroke-dasharray: 16; animation: vf-draw 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vf-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: #9fd0fb; background: rgba(29, 155, 240, 0.16); }
+.vf-text b { display: block; font-size: 14px; color: #f1f7f4; }
+.vf-text small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: #a9b7b1; overflow-wrap: anywhere; }
+.vf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  font: inherit; font-size: 13px; font-weight: 700; color: #dfe8e4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.vf-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+.vf-btn:active:not(:disabled) { transform: scale(0.97); }
+.vf-btn:disabled { opacity: 0.6; cursor: default; }
+.vf-btn.is-main { color: #04121f; background: #7cc4fa; border-color: transparent; }
+.vf-btn.is-main:hover:not(:disabled) { background: #a5d6fc; }
+.vf-form { grid-column: 1 / -1; display: grid; gap: 12px; animation: vf-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vf-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.vf-form legend, .vf-field { font-size: 13px; font-weight: 700; color: #dfe8e4; }
+.vf-field span { font-weight: 500; color: #a9b7b1; }
+.vf-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.vf-cats label {
+  position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px; font-size: 13px; color: #cbd8d3;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.vf-cats label.is-on { color: #e8f5ff; background: rgba(29, 155, 240, 0.22); border-color: rgba(125, 190, 245, 0.6); }
+.vf-cats input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.vf-cats label:focus-within { outline: 2px solid #7cc4fa; outline-offset: 2px; }
+.vf-field { display: grid; gap: 6px; }
+.vf-field textarea, .vf-field input {
+  width: 100%; padding: 11px 13px; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 500; color: #f1f7f4;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.12); resize: vertical;
+}
+.vf-field textarea:focus, .vf-field input:focus { outline: 2px solid #7cc4fa; outline-offset: 1px; }
+.vf-field small { justify-self: end; font-weight: 500; font-size: 12px; color: #a9b7b1; }
+.vf-note { margin: 0; font-size: 12.5px; color: #a9b7b1; }
+.vf-error { margin: 0; font-size: 13px; color: #ffb4b4; }
+.vf-row { display: flex; justify-content: flex-end; gap: 8px; }
+.pf-warn { margin: 0; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #ffe2a8; background: rgba(251, 191, 36, 0.09); border: 1px solid rgba(251, 191, 36, 0.28); }
+.nt-icon.is-verified { background: rgba(29, 155, 240, 0.16); }
+.nt-icon .vf-mark { margin: 0; }
+@keyframes vf-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+@keyframes vf-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 460px) {
+  .vf-card { grid-template-columns: auto minmax(0, 1fr); }
+  .vf-card > .vf-btn { grid-column: 1 / -1; }
+  .vf-row .vf-btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .vf-card.is-on .vf-check, .vf-form { animation: none; } .vf-btn, .vf-cats label { transition: none; } }

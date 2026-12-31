@@ -46,6 +46,8 @@ import type { User, PrivacySettings, VisibilityLevel } from "@/lib/types";
 import { TurnstileWidget, TURNSTILE_SITE_KEY } from "./TurnstileWidget";
 import { api } from "./client";
 import { useApp } from "./Context";
+import { VerifyCard } from "./VerifyCard";
+import { VerifiedMark, refreshVerified } from "./VerifiedBadge";
 import { ErrorBox, Logo, Modal, Loading } from "./UI";
 import { forgetLastAccount, readLastAccount, saveLastAccount, type LastAccount, type SignInMethod } from "@/lib/lastAccount";
 import "./account.css";
@@ -1086,7 +1088,7 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
     setError("");
     const changing = usernameChanged;
     try {
-      const res = await api<{ ok: boolean; username?: string; nextChangeAt?: string | null }>("/profile", "POST", {
+      const res = await api<{ ok: boolean; username?: string; nextChangeAt?: string | null; verificationReset?: boolean }>("/profile", "POST", {
         username: username.trim().toLowerCase(),
         displayName: displayName.trim(),
         bio: bio.trim(),
@@ -1098,7 +1100,8 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
         if (res.nextChangeAt) setNextChangeAt(res.nextChangeAt);
         setConfirming(false);
         await refresh();
-        toast(changing ? `You're now @${res.username}. Old links redirect.` : "Profile saved.");
+        if (res.verificationReset) refreshVerified();
+        toast(res.verificationReset ? "Saved. Your blue tick comes back once the team checks the new name." : changing ? `You're now @${res.username}. Old links redirect.` : "Profile saved.");
       }
     } catch (e) {
       const message = (e as Error).message;
@@ -1320,7 +1323,7 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
                   <span className="pf-online" title="Signed in on this device" />
                 </div>
                 <span className="eyebrow mint pf-eyebrow">CINEPULSE MEMBER{since ? ` · SINCE ${since.toUpperCase()}` : ""}</span>
-                <h2 className="pf-name">{user?.displayName || user?.name}</h2>
+                <h2 className="pf-name">{user?.displayName || user?.name}{user?.isVerified && <VerifiedMark size={21} />}</h2>
                 <div className="pf-handle">
                   {user?.username && (
                     <span className="pf-handle-user">
@@ -1476,7 +1479,9 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
                 </button>
               </div>
 
-              <div className="pf-session pf-in" style={section(8)}>
+              <div className="pf-in" style={section(8)}><VerifyCard /></div>
+
+              <div className="pf-session pf-in" style={section(9)}>
                 <span className="pf-session-icon"><ShieldCheck size={15} /></span>
                 <span className="pf-session-text">
                   <b>Signed in on this device</b>
@@ -1601,6 +1606,10 @@ export function ProfileDialog({ onClose, initialTab = 'overview' }: { onClose: (
                   ))}
                 </div>
               </div>
+
+              {user?.isVerified && (usernameChanged || displayName.trim().toLowerCase() !== (user.displayName || user.name || "").toLowerCase()) && (
+                <p className="pf-warn" role="status">Your blue tick vouches for your current name. Saving a new one takes it off until an admin checks it again.</p>
+              )}
 
               {confirming ? (
                 <div className="pf-confirm" role="alertdialog" aria-labelledby="pf-confirm-title" aria-describedby="pf-confirm-body">

@@ -1,23 +1,12 @@
 'use client';
 /** Admin console, part two: Insights, Data, System tabs and the member panel's deeper sections. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Bot, Database, Download, Film, Globe, HardDrive, KeyRound, Laptop, ListChecks, Megaphone, PieChart, Search, Server, Smartphone, Sparkles, Trash2, TrendingUp, Users } from 'lucide-react';
+import { BadgeCheck, Bot, Database, Download, Film, Globe, HardDrive, KeyRound, Laptop, ListChecks, Megaphone, PieChart, Search, Server, Smartphone, Sparkles, Trash2, TrendingUp, Users } from 'lucide-react';
 import { api } from '@/components/client';
+import { refreshVerified } from '@/components/VerifiedBadge';
+import { GrowthSection } from './AdminPower';
+import { Card, ago, downloadFile, label, toMs } from './shared';
 
-const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-const toMs = (v: string | number) => (typeof v === 'number' ? v : Date.parse(v.includes('T') ? v : v.replace(' ', 'T') + 'Z'));
-function ago(v: string | number | null): string {
-  if (v === null) return 'never';
-  const s = Math.max(0, Math.round((Date.now() - toMs(v)) / 1000));
-  if (s < 45) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)}m ago`;
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
-  return `${Math.round(s / 86400)}d ago`;
-}
-
-function Card({ title, icon, children, extra, wide }: { title: string; icon: ReactNode; children: ReactNode; extra?: ReactNode; wide?: boolean }) {
-  return <section className={`cpa-card${wide ? ' is-wide' : ''}`}><header><h2>{icon}{title}</h2>{extra}</header>{children}</section>;
-}
 function Bars({ items, total }: { items: Array<{ key: string; n: number }>; total?: number }) {
   const max = total ?? Math.max(1, ...items.map((i) => i.n));
   if (!items.length) return <p className="cpa-empty">No data yet.</p>;
@@ -74,6 +63,7 @@ export function InsightsTab({ openMember }: { openMember: (id: string) => void }
           <div key={String(l)} className="cpa-kpi is-sky" style={{ ['--i' as string]: i }}><span className="cpa-kpi-label">{String(l)}</span><b>{v === undefined ? '–' : typeof v === 'number' ? v.toLocaleString() : v}</b><small>{String(s)}</small></div>
         ))}
       </div>
+      <GrowthSection days={days} attempt={attempt} />
       <div className="cpa-grid">
         <Card title="Most-opened titles" icon={<Film size={15} />}>
           {!d ? <div className="cpa-skel" /> : <Bars items={d.topTitles.map((t) => ({ key: t.title, n: t.opens }))} />}
@@ -234,8 +224,8 @@ interface Deep {
   feedback: Record<string, number>;
   notifications: { total: number; unread: number };
 }
-export function MemberMore({ id, member, isAdmin, toast, onChanged, onDeleted, openMember }: {
-  id: string; member: { name: string; username: string | null; bio: string; email: string }; isAdmin: boolean;
+export function MemberMore({ id, member, isAdmin, sample, toast, onChanged, onDeleted, openMember }: {
+  id: string; member: { name: string; username: string | null; bio: string; email: string }; isAdmin: boolean; /** AI, demo and sample accounts can't be verified. */ sample: boolean;
   toast: (t: string) => void; onChanged: () => void; onDeleted: () => void; openMember: (id: string) => void;
 }) {
   const [d, setD] = useState<Deep | null>(null);
@@ -251,17 +241,16 @@ export function MemberMore({ id, member, isAdmin, toast, onChanged, onDeleted, o
     catch (e) { toast((e as Error).message); return false; }
   };
   const exportJson = async () => {
-    const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}/export`, { credentials: 'same-origin' });
-    if (!res.ok) { toast('Export failed'); return; }
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a'); a.href = url; a.download = `cinepulse-member-${(member.username || id).slice(0, 24)}.json`; a.click(); URL.revokeObjectURL(url);
-    toast('Export downloaded (logged in the audit log)');
+    try {
+      await downloadFile(`/api/admin/members/${encodeURIComponent(id)}/export`, `cinepulse-member-${(member.username || id).slice(0, 24)}.json`);
+      toast('Export downloaded (logged in the audit log)');
+    } catch (e) { toast((e as Error).message); }
   };
   return (
     <>
       <div className="cpa-actions cpa-actions-2">
         <button type="button" className="cpa-btn" onClick={() => setEdit((v) => !v)}>{edit ? 'Close editor' : 'Edit profile'}</button>
-        {d && <button type="button" className={`cpa-btn ${d.verified ? '' : 'is-ok'}`} onClick={() => void post('verify', { verified: !d.verified }, d.verified ? 'Verified badge removed' : 'Member verified')}>{d.verified ? 'Remove verified badge' : 'Verify member'}</button>}
+        {d && (d.verified || !sample) && <button type="button" className={`cpa-btn ${d.verified ? '' : 'is-ok'}`} onClick={() => void post('verify', { verified: !d.verified }, d.verified ? 'Blue tick removed' : 'Blue tick given').then((ok) => ok && refreshVerified())}><BadgeCheck size={14} /> {d.verified ? 'Remove blue tick' : 'Give blue tick'}</button>}
         <button type="button" className="cpa-btn" onClick={() => void exportJson()}><Download size={14} /> Export data (JSON)</button>
       </div>
       {edit && (

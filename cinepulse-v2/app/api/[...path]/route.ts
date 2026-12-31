@@ -21,6 +21,7 @@ import { handleExtras } from '../../../lib/api/routes/extras';
 import { handleDuel } from '../../../lib/api/routes/duel';
 import { handleBlend } from '../../../lib/api/routes/blend';
 import { handlePeople } from '../../../lib/api/routes/people';
+import { handleVerification } from '../../../lib/api/routes/verification';
 import '../../../lib/apiMetrics';
 import { applyCachePolicy } from '../../../lib/api/cachePolicy';
 
@@ -60,6 +61,7 @@ mount(handleAi, ['ai']);
 mount(handleDuel, ['duel']);
 mount(handleBlend, ['blend']);
 mount(handlePeople, ['people']);
+mount(handleVerification, ['verified', 'verification']);
 mount(handleRecommendations, ['recommendations', 'feedback']);
 mount(handleSocial, [
   'user',

@@ -13,6 +13,7 @@ import { ReportButton } from './ReportButton';
 import { getCachedFeed, setCachedFeed } from './catalogCache';
 import { AiBadge } from './AiBadge';
 import { DemoBadge } from './DemoBadge';
+import { VerifiedBadge } from './VerifiedBadge';
 import { timeAgo } from './ReviewThread';
 import { openList } from './listLinks';
 import { RingAvatar, SlidingTabs, stagger } from './SocialMotion';
@@ -298,6 +299,7 @@ export function ActivityFeed() {
                       <div className="fd-who">
                         <div className="fd-name-row">
                           <a href={`/u/${event.user.username}`} className="fd-name">{name}</a>
+                          <VerifiedBadge username={event.user.username} />
                           {event.user.isAi && <AiBadge />}
                           {event.user.isDemo && <DemoBadge />}
                           <span className="fd-handle">@{event.user.username}</span>
@@ -401,7 +403,7 @@ export function ActivityFeed() {
                     <a href={`/u/${s.username}`} className="fd-sugg-who">
                       <RingAvatar name={s.displayName || s.username} src={s.avatarUrl} size={36} />
                       <span>
-                        <b>{s.displayName || s.username}</b>
+                        <b>{s.displayName || s.username}<VerifiedBadge id={s.id} size={14} /></b>
                         <small>{s.isDemo && <DemoBadge className="demo-badge-lead" />}{s.sharedFilmsCount > 0 ? `${s.sharedFilmsCount} shared film${s.sharedFilmsCount === 1 ? '' : 's'}` : 'Active Cinephile'}</small>
                       </span>
                     </a>

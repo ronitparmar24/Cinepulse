@@ -45,6 +45,7 @@ export default defineConfig({
       CATALOG_MODE: 'demo',
       DATABASE_PATH: join(tmpdir(), `cinepulse-browser-${randomUUID()}.db`),
       APP_ORIGIN: ORIGIN,
+      ADMIN_EMAILS: 'admin@example.test', // tests/verification.spec.ts
       ALLOW_DEV_AUTH: '1', // shows sign-in codes on screen instead of emailing them; ignored on Vercel
       NEXT_TELEMETRY_DISABLED: '1',
     },

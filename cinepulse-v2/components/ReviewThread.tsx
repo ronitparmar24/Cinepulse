@@ -10,6 +10,7 @@ import { api } from './client';
 import { useApp } from './Context';
 import { AiBadge } from './AiBadge';
 import { DemoBadge } from './DemoBadge';
+import { VerifiedBadge } from './VerifiedBadge';
 import { ReportButton } from './ReportButton';
 import type { CommentRecord } from '@/lib/types';
 import './review-thread.css';
@@ -205,6 +206,7 @@ export function ReviewThread({ reviewId, authorName, target = 'review', onCountC
             {!c.isDeleted && (
               <div className="rt-who">
                 {username ? <a href={`/u/${encodeURIComponent(username)}`}>{name}</a> : <b>{name}</b>}
+                {username && <VerifiedBadge username={username} size={13} />}
                 {c.user?.isAi && <AiBadge />}
                 {c.user?.isDemo && <DemoBadge />}
                 <time dateTime={c.createdAt} title={new Date(c.createdAt).toLocaleString('en-IN')}>{timeAgo(c.createdAt)}</time>

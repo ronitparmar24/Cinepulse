@@ -4,8 +4,9 @@ import { register, createSession } from '../lib/auth';
 import { db } from '../lib/db';
 import {
   deleteMember, exportMember, getInsights, getSiteNotice, getSystemHealth, listRecords, memberDeep, recordKinds,
-  revokeSession, setSiteNotice, setVerified, updateMemberProfile,
+  revokeSession, setSiteNotice, updateMemberProfile,
 } from '../lib/adminExtras';
+import { setVerified } from '../lib/verification';
 import { recordPresence } from '../lib/adminInsights';
 
 let n = 0;

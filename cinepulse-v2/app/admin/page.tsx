@@ -7,12 +7,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  Activity, ArrowLeft, Ban, Bot, Download, Eye, EyeOff, FileText, Flag, KeyRound, Laptop, LogOut, Mail, MessageSquare,
+  Activity, ArrowLeft, BadgeCheck, Ban, Bot, Download, Eye, EyeOff, FileText, Flag, KeyRound, Laptop, LogOut, Mail, MessageSquare,
   Pause, Play, RefreshCw, Search, Shield, ShieldCheck, Smartphone, Tablet, TrendingUp, UserCheck, UserPlus, Users, X, Zap,
 } from 'lucide-react';
 import { api } from '@/components/client';
 import './admin-console.css';
 import { DataTab, InsightsTab, MemberMore, SystemTab } from './AdminMore';
+import { AttentionCard, MemberNotes, QuickFind, VerificationTab, useAttention, type AttentionTab } from './AdminPower';
+import { Avatar, Card, ConfirmButton, DeviceIcon, LoadFailed, Seg, Who, ago, dateOf, downloadFile, label, span, useDebounced } from './shared';
+import { VerifiedMark, refreshVerified } from '@/components/VerifiedBadge';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Overview {
@@ -26,9 +29,9 @@ interface Overview {
   activityCounts: Array<{ type: string; n: number }>;
 }
 interface AuditItem { id: string; category: string; action: string; actor: string | null; target: string | null; detail?: Record<string, unknown>; at: string }
-interface Member { id: string; name: string; username: string | null; email: string; avatarUrl: string | null; createdAt: string; google: boolean; suspended: boolean; reviews: number; calls: number; followers: number; lastSeen: number | null; admin: boolean }
+interface Member { id: string; name: string; username: string | null; email: string; avatarUrl: string | null; createdAt: string; google: boolean; suspended: boolean; verified: boolean; reviews: number; calls: number; followers: number; lastSeen: number | null; admin: boolean }
 interface MemberDetail {
-  id: string; name: string; username: string | null; email: string; avatarUrl: string | null; bio: string; region: string | null; createdAt: string; visibility: string; google: boolean; isAi: boolean; isDemo: boolean; admin: boolean;
+  id: string; name: string; username: string | null; email: string; avatarUrl: string | null; bio: string; region: string | null; createdAt: string; visibility: string; google: boolean; isAi: boolean; isDemo: boolean; admin: boolean; verified: boolean; verifiedAt: string | null;
   suspended: { at: string; reason: string | null } | null;
   counts: { reviews: number; calls: number; library: number; followers: number; following: number; sessions: number };
   reviews: Array<{ id: string; titleId: string; titleName: string; rating: number | null; kind: string; body: string; hidden: boolean; createdAt: string }>;
@@ -39,67 +42,7 @@ interface MemberDetail {
 }
 interface ContentItem { id: string; userId: string; name: string; username: string | null; isAi: boolean; body: string; hidden: boolean; createdAt: string; reports: number; titleName: string | null; rating: number | null; kind: string | null; deleted: boolean }
 interface EventItem { id: string; type: string; userId: string | null; username: string | null; meta: Record<string, unknown>; at: string }
-type Tab = 'overview' | 'insights' | 'members' | 'content' | 'data' | 'audit' | 'activity' | 'system';
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-const toMs = (v: string | number) => (typeof v === 'number' ? v : Date.parse(v.includes('T') ? v : v.replace(' ', 'T') + 'Z'));
-function ago(v: string | number | null): string {
-  if (v === null) return 'never';
-  const s = Math.max(0, Math.round((Date.now() - toMs(v)) / 1000));
-  if (s < 45) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)}m ago`;
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
-  return `${Math.round(s / 86400)}d ago`;
-}
-const dateOf = (v: string | number) => new Date(toMs(v)).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const span = (a: number, b: number) => { const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`; };
-const label = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-function useDebounced<T>(value: T, ms = 300): T {
-  const [v, setV] = useState(value);
-  useEffect(() => { const t = window.setTimeout(() => setV(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
-  return v;
-}
-
-function DeviceIcon({ device }: { device: string }) {
-  return device === 'phone' ? <Smartphone size={14} /> : device === 'tablet' ? <Tablet size={14} /> : <Laptop size={14} />;
-}
-function Avatar({ name, src }: { name: string | null; src?: string | null }) {
-  return <span className="cpa-ava">{src ? <img src={src} alt="" /> : (name || 'G').trim().charAt(0).toUpperCase()}</span>;
-}
-function Who({ name, username, sub, src, onOpen }: { name: string | null; username: string | null; sub?: string; src?: string | null; onOpen?: () => void }) {
-  const inner = (
-    <>
-      <Avatar name={name} src={src} />
-      <span className="cpa-who-txt"><b>{username || name ? name || username : 'Guest'}</b><small>{sub ?? (username ? `@${username}` : 'Anonymous visitor')}</small></span>
-    </>
-  );
-  return onOpen ? <button type="button" className="cpa-who is-link" onClick={onOpen}>{inner}</button> : <span className="cpa-who">{inner}</span>;
-}
-function Card({ title, icon, children, extra, wide }: { title: string; icon: ReactNode; children: ReactNode; extra?: ReactNode; wide?: boolean }) {
-  return (
-    <section className={`cpa-card${wide ? ' is-wide' : ''}`}>
-      <header><h2>{icon}{title}</h2>{extra}</header>
-      {children}
-    </section>
-  );
-}
-function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: Array<[T, string]> }) {
-  return (
-    <div className="cpa-seg" role="group">
-      {options.map(([k, l]) => <button key={k} type="button" className={value === k ? 'is-on' : ''} onClick={() => onChange(k)} aria-pressed={value === k}>{l}</button>)}
-    </div>
-  );
-}
-/** A button that asks "Sure?" on the first click and acts on the second. */
-function ConfirmButton({ children, onConfirm, tone = 'danger', disabled }: { children: ReactNode; onConfirm: () => void | Promise<void>; tone?: 'danger' | 'ok'; disabled?: boolean }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => { if (!armed) return; const t = window.setTimeout(() => setArmed(false), 3500); return () => window.clearTimeout(t); }, [armed]);
-  return (
-    <button type="button" className={`cpa-btn is-${tone}${armed ? ' is-armed' : ''}`} disabled={disabled} onClick={() => { if (armed) { setArmed(false); void onConfirm(); } else setArmed(true); }}>
-      {armed ? 'Click again to confirm' : children}
-    </button>
-  );
-}
+type Tab = 'overview' | 'insights' | 'members' | 'verification' | 'content' | 'data' | 'audit' | 'activity' | 'system';
 
 function Trend({ data }: { data: Overview['trend'] }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -166,7 +109,7 @@ function MemberDrawer({ id, onClose, onChanged, toast, openMember }: { id: strin
             <header className="cpa-dhead">
               <Avatar name={m.name} src={m.avatarUrl} />
               <div>
-                <h3>{m.name}</h3>
+                <h3>{m.name}{m.verified && <VerifiedMark size={18} />}</h3>
                 <p>{m.username ? <a href={`/u/${m.username}`} target="_blank" rel="noreferrer">@{m.username}</a> : 'No username'} · {m.email}</p>
                 <div className="cpa-badges">
                   {m.admin && <span className="cpa-tag is-admin">Admin</span>}
@@ -175,6 +118,7 @@ function MemberDrawer({ id, onClose, onChanged, toast, openMember }: { id: strin
                   {m.suspended ? <span className="cpa-tag is-danger">Suspended</span> : <span className="cpa-tag is-ok">Active</span>}
                   <span className="cpa-tag">{m.google ? 'Google' : 'Email'} sign-in</span>
                   <span className="cpa-tag">Joined {dateOf(m.createdAt)}</span>
+                  {m.verified && <span className="cpa-tag is-account">Verified{m.verifiedAt ? ` ${ago(m.verifiedAt)}` : ''}</span>}
                 </div>
               </div>
             </header>
@@ -194,11 +138,13 @@ function MemberDrawer({ id, onClose, onChanged, toast, openMember }: { id: strin
                     <ConfirmButton disabled={busy} onConfirm={() => act('suspend', { reason }, 'Member suspended and signed out')}><Ban size={14} /> Suspend</ConfirmButton>
                   </>
                 )}
-                <ConfirmButton tone="ok" disabled={busy || m.counts.sessions === 0} onConfirm={() => act('signout', undefined, 'Signed out of every device')}><LogOut size={14} /> Sign out everywhere</ConfirmButton>
+                <ConfirmButton tone="plain" disabled={busy || m.counts.sessions === 0} onConfirm={() => act('signout', undefined, 'Signed out of every device')}><LogOut size={14} /> Sign out everywhere</ConfirmButton>
               </div>
             )}
 
-            <MemberMore id={m.id} member={{ name: m.name, username: m.username, bio: m.bio, email: m.email }} isAdmin={m.admin} toast={toast} onChanged={() => { load(); onChanged(); }} onDeleted={() => { onChanged(); onClose(); }} openMember={openMember} />
+            <MemberMore id={m.id} member={{ name: m.name, username: m.username, bio: m.bio, email: m.email }} isAdmin={m.admin} sample={m.isAi || m.isDemo} toast={toast} onChanged={() => { load(); onChanged(); }} onDeleted={() => { onChanged(); onClose(); }} openMember={openMember} />
+
+            <MemberNotes id={m.id} toast={toast} />
 
             <h4>Devices</h4>
             {m.devices.length ? <ul className="cpa-mini">{m.devices.map((d, i) => <li key={i}><span className="cpa-dev"><DeviceIcon device={d.device} /> {d.platform || label(d.device)}{d.inApp && <em>App</em>}</span><small>last seen {ago(d.lastSeen)} · on {d.view ? label(d.view) : 'site'}</small></li>)}</ul> : <p className="cpa-empty">No visits recorded since tracking began.</p>}
@@ -225,7 +171,7 @@ function MemberDrawer({ id, onClose, onChanged, toast, openMember }: { id: strin
 }
 
 // ─── Tabs ────────────────────────────────────────────────────────────────────
-function OverviewTab({ data, days, setDays, openMember, goTab }: { data: Overview | null; days: number; setDays: (d: number) => void; openMember: (id: string) => void; goTab: (t: Tab) => void }) {
+function OverviewTab({ data, attention, days, setDays, openMember, goTab }: { data: Overview | null; attention: ReactNode; days: number; setDays: (d: number) => void; openMember: (id: string) => void; goTab: (t: Tab) => void }) {
   const k = data?.kpis;
   const kpis: Array<{ key: string; label: string; value?: number; sub: string; icon: ReactNode; tone: string; to?: Tab; live?: boolean }> = [
     { key: 'live', label: 'Live now', value: k?.liveNow, sub: k ? `${k.liveSignedIn} signed in · ${k.liveInApp} in the app` : '', icon: <Zap size={15} />, tone: 'mint', live: true },
@@ -237,6 +183,7 @@ function OverviewTab({ data, days, setDays, openMember, goTab }: { data: Overvie
   ];
   return (
     <>
+      {attention}
       <div className="cpa-kpis">
         {kpis.map((x, i) => {
           const body = (<><span className="cpa-kpi-label">{x.live && <i className="cpa-pulse" aria-hidden="true" />}{x.icon}{x.label}</span><b>{x.value === undefined ? '–' : x.value.toLocaleString()}</b><small>{x.sub}</small></>);
@@ -287,15 +234,6 @@ function OverviewTab({ data, days, setDays, openMember, goTab }: { data: Overvie
   );
 }
 
-function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <p className="cpa-empty" role="alert">
-      {message || 'Couldn’t load this right now.'}{' '}
-      <button type="button" className="cpa-link" onClick={onRetry}>Retry</button>
-    </p>
-  );
-}
-
 function AuditRows({ items, onActor }: { items: AuditItem[]; onActor?: (a: AuditItem) => void }) {
   if (!items.length) return <p className="cpa-empty">Nothing logged yet. Sign-ins and admin actions appear here as they happen.</p>;
   return (
@@ -310,37 +248,68 @@ function AuditRows({ items, onActor }: { items: AuditItem[]; onActor?: (a: Audit
   );
 }
 
-function MembersTab({ openMember, refreshKey }: { openMember: (id: string) => void; refreshKey: number }) {
+const BULK_MAX = 50; // matches lib/adminPower.ts
+function MembersTab({ openMember, refreshKey, toast, onChanged }: { openMember: (id: string) => void; refreshKey: number; toast: (t: string) => void; onChanged: () => void }) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'new' | 'active' | 'reviews' | 'followers'>('new');
-  const [status, setStatus] = useState<'all' | 'suspended' | 'google'>('all');
+  const [status, setStatus] = useState<'all' | 'verified' | 'suspended' | 'google'>('all');
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const [rows, setRows] = useState<Member[] | null>(null);
   const [total, setTotal] = useState(0);
   const [more, setMore] = useState(false);
   const dq = useDebounced(q);
+  const filter = `q=${encodeURIComponent(dq)}&sort=${sort}&status=${status}`;
   const load = useCallback(async (offset = 0) => {
-    const r = await api<{ members: Member[]; total: number; hasMore: boolean }>(`/admin/members?q=${encodeURIComponent(dq)}&sort=${sort}&status=${status}&offset=${offset}`);
-    setRows((prev) => (offset ? [...(prev ?? []), ...r.members] : r.members));
-    setTotal(r.total); setMore(r.hasMore);
-  }, [dq, sort, status]);
+    setErr('');
+    try {
+      const r = await api<{ members: Member[]; total: number; hasMore: boolean }>(`/admin/members?${filter}&offset=${offset}`);
+      setRows((prev) => (offset ? [...(prev ?? []), ...r.members] : r.members));
+      setTotal(r.total); setMore(r.hasMore);
+    } catch (e) { setErr((e as Error).message || 'Couldn’t load members.'); }
+  }, [filter]);
   useEffect(() => { void load(0); }, [load, refreshKey]);
+  useEffect(() => { setPicked(new Set()); }, [filter]);
+  const toggle = (id: string) => setPicked((prev) => { const next = new Set(prev); if (!next.delete(id)) next.add(id); return next; });
+  const all = (rows ?? []).slice(0, BULK_MAX);
+  const allPicked = all.length > 0 && all.every((m) => picked.has(m.id));
+  const bulk = async (action: string, done: string) => {
+    setBusy(true);
+    try {
+      const r = await api<{ done: number; failed: Array<{ id: string; error: string }> }>('/admin/members/bulk', 'POST', { action, ids: [...picked] });
+      toast(`${done}: ${r.done}${r.failed.length ? `. ${r.failed.length} skipped: ${r.failed[0].error}` : ''}`);
+      setPicked(new Set(r.failed.map((f) => f.id)));
+      if (action === 'verify' || action === 'unverify') refreshVerified();
+      onChanged();
+    } catch (e) { toast((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const exportCsv = async () => {
+    setBusy(true);
+    try { await downloadFile(`/api/admin/members/export.csv?${filter}`, `cinepulse-members-${new Date().toISOString().slice(0, 10)}.csv`); toast('Export downloaded (logged in the audit log)'); }
+    catch (e) { toast((e as Error).message); }
+    finally { setBusy(false); }
+  };
   return (
     <Card title={`Members (${total.toLocaleString()})`} icon={<Users size={15} />} wide extra={
       <div className="cpa-filters">
         <label className="cpa-search"><Search size={14} /><input placeholder="Name, @username or email" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <Seg value={status} onChange={setStatus} options={[['all', 'All'], ['suspended', 'Suspended'], ['google', 'Google']]} />
+        <Seg value={status} onChange={setStatus} options={[['all', 'All'], ['verified', 'Verified'], ['suspended', 'Suspended'], ['google', 'Google']]} />
         <select className="cpa-select" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort members">
           <option value="new">Newest</option><option value="active">Recently active</option><option value="reviews">Most reviews</option><option value="followers">Most followers</option>
         </select>
+        <button type="button" className="cpa-btn" onClick={() => void exportCsv()} disabled={busy}><Download size={14} /> CSV</button>
       </div>
     }>
-      {!rows ? <div className="cpa-skel" /> : rows.length === 0 ? <p className="cpa-empty">No members match.</p> : (
+      {err ? <LoadFailed message={err} onRetry={() => void load(0)} /> : !rows ? <div className="cpa-skel" /> : rows.length === 0 ? <p className="cpa-empty">No members match.</p> : (
         <div className="cpa-table-wrap"><table className="cpa-table is-click">
-          <thead><tr><th>Member</th><th>Email</th><th>Reviews</th><th>Calls</th><th>Followers</th><th>Last seen</th><th>Joined</th><th>Status</th></tr></thead>
+          <thead><tr><th className="cpa-pick"><input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(all.map((m) => m.id)))} aria-label={`Select the first ${all.length} members`} /></th><th>Member</th><th>Email</th><th>Reviews</th><th>Calls</th><th>Followers</th><th>Last seen</th><th>Joined</th><th>Status</th></tr></thead>
           <tbody>{rows.map((m) => (
-            <tr key={m.id} onClick={() => openMember(m.id)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') openMember(m.id); }}>
+            <tr key={m.id} className={picked.has(m.id) ? 'is-picked' : ''} onClick={() => openMember(m.id)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openMember(m.id); }}>
+              <td className="cpa-pick" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={picked.has(m.id)} disabled={!picked.has(m.id) && picked.size >= BULK_MAX} onChange={() => toggle(m.id)} aria-label={`Select ${m.name}`} /></td>
               <td><Who name={m.name} username={m.username} src={m.avatarUrl} /></td>
-              <td className="cpa-email">{m.email}</td><td>{m.reviews}</td><td>{m.calls}</td><td>{m.followers}</td>
+              <td><span className="cpa-email">{m.email}</span></td><td>{m.reviews}</td><td>{m.calls}</td><td>{m.followers}</td>
               <td>{ago(m.lastSeen)}</td><td>{ago(m.createdAt)}</td>
               <td>{m.admin ? <span className="cpa-tag is-admin">Admin</span> : m.suspended ? <span className="cpa-tag is-danger">Suspended</span> : <span className="cpa-tag is-ok">Active</span>}</td>
             </tr>
@@ -348,6 +317,17 @@ function MembersTab({ openMember, refreshKey }: { openMember: (id: string) => vo
         </table></div>
       )}
       {more && <button type="button" className="cpa-more" onClick={() => void load(rows?.length ?? 0)}>Load more</button>}
+      {picked.size > 0 && (
+        <div className="cpa-bulk" role="toolbar" aria-label="Actions for selected members">
+          <b>{picked.size} selected</b>
+          <button type="button" className="cpa-btn is-ok" disabled={busy} onClick={() => void bulk('verify', 'Blue tick given')}><BadgeCheck size={14} /> Give tick</button>
+          <button type="button" className="cpa-btn" disabled={busy} onClick={() => void bulk('unverify', 'Blue tick removed')}>Remove tick</button>
+          <ConfirmButton tone="plain" disabled={busy} onConfirm={() => bulk('signout', 'Signed out')}><LogOut size={14} /> Sign out</ConfirmButton>
+          <ConfirmButton disabled={busy} onConfirm={() => bulk('suspend', 'Suspended')}><Ban size={14} /> Suspend</ConfirmButton>
+          <button type="button" className="cpa-btn" disabled={busy} onClick={() => void bulk('unsuspend', 'Suspension lifted')}>Lift suspension</button>
+          <button type="button" className="cpa-icon-btn" onClick={() => setPicked(new Set())} aria-label="Clear selection"><X size={15} /></button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -422,13 +402,8 @@ function AuditTab({ openMember }: { openMember: (id: string) => void }) {
   const exportCsv = async () => {
     setExporting(true);
     try {
-      const res = await fetch(`/api/admin/audit/export.csv?${qs}`, { credentials: 'same-origin' });
-      if (!res.ok) throw new Error('Export failed');
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement('a');
-      a.href = url; a.download = `cinepulse-audit-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-      URL.revokeObjectURL(url);
-    } finally { setExporting(false); }
+      await downloadFile(`/api/admin/audit/export.csv?${qs}`, `cinepulse-audit-${new Date().toISOString().slice(0, 10)}.csv`);
+    } catch (e) { setErr((e as Error).message); } finally { setExporting(false); }
   };
   return (
     <Card title="Audit log" icon={<KeyRound size={15} />} wide extra={
@@ -481,8 +456,10 @@ function ActivityTab({ counts, openMember }: { counts: Overview['activityCounts'
 }
 
 // ─── Page ────────────────────────────────────────────────────────────────────
+const TABS: Tab[] = ['overview', 'insights', 'members', 'verification', 'content', 'data', 'audit', 'activity', 'system'];
+
 export default function AdminConsole() {
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTabState] = useState<Tab>('overview');
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState('');
   const [auto, setAuto] = useState(true);
@@ -493,6 +470,27 @@ export default function AdminConsole() {
   const [toastText, setToastText] = useState('');
   const inFlight = useRef(false);
   const [, setTick] = useState(0);
+  const [finding, setFinding] = useState(false);
+  const { attention, error: attentionError, reload: reloadAttention } = useAttention(refreshKey, !!data);
+
+  // The open section lives in the address (?tab=members), so it survives a refresh and can be shared.
+  const setTab = useCallback((next: Tab) => {
+    setTabState(next);
+    const url = new URL(window.location.href);
+    if (next === 'overview') url.searchParams.delete('tab'); else url.searchParams.set('tab', next);
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab') as Tab | null;
+    if (wanted && TABS.includes(wanted)) setTabState(wanted);
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinding((v) => !v); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const toast = useCallback((t: string) => { setToastText(t); window.setTimeout(() => setToastText((cur) => (cur === t ? '' : cur)), 3200); }, []);
   const load = useCallback(async () => {
@@ -512,6 +510,7 @@ export default function AdminConsole() {
 
   const tabs = useMemo<Array<[Tab, string, ReactNode]>>(() => [
     ['overview', 'Overview', <Zap key="o" size={14} />], ['insights', 'Insights', <TrendingUp key="i" size={14} />], ['members', 'Members', <Users key="m" size={14} />],
+    ['verification', 'Verification', <BadgeCheck key="b" size={14} />],
     ['content', 'Content', <FileText key="c" size={14} />], ['data', 'Data', <Eye key="d" size={14} />], ['audit', 'Audit log', <KeyRound key="a" size={14} />],
     ['activity', 'Activity', <Activity key="v" size={14} />], ['system', 'System', <ShieldCheck key="s" size={14} />],
   ], []);
@@ -539,23 +538,25 @@ export default function AdminConsole() {
           {data?.partial?.length ? <p className="cpa-partial">Some sections didn’t load in time ({data.partial.join(', ')}); they fill in on the next refresh.</p> : null}
         </div>
         <div className="cpa-head-actions">
+          <button type="button" className="cpa-btn" onClick={() => setFinding(true)}><Search size={14} /> Find <kbd className="cpa-kbd">Ctrl K</kbd></button>
           {tab === 'overview' && <button type="button" className="cpa-btn" onClick={() => setAuto((v) => !v)}>{auto ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Resume</>}</button>}
           <button type="button" className="cpa-btn is-ok" onClick={() => { void load(); setRefreshKey((n) => n + 1); }} disabled={busy}><RefreshCw size={14} className={busy ? 'is-spin' : ''} /> Refresh</button>
         </div>
       </header>
 
-      <nav className="cpa-tabs" role="tablist" aria-label="Admin sections">
-        {tabs.map(([id, l, icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>{icon}{l}</button>)}
+      <nav className="cpa-tabs" aria-label="Admin sections">
+        <div className="cpa-tablist" role="tablist" aria-label="Sections">{tabs.map(([id, l, icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>{icon}{l}{id === 'verification' && !!attention?.counts.verification && <span className="cpa-dot-count">{attention.counts.verification}<span className="sr-only"> waiting</span></span>}</button>)}</div>
         <span className="cpa-tabs-gap" />
-        <Link href="/admin/reports" className="cpa-tool"><Flag size={13} /> Reports</Link>
+        <Link href="/admin/reports" className="cpa-tool"><Flag size={13} /> Reports{!!attention?.counts.reports && <span className="cpa-dot-count">{attention.counts.reports}<span className="sr-only"> open</span></span>}</Link>
         <Link href="/admin/announce" className="cpa-tool"><Mail size={13} /> Announce</Link>
         <Link href="/admin/demo-crowd" className="cpa-tool"><Users size={13} /> Demo crowd</Link>
         <Link href="/admin/ai-community" className="cpa-tool"><Bot size={13} /> AI community</Link>
       </nav>
 
       <div className="cpa-panel" key={tab}>
-        {tab === 'overview' && <OverviewTab data={data} days={days} setDays={setDays} openMember={setMember} goTab={setTab} />}
-        {tab === 'members' && <MembersTab openMember={setMember} refreshKey={refreshKey} />}
+        {tab === 'overview' && <OverviewTab data={data} attention={<AttentionCard data={attention} error={attentionError} onRetry={reloadAttention} goTab={(t: AttentionTab) => setTab(t)} />} days={days} setDays={setDays} openMember={setMember} goTab={setTab} />}
+        {tab === 'members' && <MembersTab openMember={setMember} refreshKey={refreshKey} toast={toast} onChanged={() => setRefreshKey((n) => n + 1)} />}
+        {tab === 'verification' && <VerificationTab openMember={setMember} refreshKey={refreshKey} toast={toast} onChanged={() => setRefreshKey((n) => n + 1)} />}
         {tab === 'content' && <ContentTab openMember={setMember} toast={toast} />}
         {tab === 'audit' && <AuditTab openMember={setMember} />}
         {tab === 'activity' && <ActivityTab counts={data?.activityCounts ?? []} openMember={setMember} />}
@@ -565,6 +566,7 @@ export default function AdminConsole() {
       </div>
 
       {member && <MemberDrawer key={member} id={member} onClose={() => setMember(null)} onChanged={() => setRefreshKey((n) => n + 1)} toast={toast} openMember={setMember} />}
+      {finding && <QuickFind onClose={() => setFinding(false)} openMember={setMember} goTab={setTab} tabs={tabs.map(([id, l]) => [id, l])} />}
       {toastText && <div className="cpa-toast" role="status">{toastText}</div>}
       <p className="cpa-foot">Every admin action here is recorded in the audit log. Visitors are counted by a random id on their device; guests stay anonymous.</p>
     </main>

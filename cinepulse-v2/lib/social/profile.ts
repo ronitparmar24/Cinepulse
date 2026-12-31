@@ -4,6 +4,7 @@ import type { PublicProfile, VisibilityLevel, UserStats } from '../types';
 import { resolveVisibility } from './visibility';
 import { titleById, titleIdAvailable } from '../catalog';
 import { bad, HttpError } from '../errors';
+import { recheckAfterRename } from '../verification';
 
 export interface ProfileStats {
   filmsWatchedThisYear: number;
@@ -206,7 +207,7 @@ export async function updateUserProfile(
     region?: string;
   },
   options: { nowMs?: number } = {},
-): Promise<{ success: boolean; error?: string; status?: number; code?: string; nextChangeAt?: string | null; username?: string; suggestions?: string[] }> {
+): Promise<{ success: boolean; error?: string; status?: number; code?: string; nextChangeAt?: string | null; username?: string; suggestions?: string[]; verificationReset?: boolean }> {
   const d = db();
   const nowMs = options.nowMs ?? Date.now();
   const current = (await getUserById(userId));
@@ -255,7 +256,14 @@ export async function updateUserProfile(
   }
   const nextRegion = updates.region !== undefined ? updates.region : (current.region || 'IN');
 
+  // The tick vouches for a name: a verified member who changes theirs goes back in the queue.
+  const shownName = String(current.display_name || current.name || '');
+  const renamed = usernameChanged || (nextDisplayName !== undefined && nextDisplayName.toLowerCase() !== shownName.toLowerCase());
+  let verificationReset = false;
+
   const write = async () => {
+    verificationReset = renamed && Boolean(Number(current.is_verified)) && await recheckAfterRename(userId,
+      { displayName: shownName, username: current.username }, { displayName: nextDisplayName ?? shownName, username: nextUsername });
     if (usernameChanged) {
       const stamp = new Date(nowMs).toISOString();
       // Whoever held the new handle before (including this member, reclaiming an old one) no
@@ -302,6 +310,7 @@ export async function updateUserProfile(
     success: true,
     username: nextUsername,
     nextChangeAt: usernameChanged ? addDays(new Date(nowMs).toISOString(), USERNAME_COOLDOWN_DAYS) : undefined,
+    verificationReset,
   };
 }
 
@@ -888,7 +897,7 @@ export async function getPublicProfile(
     bio: user.bio,
     avatarUrl: user.avatar_url,
     profileVisibility: user.profile_visibility || 'public',
-    isVerified: Boolean(user.is_verified),
+    isVerified: Boolean(Number(user.is_verified)) && !Number(user.is_ai) && !Number(user.is_demo) && !Number(user.is_seed),
     isSeed: Boolean(user.is_seed),
     isAi: Boolean(user.is_ai),
     isDemo: Boolean(Number(user.is_demo)),

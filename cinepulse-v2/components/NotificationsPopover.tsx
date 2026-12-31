@@ -7,6 +7,7 @@ import { api, money } from './client';
 import { useApp } from './Context';
 import { milestoneText } from '@/lib/goalText';
 import { openList } from './listLinks';
+import { VerifiedMark, refreshVerified } from './VerifiedBadge';
 
 /** Alerts about a title rather than something a person did. */
 const TITLE_ALERTS = new Set(['release_day', 'now_streaming', 'leaving_soon', 'person_project', 'call_resolved']);
@@ -152,6 +153,7 @@ export function NotificationsBell({
       loadedAt.current = Date.now();
       setNotifications(items);
       setNextCursor(res.nextCursor ?? null);
+      if (items.some((n) => n.type === 'verified' && !n.readAt)) refreshVerified();
       return items;
     } catch {
       setLoadFailed(true);
@@ -233,7 +235,7 @@ export function NotificationsBell({
       return () => openTitle(id, 'reviews');
     }
     const username = n.actor?.username || n.actorUsername;
-    if (username && n.type !== 'milestone' && n.type !== 'taste_recommendation') return () => router.push(`/u/${encodeURIComponent(username)}`);
+    if (username && n.type !== 'milestone' && n.type !== 'taste_recommendation' && n.type !== 'verification_declined') return () => router.push(`/u/${encodeURIComponent(username)}`);
     return null;
   }
 
@@ -259,6 +261,8 @@ export function NotificationsBell({
       case 'call_resolved': text = n.outcome
         ? <>Your {n.outcome.choice} call on <b>{n.title?.title}</b> was {n.outcome.correct ? 'right' : 'wrong'}{n.outcome.revenue ? `: it made ${money(n.outcome.revenue)}` : ''}.</>
         : <>Your call on <b>{n.title?.title || 'a film'}</b> is settled.</>; break;
+      case 'verified': text = <><b>You’re verified.</b> The blue tick now shows next to your name.</>; break;
+      case 'verification_declined': text = <>Your <b>verification request</b> wasn’t approved this time{n.targetTitle ? <>: “{n.targetTitle}”</> : '.'}</>; break;
       case 'taste_recommendation': text = <><b>Taste match:</b> a film that fits your taste is in cinemas now.</>; break;
       case 'follow_request': text = <><b>{actorName}</b> asked to follow you.</>; break;
       case 'followed_you': text = <><b>{actorName}</b> started following you.</>; break;
@@ -279,6 +283,8 @@ export function NotificationsBell({
       avatar = n.title?.poster
         ? <img className="nt-poster" src={n.title.poster.replace('/w500/', '/w185/')} alt="" width={36} height={54} />
         : <span className="nt-icon">{n.type === 'release_day' ? <BellRing size={16} /> : n.type === 'call_resolved' ? <Target size={16} /> : n.type === 'person_project' ? <Clapperboard size={16} /> : <PlayCircle size={16} />}</span>;
+    } else if (n.type === 'verified' || n.type === 'verification_declined') {
+      avatar = <span className="nt-icon is-verified"><VerifiedMark size={20} className={n.type === 'verified' ? '' : 'is-ghost'} /></span>;
     } else if (n.type === 'milestone' || n.type === 'taste_recommendation') {
       avatar = <span className="nt-icon">{n.type === 'milestone' ? <Trophy size={16} /> : <ListChecks size={16} />}</span>;
     } else {
