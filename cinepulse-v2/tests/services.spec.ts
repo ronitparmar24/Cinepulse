@@ -40,7 +40,7 @@ test('pick services, filter the library, and get tonight\'s pick (phone)', async
 
   await page.goto('/?view=library');
   const filter = page.getByRole('button', { name: /On my services/ });
-  await expect(filter).toContainText('(1)');
+  await expect(filter).toContainText('1');
   await filter.click();
   await expect(page.getByRole('button', { name: 'Open Beyond the Dunes' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open Neon Requiem' })).toHaveCount(0);

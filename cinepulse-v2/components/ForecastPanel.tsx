@@ -103,7 +103,7 @@ function driverIcon(label: string) {
 function Odometer({ value, run }: { value: number; run: boolean }) {
   const digits = String(Math.max(0, Math.round(value))).split('');
   return (
-    <span className="pdb-odo" aria-label={String(Math.round(value))}>
+    <span className="pdb-odo" role="img" aria-label={String(Math.round(value))}>
       {digits.map((d, i) => (
         <span key={`${digits.length}-${i}`} className="pdb-odo-col" aria-hidden="true">
           <span className="pdb-odo-strip" style={{ transform: `translateY(-${run ? Number(d) * 10 : 0}%)`, transitionDelay: `${120 + i * 110}ms` }}>
@@ -384,7 +384,7 @@ function SignalTiles({ pred }: { pred: Prediction }) {
             <li key={d.label} className={`pdb-tile is-${d.impact}`} style={{ '--i': i } as CSSProperties}>
               <span className="pdb-tile-top">
                 <span className="pdb-tile-icon"><Icon size={16} /></span>
-                <span className="pdb-tile-dir" aria-label={d.impact === 'positive' ? 'Helps' : d.impact === 'negative' ? 'Hurts' : 'Neutral'}>
+                <span className="pdb-tile-dir" role="img" aria-label={d.impact === 'positive' ? 'Helps' : d.impact === 'negative' ? 'Hurts' : 'Neutral'}>
                   {d.impact === 'positive' ? <TrendingUp size={14} /> : d.impact === 'negative' ? <TrendingDown size={14} /> : <Minus size={14} />}
                 </span>
               </span>
@@ -465,6 +465,9 @@ function YourCall({ title, pulse, model, pick, onSaved }: { title: Title; pulse:
   const [error, setError] = useState('');
   const [stamped, setStamped] = useState(false);
   const [flash, setFlash] = useState(false);
+
+  // Anything changed after saving is not saved yet, so the button must offer to save again.
+  useEffect(() => { setStamped(false); }, [choice, confidence, reason]);
 
   // An outcome button in the hero picks a side here.
   useEffect(() => {

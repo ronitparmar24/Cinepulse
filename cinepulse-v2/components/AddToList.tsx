@@ -75,7 +75,7 @@ function AddToListDialog({ titleId, titleName, onClose }: { titleId: string; tit
           <button type="submit" className="button primary small" disabled={!name.trim() || creating}>{creating ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />} Create</button>
         </form>
         {error ? <ErrorBox message={error} retry={load} /> : lists === null ? (
-          <div className="al-rows" aria-busy="true" aria-label="Loading your lists">{[0, 1, 2].map((i) => <div key={i} className="ex-skel al-skel" />)}</div>
+          <div className="al-rows" aria-busy="true" role="status" aria-label="Loading your lists">{[0, 1, 2].map((i) => <div key={i} className="ex-skel al-skel" />)}</div>
         ) : lists.length === 0 ? (
           <p className="al-none">You have no lists yet. Name one above and this title goes straight in. New lists are public; you can change that when you edit one.</p>
         ) : (

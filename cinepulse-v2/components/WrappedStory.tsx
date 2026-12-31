@@ -44,7 +44,7 @@ function Big({ n, reduced }: { n: number; reduced: boolean }) {
 function Stars({ rating }: { rating: number | null }) {
   if (rating === null) return null;
   const full = Math.floor(rating);
-  return <span className="wr-stars" aria-label={`${rating} stars`}>{'★'.repeat(full)}{rating - full >= 0.5 ? '½' : ''}</span>;
+  return <span className="wr-stars" role="img" aria-label={`${rating} stars`}>{'★'.repeat(full)}{rating - full >= 0.5 ? '½' : ''}</span>;
 }
 
 type CardFormat = 'story' | 'post' | 'square' | 'wide';

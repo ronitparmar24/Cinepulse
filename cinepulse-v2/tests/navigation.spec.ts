@@ -29,7 +29,7 @@ test.describe('shareable navigation and title dialogs',()=>{
  });
 
  test('closing restores the source card focus without adding a back loop',async({page})=>{
-  await page.goto('/?view=community');await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Discover',exact:true}).click();const open=page.getByRole('button',{name:'Open Beyond the Dunes',exact:true});await open.click();await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goto('/?view=community');await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();const open=page.getByRole('button',{name:'Open Beyond the Dunes',exact:true});await open.click();await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button',{name:'Close dialog',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(open).toBeFocused();
   await page.goBack();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page).toHaveURL(/view=community/);
  });
@@ -44,6 +44,6 @@ test.describe('shareable navigation and title dialogs',()=>{
   await page.route('**/api/config',route=>route.fulfill({json:{mode:'tmdb',region:'IN',message:'TMDB configured',health:{status:'configured',checkedAt:null,message:'Not checked'}}}));
   await page.route('**/api/config/health',route=>route.fulfill({json:{mode:'tmdb',region:'IN',message:'TMDB unavailable',health:{status:'unavailable',checkedAt:new Date().toISOString(),message:'Provider could not be reached.'}}}));
   await page.goto('/');await expect(page.getByRole('navigation',{name:'Mobile navigation'})).toBeVisible();await expect(page.getByText('TMDB catalog · Unavailable')).toBeVisible();await expect(page.getByRole('button',{name:'Retry connection'})).toBeVisible();
-  await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Calendar',exact:true}).click();await expect(page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Calendar',exact:true})).toHaveAttribute('aria-current','page');
+  const films=page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Films',exact:true});await films.click();await expect(films).toHaveAttribute('aria-current','page');
  });
 });

@@ -637,7 +637,7 @@ export function ChatMessage({
         >
           {/* Live Evidence Trail while streaming */}
           {!isUser && message.isStreaming && message.toolTrace && message.toolTrace.length > 0 && (
-            <div className="chat-tool-trail" aria-label="Checking data sources">
+            <div className="chat-tool-trail" role="group" aria-label="Checking data sources">
               {message.toolTrace.map((tool, i) => (
                 <div
                   key={i}
@@ -666,7 +666,7 @@ export function ChatMessage({
 
           {/* Streaming typing indicator when empty */}
           {message.isStreaming && !message.content && (
-            <div className="chat-typing-indicator" aria-label="CinePulse is thinking">
+            <div className="chat-typing-indicator" role="status" aria-label="CinePulse is thinking">
               <span className="dot" />
               <span className="dot" />
               <span className="dot" />
@@ -772,7 +772,7 @@ export function ChatMessage({
 
 
               {timeLabel && (
-                <span className="chat-msg-timestamp" aria-label="Message time">
+                <span className="chat-msg-timestamp">
                   {timeLabel}
                 </span>
               )}
@@ -782,7 +782,7 @@ export function ChatMessage({
 
         {/* User hover timestamp */}
         {isUser && timeLabel && (
-          <span className="chat-msg-timestamp chat-msg-timestamp--user" aria-label="Message time">
+          <span className="chat-msg-timestamp chat-msg-timestamp--user">
             {timeLabel}
           </span>
         )}

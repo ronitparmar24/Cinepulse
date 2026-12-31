@@ -77,7 +77,7 @@ export function PeopleView() {
         sub="Pick actors, directors, writers or composers. See everything they have coming, and hear about it when something new is announced." />
 
       {error && !mine && <ErrorBox message={error} retry={() => load()} />}
-      {waiting && <div className="pv-rail" aria-busy="true" aria-label="Loading the people you follow">{Array.from({ length: 6 }, (_, i) => <span key={i} className="ex-skel pv-skel" />)}</div>}
+      {waiting && <div className="pv-rail" aria-busy="true" role="status" aria-label="Loading the people you follow">{Array.from({ length: 6 }, (_, i) => <span key={i} className="ex-skel pv-skel" />)}</div>}
 
       {mine && mine.people.length > 0 && (
         <>
@@ -170,7 +170,7 @@ function FindPeople({ followed, onOpen, first }: { followed: Set<number> | null;
         </label>
       </div>
       {people === null ? (
-        <div className="pv-grid" aria-busy="true" aria-label="Loading people">{Array.from({ length: 10 }, (_, i) => <span key={i} className="ex-skel pv-skel-card" />)}</div>
+        <div className="pv-grid" aria-busy="true" role="status" aria-label="Loading people">{Array.from({ length: 10 }, (_, i) => <span key={i} className="ex-skel pv-skel-card" />)}</div>
       ) : failed ? (
         <ErrorBox message="People could not load." retry={() => setAttempt((a) => a + 1)} />
       ) : people.length === 0 ? (

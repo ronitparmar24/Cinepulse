@@ -233,9 +233,9 @@ export function ReviewThread({ reviewId, authorName, target = 'review', onCountC
 
   const left = MAX - text.length;
   return (
-    <div className="rt" aria-label={`Comments on ${authorName}’s ${target}`}>
+    <div className="rt" role="group" aria-label={`Comments on ${authorName}’s ${target}`}>
       {items === null ? (
-        <div className="rt-skeleton" aria-label="Loading comments">
+        <div className="rt-skeleton" role="status" aria-label="Loading comments">
           {[0, 1].map((i) => <div key={i} className="rt-skel-row"><i /><span><b /><b /></span></div>)}
         </div>
       ) : error ? (

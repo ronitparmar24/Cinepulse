@@ -8576,6 +8576,10 @@ button.ovx-cast-card:focus-visible img { filter: none; transform: scale(1.09); }
   animation: ovx-ambient-drift 40s ease-in-out infinite alternate;
 }
 .ovx-content > *:not(.ovx-ambient-layer) { position: relative; z-index: 1; }
+/* The glow and hero backdrops are wider than the dialog. "clip", unlike "hidden", leaves nothing to scroll to,
+   so focusing a control can no longer slide the whole dialog sideways. */
+.ovx-content { overflow-x: clip; }
+.ovx-hero { overflow: clip; }
 
 /* Frosted-glass surface shared by every card in the modal */
 .ovx-content .ovx-card,

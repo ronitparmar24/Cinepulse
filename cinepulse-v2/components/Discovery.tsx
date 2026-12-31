@@ -184,7 +184,7 @@ function InTheatersBanner({
               </button>
             )}
             {list.length > 1 && (
-              <div className="theaters-nav" aria-label="Slide controls">
+              <div className="theaters-nav" role="group" aria-label="Slide controls">
                 <button
                   type="button"
                   className="icon glass"

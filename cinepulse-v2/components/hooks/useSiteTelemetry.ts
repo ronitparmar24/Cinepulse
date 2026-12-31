@@ -37,7 +37,9 @@ function deviceInfo() {
 
 function send(path: string, body: Record<string, unknown>) {
   // keepalive lets the last beat go out even while the page is closing.
-  void fetch(`/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true, credentials: 'same-origin' }).catch(() => {});
+  void fetch(`/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true, credentials: 'same-origin' })
+    .then((r) => r.text()) // read the reply, or the browser keeps the request open
+    .catch(() => {});
 }
 
 export function useSiteTelemetry(view: string) {

@@ -24,7 +24,7 @@ function Avatar({ entry }: { entry: LeaderboardEntry }) {
 function Podium({ entries, meId }: { entries: LeaderboardEntry[]; meId?: string }) {
   const byPlace = [2, 1, 3].map((place) => ({ place, entry: entries.find((e) => e.rank === place) ?? entries[place - 1] }));
   return (
-    <div className="pk-podium" aria-label="Top three forecasters">
+    <div className="pk-podium" role="group" aria-label="Top three forecasters">
       {byPlace.map(({ place, entry }) => entry ? (
         <div key={place} className={`pk-pod p${place} ${entry.entityId === meId ? 'is-me' : ''}`}>
           <span className="pk-pod-avatar"><Avatar entry={entry} /><span className="pk-pod-medal" aria-hidden="true">{place}</span></span>
@@ -49,7 +49,7 @@ function Podium({ entries, meId }: { entries: LeaderboardEntry[]; meId?: string 
 
 function LeaderboardSkeleton() {
   return (
-    <div className="leaderboard-container" aria-busy="true" aria-label="Loading leaderboard">
+    <div className="leaderboard-container" aria-busy="true" role="status" aria-label="Loading leaderboard">
       <div className="ex-skel" style={{ height: 190, borderRadius: 26, marginBottom: 22 }} />
       <div className="pk-skel-podium">
         {[116, 150, 92].map((h, i) => <div key={i}><div className="ex-skel pk-skel-avatar" /><div className="ex-skel pk-skel-line w60" style={{ width: 80 }} /><div className="ex-skel pk-skel-block" style={{ height: h }} /></div>)}
@@ -271,7 +271,7 @@ export function LeaderboardView() {
                   >
                     <td>
                       {entry.rank <= 3
-                        ? <span className={`pk-medal m${entry.rank}`} aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
+                        ? <span className={`pk-medal m${entry.rank}`} role="img" aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
                         : <span className="rank-num">#{entry.rank}</span>}
                     </td>
                     <td>

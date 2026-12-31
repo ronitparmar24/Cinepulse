@@ -9,7 +9,7 @@ async function signedIn(page: Page, state: { reminders: string[]; prefs: { watch
   await page.route('**/api/auth/me', (r) => r.fulfill({ json: { user } }));
   await page.route('**/api/privacy/settings', (r) => r.fulfill({ json: { settings: { watchlistVisibility: 'public', diaryVisibility: 'public', ratingsVisibility: 'public', reviewsVisibility: 'public', predictionsVisibility: 'public', activityVisibility: 'followers_only', showInSearch: true, allowActivityFrom: 'everyone' } } }));
   await page.route('**/api/notifications/unread-count', (r) => r.fulfill({ json: { count: 1 } }));
-  await page.route('**/api/notifications', (r) => r.fulfill({ json: { items: [{ id: 1, userId: user.id, actorId: user.id, actor: { id: user.id, username: 'asha', displayName: 'Asha Rao' }, type: 'release_day', targetType: 'title', targetId: 'demo-dunes', title: { id: 'demo-dunes', title: 'Beyond the Dunes', poster: '/assets/dunes.webp' }, readAt: null, createdAt: new Date().toISOString() }], nextCursor: null, hasMore: false } }));
+  await page.route('**/api/notifications?*', (r) => r.fulfill({ json: { items: [{ id: 1, userId: user.id, actorId: user.id, actor: { id: user.id, username: 'asha', displayName: 'Asha Rao' }, type: 'release_day', targetType: 'title', targetId: 'demo-dunes', title: { id: 'demo-dunes', title: 'Beyond the Dunes', poster: '/assets/dunes.webp' }, readAt: null, createdAt: new Date().toISOString() }], nextCursor: null, hasMore: false } }));
   await page.route('**/api/reminders**', async (r) => {
     const url = new URL(r.request().url());
     const method = r.request().method();

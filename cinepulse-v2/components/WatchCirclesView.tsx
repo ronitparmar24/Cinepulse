@@ -162,7 +162,7 @@ export function WatchCirclesView() {
 
   if (loading) {
     return (
-      <div className="ci-page" aria-busy="true" aria-label="Loading circles">
+      <div className="ci-page" aria-busy="true" role="status" aria-label="Loading circles">
         {hero}
         <div className="ci-bar">
           <div className="ci-chips">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="ex-skel ci-skel-chip" />)}</div>
@@ -428,7 +428,7 @@ export function WatchCirclesView() {
 /** Stand-ins shaped like the circle summary and its four cards. */
 function CircleDetailsSkeleton() {
   return (
-    <div className="ci-body" aria-busy="true" aria-label="Loading circle">
+    <div className="ci-body" aria-busy="true" role="status" aria-label="Loading circle">
       <div className="glass ci-card ci-summary">
         <div className="ci-summary-main">
           <div className="ex-skel ci-skel-mark" />

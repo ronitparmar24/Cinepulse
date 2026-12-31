@@ -85,7 +85,7 @@ function ReleasedResultCard({ data }: { data: any }) {
           <span className={`chat-result-gross tone-${tone}`}>{money(gross)}</span>
           {data.actualInrCrores && <span className="chat-metric__sub">{data.actualInrCrores}</span>}
           {target && (
-            <div className="chat-breakeven" aria-label={`Breakeven target ${money(target)}`}>
+            <div className="chat-breakeven" role="group" aria-label={`Breakeven target ${money(target)}`}>
               <div className="chat-breakeven__bar">
                 <span style={{ width: `${Math.min(100, (gross / target) * 100)}%` }} />
               </div>

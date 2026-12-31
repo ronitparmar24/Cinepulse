@@ -318,7 +318,7 @@ export function ActivityFeed() {
                         <div className="fd-film-main">
                           <button type="button" className="fd-title" onClick={() => openTitle(event.targetId)}>{titleName}</button>
                           {rating !== null && rating > 0 && (
-                            <span className="fd-stars" aria-label={`Rated ${ratingLabel(Math.min(rating, 5))} out of 5`}>
+                            <span className="fd-stars" role="img" aria-label={`Rated ${ratingLabel(Math.min(rating, 5))} out of 5`}>
                               <span aria-hidden="true">{starText(Math.min(rating, 5))}</span>
                               <span className="fd-stars-rest" aria-hidden="true">{'★'.repeat(Math.max(0, 5 - Math.ceil(Math.min(rating, 5))))}</span>
                             </span>
@@ -472,7 +472,7 @@ export function ActivityFeed() {
 /** Stand-ins shaped like feed cards: avatar + two lines, then a poster beside text. */
 function FeedSkeleton() {
   return (
-    <div className="fd-list" aria-busy="true" aria-label="Loading activity">
+    <div className="fd-list" aria-busy="true" role="status" aria-label="Loading activity">
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className="fd-card fd-skel-card ex-in" style={stagger(i, 70)}>
           <div className="fd-head">

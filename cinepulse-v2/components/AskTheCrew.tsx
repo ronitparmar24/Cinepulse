@@ -100,7 +100,7 @@ export function AskTheCrew({ titleId }: { titleId: string }) {
       ) : takes.length > 0 ? (
         <div key={selected}>
           {verdict && verdict.tone !== 'neutral' && (
-            <div className="cx-consensus" aria-label={`${verdict.text}: ${verdict.yes} of ${verdict.total} critics say ${verdict.yesLabel ?? 'yes'}`}>
+            <div className="cx-consensus" role="group" aria-label={`${verdict.text}: ${verdict.yes} of ${verdict.total} critics say ${verdict.yesLabel ?? 'yes'}`}>
               <span className="cx-consensus-label">
                 {verdict.label}
                 <b className={verdict.tone === 'hit' ? 'is-hit' : 'is-flop'}>{verdict.text}</b>
@@ -152,9 +152,9 @@ export function AskTheCrew({ titleId }: { titleId: string }) {
                       <span className="cx-verdict-num">{take.confidence}%</span>
                     </div>
                   )}
-                  <p className="cx-take" aria-label={take.take}>
+                  <p className="cx-take">
                     {words.map((w, wi) => (
-                      <span key={wi} aria-hidden="true" style={{ '--w': wi } as CSSProperties}>{w} </span>
+                      <span key={wi} style={{ '--w': wi } as CSSProperties}>{w} </span>
                     ))}
                   </p>
                 </article>

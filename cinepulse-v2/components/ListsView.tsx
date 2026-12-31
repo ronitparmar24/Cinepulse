@@ -132,7 +132,7 @@ function Shelves({ shelf, onShelf, onOpen, onCreate }: {
       ) : error && !list ? (
         <ErrorBox message={error} retry={() => setAttempt((a) => a + 1)} />
       ) : !list ? (
-        <div className="ls-grid" aria-busy="true" aria-label="Loading lists">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ex-skel ls-skel" />)}</div>
+        <div className="ls-grid" aria-busy="true" role="status" aria-label="Loading lists">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ex-skel ls-skel" />)}</div>
       ) : list.length === 0 ? (
         shelf === 'mine' ? (
           <div className="ls-ideas">
@@ -310,7 +310,7 @@ function ListPage({ id, preview, onBack }: { id: string; preview: ListCardView |
       )}
 
       {!list ? (
-        <div className="ls-films" aria-busy="true" aria-label="Loading titles">{Array.from({ length: Math.min(Math.max(preview?.filmCount ?? 6, 4), 12) }, (_, i) => <div key={i} className="ex-skel ex-skel-poster" />)}</div>
+        <div className="ls-films" aria-busy="true" role="status" aria-label="Loading titles">{Array.from({ length: Math.min(Math.max(preview?.filmCount ?? 6, 4), 12) }, (_, i) => <div key={i} className="ex-skel ex-skel-poster" />)}</div>
       ) : films.length === 0 ? (
         <Empty icon={Clapperboard} title="This list is empty." action={own ? <button type="button" className="button primary small" onClick={() => setEditing(true)}><Plus size={14} /> Add titles</button> : undefined}>
           {own ? 'Add a few titles to get it going.' : 'Its owner hasn’t added anything yet.'}

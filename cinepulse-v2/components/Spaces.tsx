@@ -65,7 +65,7 @@ export function Library(){
  <NextUpRail/>
  <StatsDashboard userId={user.id} refreshKey={statsKey} onOpenTitle={id=>openTitle(id)}/>
  <div className="filter-bar"><Segmented value={status}>{[['all','Everything'],['watchlist','Watchlist'],['watching','Watching'],['watched','Watched']].map(([key,label])=><button key={key} className={status===key?'active':''} onClick={()=>setStatus(key)}>{label}</button>)}</Segmented><div className="filter-selects"><input className="library-search" aria-label="Search your library" placeholder="Search your library…" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Sort library" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Recently saved</option><option value="title">Title A–Z</option><option value="rating">Your highest rated</option></select><a className="icon" href="/api/export" download aria-label="Export your data"><Download size={18}/></a></div></div>
- {library.length>0&&<div ref={smartRow} className="sl-row" role="group" aria-label="Smart lists">{SMART_LISTS.map((l,i)=>{const Icon=SMART_ICONS[l.id];const on=smart===l.id;return <button key={l.id} type="button" className={`sl-chip ${on?'is-on':''}`} aria-pressed={on} onClick={()=>setSmart(l.id)} style={{'--i':i} as React.CSSProperties}><Icon size={14} aria-hidden/>{l.label}<span className="sl-count" aria-label={`${smartCounts[l.id]} titles`}>{smartCounts[l.id]}</span></button>;})}</div>}
+ {library.length>0&&<div ref={smartRow} className="sl-row" role="group" aria-label="Smart lists">{SMART_LISTS.map((l,i)=>{const Icon=SMART_ICONS[l.id];const on=smart===l.id;return <button key={l.id} type="button" className={`sl-chip ${on?'is-on':''}`} aria-pressed={on} onClick={()=>setSmart(l.id)} style={{'--i':i} as React.CSSProperties}><Icon size={14} aria-hidden/>{l.label}<span className="sl-count" role="img" aria-label={`${smartCounts[l.id]} titles`}>{smartCounts[l.id]}</span></button>;})}</div>}
  {entries.length?<div key={smart} className="poster-grid library-grid sl-grid">{entries.map(({title,status:state,rating,updatedAt},i)=><div key={title.id}><Poster title={title} index={i}/><div className="library-entry-footer"><label><span>{state==='watchlist'?'Want to watch':state==='watching'?'Watching':'Watched'}</span><select aria-label={`Library status for ${title.title}`} value={state} disabled={busyIds.has(title.id)} onChange={e=>{const next=e.target.value as 'watchlist'|'watching'|'watched';void updateLibrary(title,next)}}><option value="watchlist">Want to watch</option><option value="watching" disabled={!isReleased(title.releaseDate)}>Watching</option><option value="watched" disabled={!isReleased(title.releaseDate)}>Watched</option></select></label>{rating!==null&&<span className="mint">★ {rating}</span>}{(matches[title.id]?.length??0)>0&&<span className="svc-mini"><PlayCircle size={12}/> {matches[title.id].join(', ')}</span>}{state==='watched'&&<button type="button" className="library-share" onClick={()=>setSharing({id:title.id,title:title.title,v:updatedAt})} aria-label={`Share that you watched ${title.title}`}><Share2 size={13}/> Share</button>}<small title={new Date(updatedAt).toLocaleString('en-IN')}>{snapshotLabel(title)}</small></div></div>)}</div>:!library.length?<Empty title="Your next movie night starts here." icon={Bookmark}>Tap the + on any poster to build your personal collection.</Empty>:smart==='services'&&!hasServices?<Empty title="Pick your services first." icon={PlayCircle}>Choose the streaming services you pay for in your profile → Services, and this list fills with what you can watch right now.</Empty>:<div key={`empty-${smart}`} className="sl-empty"><Empty title={smartDef.emptyTitle} icon={SMART_ICONS[smart]}>{status!=='all'||query?'Nothing matches here with your current filter or search.':smartDef.emptyBody}</Empty></div>}</>}
  {sharing&&<ShareSheet kind="watched" id={sharing.id} title={sharing.title} version={sharing.v} onClose={()=>setSharing(null)}/>}
  </section>;
@@ -100,7 +100,7 @@ type CommunityFilter='all'|'humans'|'ai-crew'|'first-impression'|'review'|'mine'
 type CommunitySort='latest'|'liked'|'discussed';
 
 function CommunitySkeleton(){
- return <div className="review-grid" aria-busy="true" aria-label="Loading takes">{Array.from({length:4}).map((_,i)=><div key={i} className="cm-skel" style={stagger(i)}><div className="cm-skel-head"><div className="ex-skel cm-skel-avatar"/><div className="cm-skel-lines"><div className="ex-skel pk-skel-line w40"/><div className="ex-skel pk-skel-line w60"/></div></div><div className="ex-skel pk-skel-line w60"/><div className="ex-skel pk-skel-line w80"/><div className="ex-skel pk-skel-line w40"/><div className="pk-skel-chips"><div className="ex-skel pk-skel-chip"/><div className="ex-skel pk-skel-chip"/></div></div>)}</div>;
+ return <div className="review-grid" aria-busy="true" role="status" aria-label="Loading takes">{Array.from({length:4}).map((_,i)=><div key={i} className="cm-skel" style={stagger(i)}><div className="cm-skel-head"><div className="ex-skel cm-skel-avatar"/><div className="cm-skel-lines"><div className="ex-skel pk-skel-line w40"/><div className="ex-skel pk-skel-line w60"/></div></div><div className="ex-skel pk-skel-line w60"/><div className="ex-skel pk-skel-line w80"/><div className="ex-skel pk-skel-line w40"/><div className="pk-skel-chips"><div className="ex-skel pk-skel-chip"/><div className="ex-skel pk-skel-chip"/></div></div>)}</div>;
 }
 
 export function Community(){
@@ -193,7 +193,7 @@ function ClosesChip({releaseDate,now}:{releaseDate:string|null|undefined;now:num
 }
 
 function MarketSkeleton({count=6}:{count?:number}){
- return <div className="pk-markets" aria-busy="true" aria-label="Loading predictions">{Array.from({length:count}).map((_,i)=><div key={i} className="pk-skel-mkt" style={stagger(i)}>
+ return <div className="pk-markets" aria-busy="true" role="status" aria-label="Loading predictions">{Array.from({length:count}).map((_,i)=><div key={i} className="pk-skel-mkt" style={stagger(i)}>
   <div className="pk-skel-row"><div className="ex-skel pk-skel-poster"/><div className="pk-skel-lines"><div className="ex-skel pk-skel-line w80"/><div className="ex-skel pk-skel-line w40"/></div></div>
   <div className="ex-skel pk-skel-big"/><div className="ex-skel pk-skel-bar"/>
   <div className="pk-skel-chips"><div className="ex-skel pk-skel-chip"/><div className="ex-skel pk-skel-chip"/></div>
@@ -279,7 +279,7 @@ function PredictionRow({title,rank,now,onOpen}:{title:Title;rank:number;now:numb
           <button type="button" className="pk-mkt-retry" onClick={()=>{setError('');setAttempt(a=>a+1);}}><RotateCcw size={12} aria-hidden/> Retry</button>
         </div>
       ) : loading ? (
-        <div className="pk-mkt-loading" aria-label="Loading prediction"><div className="ex-skel pk-skel-big"/><div className="ex-skel pk-skel-bar"/></div>
+        <div className="pk-mkt-loading" role="status" aria-label="Loading prediction"><div className="ex-skel pk-skel-big"/><div className="ex-skel pk-skel-bar"/></div>
       ) : kind==='buzz' && pred?.buzz ? (
         <>
           <div className="pk-odds">

@@ -9,6 +9,7 @@ const wrapped = {
   year: new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear(),
   hasData: true, filmsWatched: 37, moviesWatched: 31, seriesWatched: 6, hoursWatched: 68,
   topGenres: [{ name: 'Drama', count: 14 }, { name: 'Thriller', count: 9 }, { name: 'Science Fiction', count: 6 }],
+  genreCount: 8,
   favoriteDecade: '2020s',
   busiestMonth: { month: '2026-07', label: 'July', count: 7 },
   months: [2, 3, 1, 4, 2, 3, 7, 5, 2, 4, 3, 1],
@@ -57,7 +58,7 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop
 
     // Pause auto-advance so each slide is checked deliberately.
     await story.getByRole('button', { name: 'Pause' }).click();
-    const expectations = ['titles', 'You kept coming back to', 'busiest month', 'Top 5', 'Balanced critic', 'calls made', 'Here’s to the next one'];
+    const expectations = ['My year in titles', 'My Cinema Status', 'My top genre', 'My busiest month', 'Top 5', 'Balanced critic', 'My opening calls', 'Share my Wrapped'];
     for (let i = 0; i < expectations.length; i++) {
       await page.keyboard.press('ArrowRight');
       await expect(story.getByText(expectations[i], { exact: false }).first()).toBeVisible();
@@ -66,10 +67,14 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop
     }
 
     // Share falls back to saving the image when the browser cannot share files.
-    const download = page.waitForEvent('download');
     await story.getByRole('button', { name: 'Share my Wrapped' }).click();
-    expect((await download).suggestedFilename()).toMatch(/^cinepulse-wrapped-\d{4}\.png$/);
-    await expect(story.getByRole('status')).toContainText('Saved your card');
+    const sheet = story.getByRole('dialog', { name: 'Share your Wrapped' });
+    await expect(sheet.getByRole('img', { name: /card preview/ })).not.toHaveCount(0);
+    const download = page.waitForEvent('download');
+    await sheet.locator('.ws-share-tile').first().click();
+    expect((await download).suggestedFilename()).toMatch(/^cinepulse-wrapped-\d{4}-\w+\.png$/);
+    await expect(sheet.getByRole('status')).toContainText('Saved to your downloads');
+    await sheet.getByRole('button', { name: 'Close sharing' }).click();
 
     await page.keyboard.press('Escape');
     await expect(story).toHaveCount(0);

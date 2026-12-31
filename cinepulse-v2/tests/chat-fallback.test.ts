@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { streamRuleBased } from '../lib/ai/chat/providers';
+import { streamRuleBased, titleInQuestion } from '../lib/ai/chat/providers';
 import type { SSEEvent } from '../lib/ai/chat/types';
 
 test('Chat Fallback / Lite Mode: works 100% offline with NO API keys', async () => {
@@ -169,4 +169,19 @@ test('Chat Fallback / Lite Mode: trending movie query returns concrete title fol
   const suggestions = events.find((e) => e.type === 'suggestions');
   const items: string[] = (suggestions?.data as any)?.items || [];
   assert.ok(items.some((s) => s.includes(' vs ')), 'Trending suggestions should offer concrete comparison chip');
+});
+
+test('without an AI, the film named in a question is what gets searched', () => {
+  const cases: Array<[string, string]> = [
+    ['Will Beyond the Dunes be a hit?', 'Beyond the Dunes'],
+    ['Will Dune 2 flop?', 'Dune 2'],
+    ['Where can I watch Inception?', 'Inception'],
+    ['Add Beyond the Dunes to my watchlist', 'Beyond the Dunes'],
+    ['When does Orbit Nine come out?', 'Orbit Nine'],
+    // Titles that only look like questions keep their words.
+    ['As Good as It Gets', 'As Good as It Gets'],
+    ['A Star Is Born', 'A Star Is Born'],
+    ['Will', 'Will'],
+  ];
+  for (const [question, title] of cases) assert.equal(titleInQuestion(question), title);
 });

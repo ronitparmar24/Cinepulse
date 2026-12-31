@@ -116,7 +116,7 @@ export function PersonDetail({ personId, onClose }: { personId: number; onClose:
       {error ? (
         <div className="modal-pad"><ErrorBox message={error} /></div>
       ) : !person ? (
-        <div className="pd" aria-busy="true" aria-label="Loading profile">
+        <div className="pd" aria-busy="true" role="status" aria-label="Loading profile">
           <div className="pd-hero">
             <div className="pd-photo ex-skel" />
             <div className="pd-hero-info">

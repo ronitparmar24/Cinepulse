@@ -113,7 +113,7 @@ export function StatsDashboard({ userId, refreshKey, onOpenTitle }: { userId: st
 
 function StatsSkeleton() {
   return (
-    <div className="st-content" aria-busy="true" aria-label="Loading your stats">
+    <div className="st-content" aria-busy="true" role="status" aria-label="Loading your stats">
       <div className="st-tiles">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="ex-skel st-skel-tile" style={stagger(i)} />)}</div>
       <div className="st-grid">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="ex-skel st-skel-card" />)}</div>
     </div>

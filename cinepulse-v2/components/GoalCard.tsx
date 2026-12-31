@@ -105,7 +105,7 @@ export function GoalCard() {
       <div className="goal-streak">
         <span className={`goal-flame ${status.streak.current > 0 ? 'is-lit' : ''}`}><Flame size={16} /> {status.streak.current}</span>
         <small>{status.streak.current === 1 ? 'week streak' : 'week streak'}{status.streak.best > status.streak.current ? ` · best ${status.streak.best}` : ''}</small>
-        <div className="goal-weeks" aria-label="Titles watched in each of the last 12 weeks">
+        <div className="goal-weeks" role="group" aria-label="Titles watched in each of the last 12 weeks">
           {status.weeks.map((n, i) => <i key={i} style={{ '--h': `${n ? Math.max(18, (n / peak) * 100) : 6}%` } as React.CSSProperties} className={n ? 'has' : ''} title={`${n} watched`} />)}
         </div>
       </div>

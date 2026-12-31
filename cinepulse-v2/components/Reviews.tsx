@@ -33,7 +33,7 @@ export function ReviewCard({review,onDelete,showTitle=true,autoShare=false,onSha
     <b>{review.username?<a href={`/u/${review.username}`} className="rc-name">{review.name}</a>:review.name}{review.isAi && <AiBadge />}{review.isDemo && <DemoBadge />}</b>
     <small>{review.kind==='first-impression'?'First impression':'Review'} · <time dateTime={review.createdAt} title={when.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}>{timeAgo(review.createdAt)}</time></small>
    </div>
-   {rating!==null&&rating>0&&<span className="review-stars rc-stars" aria-label={`Rated ${ratingLabel(rating)} out of 5`}><span className="rc-stars-on" aria-hidden="true">{starText(rating)}</span><span className="rc-stars-off" aria-hidden="true">{'★'.repeat(Math.max(0,5-Math.ceil(rating)))}</span></span>}
+   {rating!==null&&rating>0&&<span className="review-stars rc-stars" role="img" aria-label={`Rated ${ratingLabel(rating)} out of 5`}><span className="rc-stars-on" aria-hidden="true">{starText(rating)}</span><span className="rc-stars-off" aria-hidden="true">{'★'.repeat(Math.max(0,5-Math.ceil(rating)))}</span></span>}
   </div>
   {showTitle&&<button className="review-title" onClick={()=>openTitle(review.titleId)}>{review.titleName}<ArrowUpRight size={14}/></button>}
   {show

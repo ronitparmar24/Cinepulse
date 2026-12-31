@@ -16,9 +16,12 @@ test('share a review as an image or a link (phone)', async ({ page }) => {
   await page.getByRole('button', { name: /Share your review of Beyond the Dunes/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Share Beyond the Dunes' });
   await expect(sheet.getByRole('img', { name: 'Share card for Beyond the Dunes' })).toBeVisible();
-  expect(requested.at(-1)).toMatch(/\/api\/share\/review\/rev-9\?format=story&v=/);
+  // Both shapes may be fetched ahead, so check what is shown rather than what was asked for last.
+  const card = sheet.getByRole('img', { name: 'Share card for Beyond the Dunes' });
+  expect(requested.some((url) => /\/api\/share\/review\/rev-9\?format=story&v=/.test(url))).toBe(true);
   await sheet.getByRole('tab', { name: /Post/ }).click();
-  await expect.poll(() => requested.at(-1)).toMatch(/format=square/);
+  await expect.poll(() => requested.some((url) => url.includes('format=square'))).toBe(true);
+  await expect(card).toBeVisible();
   await expect(sheet.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/\?text=.*%2Fr%2Frev-9/);
   await expect(sheet.getByRole('link', { name: 'X' })).toHaveAttribute('href', /twitter\.com\/intent\/tweet/);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'share-sheet.png') });

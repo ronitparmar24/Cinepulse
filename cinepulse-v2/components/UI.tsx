@@ -104,7 +104,7 @@ export function Poster({title,index=0}:{title:Title;index?:number}) {
     {title.source==='demo'&&<span className="poster-demo">CONCEPT</span>}
     {/* AI Prediction badge — upcoming movies only */}
     {pred && isHit !== null && (
-      <span className={`poster-ai-badge ${isHit?'ai-hit':'ai-flop'}`} aria-label={`AI prediction: ${pred.hitProbability}% hit`}>
+      <span className={`poster-ai-badge ${isHit?'ai-hit':'ai-flop'}`} role="img" aria-label={`AI prediction: ${pred.hitProbability}% hit`}>
         <Brain size={9}/>
         {isHit?<TrendingUp size={9}/>:<TrendingDown size={9}/>}
         {pred.hitProbability}%

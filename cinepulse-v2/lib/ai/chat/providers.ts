@@ -1521,17 +1521,32 @@ export async function* streamChatCompletion(
   yield* streamUnavailable(messages, context);
 }
 
+/** The film's name inside a typical question: "Will Beyond the Dunes be a hit?" → "Beyond the Dunes". */
+export function titleInQuestion(question: string): string {
+  return question
+    .replace(/[?!."“”]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:please |can you |could you )?(?:where (?:can i|to) (?:watch|stream)|when (?:is|does|will)|who (?:directed|made|is in|stars in)|how (?:good|long) is|should i (?:watch|see)|tell me (?:more )?about|what (?:about|is|do (?:critics|people) (?:say|think) about)|(?:reviews?|ratings?|cast|budget|forecast) (?:for|of)|will|is|was|did|does|add|save|call|predict)\s+/i, '')
+    .replace(/\s+(?:(?:going to )?(?:be|become) an? .+|an? (?:hit|flop)|any good|good|worth (?:watching|it|seeing).*|about|(?:to|on) (?:my )?watchlist|coming out|come out|releas(?:e|ing)|out(?: yet)?|streaming|flop|on ott)$/i, '')
+    .trim();
+}
+
 /** When no AI is reachable: an honest message plus catalogue matches for the user's words — no guesswork. */
 async function* streamUnavailable(
   messages: Array<{ role: 'user' | 'assistant'; content: string }>,
   context: ProviderContext
 ): AsyncGenerator<SSEEvent, void, unknown> {
   const last = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
-  const query = last.replace(/[^\p{L}\p{N}\s:'&-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const clean = (text: string) => text.replace(/[^\p{L}\p{N}\s:'&-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  // The words as typed could be a title themselves ("Is Paris Burning"), so they are only the second try, never dropped.
+  const [query, asTyped] = [clean(titleInQuestion(last)) || clean(last), clean(last)];
   let found: ToolResult | null = null;
   if (query.length >= 2) {
     yield { type: 'tool_start', data: { name: 'search_titles', args: { query } } };
-    found = await executeTool('search_titles', { query }, { user: context.user, ip: context.ip, region: context.region });
+    const who = { user: context.user, ip: context.ip, region: context.region };
+    found = await executeTool('search_titles', { query }, who);
+    if (asTyped !== query && !(found.data as any)?.items?.length) found = await executeTool('search_titles', { query: asTyped }, who);
     yield { type: 'tool_result', data: { name: 'search_titles', cardType: found.cardType, data: found.data, summary: found.summary, asOf: found.asOf, source: found.source } };
   }
   const items = (found?.data as any)?.items as unknown[] | undefined;

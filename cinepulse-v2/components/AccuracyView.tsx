@@ -11,7 +11,7 @@ const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { m
 
 function AccuracySkeleton() {
   return (
-    <div className="accuracy-container" aria-busy="true" aria-label="Loading accuracy benchmarks">
+    <div className="accuracy-container" aria-busy="true" role="status" aria-label="Loading accuracy benchmarks">
       <div className="ex-skel" style={{ height: 190, borderRadius: 26, margin: '6px 0 22px' }} />
       <div className="pk-kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="ex-skel pk-skel-kpi" style={stagger(i)} />)}</div>
       <div className="ex-skel pk-skel-section" />

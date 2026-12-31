@@ -591,7 +591,7 @@ export function PublicProfileView({
                           </div>
 
                           {entry.rating !== null && entry.rating !== undefined && (
-                            <div className="pp-row-rating" aria-label={`Rated ${entry.rating} out of 5`}>
+                            <div className="pp-row-rating" role="img" aria-label={`Rated ${entry.rating} out of 5`}>
                               ★ {entry.rating}
                             </div>
                           )}
@@ -623,7 +623,7 @@ export function PublicProfileView({
                               </div>
                             </div>
                             {rev.rating !== null && rev.rating !== undefined && (
-                              <div className="pp-row-rating" aria-label={`Rated ${rev.rating} out of 5`}>
+                              <div className="pp-row-rating" role="img" aria-label={`Rated ${rev.rating} out of 5`}>
                                 ★ {rev.rating}
                               </div>
                             )}
@@ -885,7 +885,7 @@ function WatchingCard({ profile }: { profile: PublicProfile }) {
 /** Header-shaped placeholder while the profile itself loads (same layout as the real page). */
 function ProfileHeaderSkeleton() {
   return (
-    <div className="public-profile-page pp2" aria-busy="true" aria-label="Loading profile">
+    <div className="public-profile-page pp2" aria-busy="true" role="status" aria-label="Loading profile">
       <div className="pp2-stage">
         <div className="pf-banner is-empty is-skel"><span className="pf-banner-fade" aria-hidden="true" /></div>
       </div>
@@ -924,20 +924,20 @@ function ProfileHeaderSkeleton() {
 function ProfileTabSkeleton({ tab }: { tab: string }) {
   if (tab === 'watchlist') {
     return (
-      <div aria-busy="true" aria-label="Loading" className="pp-grid">
+      <div aria-busy="true" role="status" aria-label="Loading" className="pp-grid">
         {Array.from({ length: 6 }).map((_, i) => <div key={i} className="ex-skel-film"><div className="ex-skel ex-skel-poster" /><div className="ex-skel ex-skel-line" /><div className="ex-skel ex-skel-line short" /></div>)}
       </div>
     );
   }
   if (tab === 'lists') {
     return (
-      <div aria-busy="true" aria-label="Loading" className="pp-list-grid">
+      <div aria-busy="true" role="status" aria-label="Loading" className="pp-list-grid">
         {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ex-skel" style={{ height: 132, borderRadius: 18 }} />)}
       </div>
     );
   }
   return (
-    <div aria-busy="true" aria-label="Loading" className="pp-rows">
+    <div aria-busy="true" role="status" aria-label="Loading" className="pp-rows">
       {Array.from({ length: 3 }).map((_, i) => (
         <div key={i} className="glass pp-row pp-skel-row">
           <div className="pp-row-main">

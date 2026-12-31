@@ -143,7 +143,7 @@ function ReviewCard({ review, onOpen, index = 0 }: { review: TrendingReview; onO
             <p className="explore-author-name">{author}{review.author.isDemo && <DemoBadge />}</p>
             <button type="button" className="explore-review-title-name" onClick={() => onOpen?.(review.titleId)}>{review.titleName}</button>
           </div>
-          {review.rating !== null && <span className="explore-review-score" aria-label={`Rated ${review.rating} out of 5`}>{starText(review.rating)}</span>}
+          {review.rating !== null && <span className="explore-review-score" role="img" aria-label={`Rated ${review.rating} out of 5`}>{starText(review.rating)}</span>}
         </div>
         {review.spoiler && !review.body ? (
           <button type="button" className="explore-spoiler" onClick={() => onOpen?.(review.titleId)}><EyeOff size={14} /> Contains spoilers — open the film to read it</button>
@@ -251,19 +251,19 @@ function PeopleCard({ person: p, onProfile, index = 0 }: { person: RisingUser; o
 function Skeletons({ tab }: { tab: ExploreTab }) {
   if (tab === 'trending') {
     return (
-      <div aria-busy="true" aria-label="Loading">
+      <div aria-busy="true" role="status" aria-label="Loading">
         <div className="ex-skel ex-skel-heading" />
         <div className="explore-films-masonry">{Array.from({ length: 12 }).map((_, i) => <div key={i} className="ex-skel-film" style={stagger(i)}><div className="ex-skel ex-skel-poster" /><div className="ex-skel ex-skel-line" /><div className="ex-skel ex-skel-line short" /></div>)}</div>
       </div>
     );
   }
   if (tab === 'reviews' || tab === 'for-you') {
-    return <div className="explore-reviews-masonry" aria-busy="true" aria-label="Loading">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="ex-skel ex-skel-review" />)}</div>;
+    return <div className="explore-reviews-masonry" aria-busy="true" role="status" aria-label="Loading">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="ex-skel ex-skel-review" />)}</div>;
   }
   if (tab === 'lists') {
-    return <div className="explore-lists-masonry" aria-busy="true" aria-label="Loading">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="ex-skel ex-skel-list" />)}</div>;
+    return <div className="explore-lists-masonry" aria-busy="true" role="status" aria-label="Loading">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="ex-skel ex-skel-list" />)}</div>;
   }
-  return <div className="explore-people-masonry" aria-busy="true" aria-label="Loading">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="ex-skel ex-skel-person" />)}</div>;
+  return <div className="explore-people-masonry" aria-busy="true" role="status" aria-label="Loading">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="ex-skel ex-skel-person" />)}</div>;
 }
 
 const TABS: { id: ExploreTab; label: string; Icon: typeof Zap }[] = [

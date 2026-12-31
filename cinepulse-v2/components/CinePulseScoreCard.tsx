@@ -202,7 +202,7 @@ export function CinePulseScoreCard({ titleId, mediaType, onCall }: {
           {pulse && (pulse.available && pulse.hitPercentage !== null ? (
             <>
               <span className="sc2-big"><Counter value={pulse.hitPercentage} suffix="%" /> <em>say hit</em></span>
-              <span className="sc2-split" aria-label={`${pulse.hitPercentage}% hit, ${100 - pulse.hitPercentage}% flop`}>
+              <span className="sc2-split" role="img" aria-label={`${pulse.hitPercentage}% hit, ${100 - pulse.hitPercentage}% flop`}>
                 <i style={{ '--w': `${pulse.hitPercentage}%` } as CSSProperties} />
               </span>
               <span className="sc2-foot">{pulse.totalCalls.toLocaleString()} calls{pulse.myCall ? <> · <b className={`sc2-mine is-${pulse.myCall}`}>You: {pulse.myCall}</b></> : null}</span>
@@ -215,7 +215,7 @@ export function CinePulseScoreCard({ titleId, mediaType, onCall }: {
           ) : (
             <>
               <span className="sc2-big">{pulse.totalCalls}<em>/ {pulse.needed} calls</em></span>
-              <span className="sc2-dots" aria-label={`${pulse.totalCalls} of ${pulse.needed} calls`}>
+              <span className="sc2-dots" role="img" aria-label={`${pulse.totalCalls} of ${pulse.needed} calls`}>
                 {Array.from({ length: pulse.needed }, (_, k) => <i key={k} className={k < pulse.totalCalls ? 'is-on' : ''} style={{ '--k': k } as CSSProperties} />)}
               </span>
               {pulse.myCall ? (

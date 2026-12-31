@@ -16,7 +16,7 @@
   align-items: center;
   text-align: center;
   margin: 14px 0 12px !important;
-  color: #697b83 !important;
+  color: #93a5ad !important;
   font-size: 12px !important;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -29,7 +29,6 @@
 }
 .auth-divider span {
   padding: 0 10px !important;
-  opacity: 0.85;
 }
 .otp-digit-wrapper {
   margin: 14px 0 16px;

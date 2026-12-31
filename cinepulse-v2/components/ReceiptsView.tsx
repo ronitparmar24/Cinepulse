@@ -48,7 +48,7 @@ function CallVsActual({ predictedProbability, predictedP50, actualRevenue, actua
 
 function ReceiptsSkeleton() {
   return (
-    <div className="pad-page pk-receipts" style={{ maxWidth: 1100, margin: '0 auto' }} aria-busy="true" aria-label="Loading receipts">
+    <div className="pad-page pk-receipts" style={{ maxWidth: 1100, margin: '0 auto' }} aria-busy="true" role="status" aria-label="Loading receipts">
       <div className="ex-skel" style={{ height: 200, borderRadius: 26, margin: '6px 0 22px' }} />
       <div className="pk-tracks">{[0, 1, 2].map((i) => <div key={i} className="ex-skel pk-skel-track" style={stagger(i)} />)}</div>
       <div className="pk-tickets">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="ex-skel pk-skel-ticket" style={stagger(i)} />)}</div>

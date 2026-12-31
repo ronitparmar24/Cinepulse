@@ -210,7 +210,7 @@ export function DuelView() {
             </Ring>
             <div className="dl-score-text">
               <h2>{duel.score === duel.rounds.length ? 'A perfect read.' : duel.score >= 3 ? 'Sharp instincts.' : 'The box office is a tricky beast.'}</h2>
-              <p className="dl-grid" aria-label="Your rounds">{grid}</p>
+              <p className="dl-grid" role="img" aria-label="Your rounds">{grid}</p>
               <div className="dl-actions">
                 <button type="button" className="button primary" onClick={() => void share()}><Share2 size={15} /> Share result</button>
                 <button type="button" className="button secondary" onClick={() => void navigator.clipboard?.writeText(shareText).then(() => toast('Copied.')).catch(() => {})}><Copy size={15} /> Copy</button>

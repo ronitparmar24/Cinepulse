@@ -48,7 +48,7 @@ export function ContrarianDesk() {
 
   if (loading) {
     return (
-      <div className="pk-contrarian" aria-busy="true" aria-label="Loading contrarian desk">
+      <div className="pk-contrarian" aria-busy="true" role="status" aria-label="Loading contrarian desk">
         <ContrarianHero count={null} />
         <div className="pk-skel-contra">{[0, 1, 2, 3].map((i) => <div key={i} className="ex-skel" style={stagger(i)} />)}</div>
       </div>
