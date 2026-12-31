@@ -55,7 +55,7 @@
 .cpa-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .cpa-table th { padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-align: left; text-transform: uppercase; color: #8b9a94; }
 .cpa-table td { padding: 8px 10px; border-top: 1px solid rgba(255, 255, 255, 0.05); white-space: nowrap; }
-.cpa-table tr:not(.is-active) td { opacity: 0.6; }
+.cpa-table tr:not(.is-active) td { opacity: 0.85; }
 .cpa-table code, .cpa-audit code { padding: 2px 7px; border-radius: 6px; font-size: 12px; color: #c6d1cc; background: rgba(255, 255, 255, 0.06); }
 .cpa-who { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
 .cpa-who > span:last-child { display: flex; flex-direction: column; min-width: 0; }
@@ -186,7 +186,7 @@ button.cpa-kpi:hover { transform: translateY(-2px); border-color: rgba(var(--ton
 
 .cpa-content { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .cpa-content li { padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 14px; background: rgba(0, 0, 0, 0.15); transition: opacity 0.25s ease; }
-.cpa-content li.is-hidden { opacity: 0.55; border-style: dashed; }
+.cpa-content li.is-hidden { opacity: 0.85; border-style: dashed; }
 .cpa-content-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .cpa-content-head .cpa-badges { margin: 0; }
 .cpa-content-on { display: block; margin-top: 8px; font-size: 12px; color: #9fb0a9; }
@@ -212,7 +212,7 @@ button.cpa-kpi:hover { transform: translateY(-2px); border-color: rgba(var(--ton
 .cpa-mini { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .cpa-mini li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 8px 2px; border-top: 1px solid rgba(255, 255, 255, 0.05); font-size: 13px; color: #dfe7e3; }
 .cpa-mini li:first-child { border-top: 0; }
-.cpa-mini li.is-hidden { opacity: 0.5; }
+.cpa-mini li.is-hidden { opacity: 0.85; }
 .cpa-mini li small { color: #8b9a94; white-space: nowrap; }
 .cpa-mini li p { margin: 4px 0 0; font-size: 12.5px; color: #9fb0a9; }
 .cpa-mini b.is-hit { color: #6ee7b7; }

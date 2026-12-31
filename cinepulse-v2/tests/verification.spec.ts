@@ -23,7 +23,9 @@ test('a member asks for the blue tick, an admin gives it, and it shows by their 
 
   const office = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
   const admin = await office.newPage();
-  const joined = await admin.request.post('/api/auth/register', { headers: { Origin: baseURL! }, data: { name: 'Site Admin', email: ADMIN, password: 'local-test-password-7391' } });
+  const account = { headers: { Origin: baseURL! }, data: { name: 'Site Admin', email: ADMIN, password: 'local-test-password-7391' } };
+  let joined = await admin.request.post('/api/auth/register', account);
+  if (joined.status() === 409) joined = await admin.request.post('/api/auth/login', account); // a retry: the account is already there
   expect(joined.ok(), await joined.text()).toBe(true);
   await admin.goto('/admin');
   await expect(admin.getByRole('button', { name: /1 verification request waiting/ })).toBeVisible();
