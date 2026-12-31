@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "check/**": false
+    }
+  },
   "regions": [
     "icn1"
   ],
